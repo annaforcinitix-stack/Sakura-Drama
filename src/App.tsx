@@ -5,13 +5,7 @@ type Drama = { id: number; title: string; country: string; episodes: number; ima
 type Prog = { watched: number; rating: number; note: string; favorite: boolean; watchlist: boolean; };
 
 const starterDramas: Drama[] = [
-  { id: 1, title: "Crash Landing on You", country: "Coreano", episodes: 16, image: "https://tvmaze.com", description: "Una donna sudcoreana incontra un ufficiale nordcoreano dopo un incidente in parapendio." },
-  { id: 2, title: "Queen of Tears", country: "Coreano", episodes: 16, image: "https://tvmaze.com", description: "Una coppia sposata affronta una crisi e riscopre il significato dell'amore." },
-  { id: 3, title: "Business Proposal", country: "Coreano", episodes: 12, image: "https://tvmaze.com", description: "Un appuntamento al buio pieno di sorprese e romanticismo." },
-  { id: 4, title: "True Beauty", country: "Coreano", episodes: 16, image: "https://tvmaze.com", description: "Una liceale diventa popolarissima grazie all'arte del trucco." },
-  { id: 5, title: "Hidden Love", country: "Cinese", episodes: 25, image: "https://tvmaze.com", description: "Un sentimento speciale che cresce con il passare degli anni." },
-  { id: 6, title: "First Love", country: "Giapponese", episodes: 9, image: "https://tvmaze.com", description: "Due persone si ritrovano dopo anni e ricordano il loro primo amore." }
-];
+  ];
 
 const emptyP: Prog = { watched: 0, rating: 0, note: "", favorite: false, watchlist: false };
 function App() {
