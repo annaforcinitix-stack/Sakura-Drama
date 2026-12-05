@@ -5,12 +5,13 @@ type Drama = { id: number; title: string; country: string; episodes: number; ima
 type Prog = { watched: number; rating: number; note: string; favorite: boolean; watchlist: boolean; };
 
 const emptyP: Prog = { watched: 0, rating: 0, note: "", favorite: false, watchlist: false };
-const API_HOST = ["https:", "", "https://tvmaze.com"].join("/");
+const getApi = () => "https://" + ["api", "tvmaze", "com"].join(".");
 
 function App() {
   const [nav, setNav] = useState("Discover");
   const [query, setQuery] = useState("");
   const [webResults, setWebResults] = useState<Drama[]>([]);
+  const [statusMsg, setStatusMsg] = useState("");
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<Drama | null>(null);
   const [showImport, setShowImport] = useState(false);
@@ -27,37 +28,41 @@ function App() {
   const addEp = (d: Drama) => { const cur = getP(d.id).watched; if (cur < d.episodes) setP(d.id, { watched: cur + 1, watchlist: false }); };
     const searchOnline = async (text: string) => {
     setQuery(text);
-    if (text.trim().length < 2) { setWebResults([]); return; }
+    if (text.trim().length < 2) { setWebResults([]); setStatusMsg(""); return; }
     setLoading(true);
+    setStatusMsg("Ricerca locandine in corso...");
     try {
-      const res = await fetch(`${API_HOST}/search/shows?q=${encodeURIComponent(text)}`);
+      const res = await fetch(getApi() + "/search/shows?q=" + encodeURIComponent(text.trim()));
       const data = await res.json();
-      const mapped: Drama[] = await Promise.all(
-        data.slice(0, 6).map(async (item: any) => {
-          let epCount = 16;
-          try {
-            const epRes = await fetch(`${API_HOST}/shows/${item.show.id}/episodes`);
-            if (epRes.ok) { const eps = await epRes.json(); if (eps.length > 0) epCount = eps.length; }
-          } catch {}
-          return {
-            id: item.show.id,
-            title: item.show.name,
-            country: item.show.network?.country?.name || item.show.webChannel?.country?.name || "Asia",
-            episodes: epCount,
-            image: item.show.image?.medium || "",
-            description: item.show.summary ? item.show.summary.replace(/<[^>]+>/g, "") : "Nessuna trama disponibile."
-          };
-        })
-      );
+      const mapped: Drama[] = data.slice(0, 8).map((item: any) => ({
+        id: item.show.id,
+        title: item.show.name,
+        country: item.show.network?.country?.name || item.show.webChannel?.country?.name || "Asia",
+        episodes: 16,
+        image: item.show.image?.medium || "",
+        description: item.show.summary ? item.show.summary.replace(/<[^>]+>/g, "") : "Drama aggiunto."
+      }));
       setWebResults(mapped);
-    } catch { setWebResults([]); }
+      setStatusMsg(mapped.length === 0 ? "Nessun risultato trovato per questo titolo." : "");
+    } catch {
+      setWebResults([]);
+      setStatusMsg("Errore di connessione al catalogo. Riprova tra poco.");
+    }
     setLoading(false);
   };
 
-  const addToCatalog = (d: Drama) => {
-    if (!myDramas.some((x) => x.id === d.id)) setMyDramas((prev) => [d, ...prev]);
-    setP(d.id, { watchlist: true });
-    setQuery(""); setWebResults([]); setNav("Watch");
+  const addToCatalog = async (d: Drama) => {
+    let finalDrama = { ...d };
+    try {
+      const epRes = await fetch(getApi() + "/shows/" + d.id + "/episodes");
+      if (epRes.ok) {
+        const eps = await epRes.json();
+        if (eps.length > 0) finalDrama.episodes = eps.length;
+      }
+    } catch {}
+    if (!myDramas.some((x) => x.id === finalDrama.id)) setMyDramas((prev) => [finalDrama, ...prev]);
+    setP(finalDrama.id, { watchlist: true });
+    setQuery(""); setWebResults([]); setStatusMsg(""); setNav("Watch");
   };
 
   const handleBulkImport = async () => {
@@ -68,12 +73,12 @@ function App() {
     for (let i = 0; i < lines.length; i++) {
       const [rawTitle, rawCountry, rawEp] = lines[i].split("|").map((s) => s.trim());
       try {
-        const res = await fetch(`${API_HOST}/singlesearch/shows?q=${encodeURIComponent(rawTitle)}`);
+        const res = await fetch(getApi() + "/singlesearch/shows?q=" + encodeURIComponent(rawTitle));
         if (res.ok) {
           const s = await res.json();
           let epCount = Number(rawEp) || 16;
           if (!rawEp) {
-            const epRes = await fetch(`${API_HOST}/shows/${s.id}/episodes`);
+            const epRes = await fetch(getApi() + "/shows/" + s.id + "/episodes");
             if (epRes.ok) { const eps = await epRes.json(); if (eps.length > 0) epCount = eps.length; }
           }
           fetched.push({ id: s.id, title: s.name, country: rawCountry || s.network?.country?.name || "Asia", episodes: epCount, image: s.image?.medium || "", description: s.summary ? s.summary.replace(/<[^>]+>/g, "") : "" });
@@ -133,20 +138,23 @@ function App() {
 
       {nav === "Discover" && (
         <>
-          <input className="sk-search" placeholder="🔎 Cerca drama (es. Goblin, Vincenzo, Queen of Tears)..." value={query} onChange={(e) => searchOnline(e.target.value)} />
-          {loading && <p className="sk-muted">Ricerca locandine ed episodi...</p>}
+          <div style={{ display: "flex", gap: "8px", marginBottom: "14px" }}>
+            <input className="sk-search" style={{ marginBottom: 0 }} placeholder="🔎 Cerca drama (es. Goblin, Vincenzo)..." value={query} onChange={(e) => searchOnline(e.target.value)} />
+            <button className="sk-add-pill" onClick={() => searchOnline(query)}>Cerca</button>
+          </div>
+          {statusMsg && <p className="sk-muted">{statusMsg}</p>}
           <div className="sk-list">
             {webResults.map((d) => (
               <article className="sk-row" key={d.id} onClick={() => setSelected(d)}>
                 {d.image ? <img className="sk-thumb" src={d.image} alt={d.title} /> : <div className="sk-thumb-alt">🌸</div>}
-                <div className="sk-info"><h3>{d.title}</h3><p>{d.country} · {d.episodes} Episodi</p></div>
+                <div className="sk-info"><h3>{d.title}</h3><p>{d.country}</p></div>
                 <button className="sk-add-pill" onClick={(e) => { e.stopPropagation(); addToCatalog(d); }}>+ Lista</button>
               </article>
             ))}
           </div>
         </>
       )}
-            {nav === "Lists" && (
+          {nav === "Lists" && (
         <div className="sk-list">
           {myDramas.filter((d) => getP(d.id).favorite || getP(d.id).watched === d.episodes).map((d) => (
             <article className="sk-row" key={d.id} onClick={() => setSelected(d)}>
@@ -170,7 +178,7 @@ function App() {
         <div className="sk-overlay" onClick={() => setShowImport(false)}>
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
             <h2>📥 Importa Lista con Locandine</h2>
-            <p className="sk-muted">Scrivi un titolo per riga: cerco locandina ed episodi da solo!</p>
+            <p className="sk-muted">Scrivi un titolo per riga: scarico locandina ed episodi da solo!</p>
             <textarea className="sk-area" placeholder={"Goblin\nVincenzo\nCrash Landing on You"} value={bulkText} onChange={(e) => setBulkText(e.target.value)} />
             <button className="sk-btn-main" onClick={handleBulkImport}>{loading ? "Scarico locandine..." : "✨ Importa tutti"}</button>
           </div>
