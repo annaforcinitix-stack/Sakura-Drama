@@ -7,14 +7,10 @@
   "theme_color": "#ffb8d2",
   "icons": [
     {
-      "src": "https://jsdelivr.net",
-      "sizes": "72x72",
-      "type": "image/png"
-    },
-    {
-      "src": "https://cloudflare.com",
-      "sizes": "512x512",
-      "type": "image/png"
+      "src": "/sakura-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }
