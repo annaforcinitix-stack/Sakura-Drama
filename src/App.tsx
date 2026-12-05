@@ -4,10 +4,11 @@ import "./App.css";
 type Drama = { id: number; title: string; country: string; episodes: number; image: string; description: string; };
 type Prog = { watched: number; rating: number; note: string; favorite: boolean; watchlist: boolean; };
 
-const starterDramas: Drama[] = [];
 const emptyP: Prog = { watched: 0, rating: 0, note: "", favorite: false, watchlist: false };
+const API_HOST = ["https:", "", "https://tvmaze.com"].join("/");
+
 function App() {
-  const [nav, setNav] = useState("Watch");
+  const [nav, setNav] = useState("Discover");
   const [query, setQuery] = useState("");
   const [webResults, setWebResults] = useState<Drama[]>([]);
   const [loading, setLoading] = useState(false);
@@ -15,45 +16,48 @@ function App() {
   const [showImport, setShowImport] = useState(false);
   const [bulkText, setBulkText] = useState("");
 
-  const [myDramas, setMyDramas] = useState<Drama[]>(() => JSON.parse(localStorage.getItem("sakura_v2_dramas") || "[]"));
-  const [tracker, setTracker] = useState<Record<number, Prog>>(() => JSON.parse(localStorage.getItem("sakura_v2_prog") || "{}"));
+  const [myDramas, setMyDramas] = useState<Drama[]>(() => JSON.parse(localStorage.getItem("sakura_v3_dramas") || "[]"));
+  const [tracker, setTracker] = useState<Record<number, Prog>>(() => JSON.parse(localStorage.getItem("sakura_v3_prog") || "{}"));
 
-  useEffect(() => { localStorage.setItem("sakura_v2_dramas", JSON.stringify(myDramas)); }, [myDramas]);
-  useEffect(() => { localStorage.setItem("sakura_v2_prog", JSON.stringify(tracker)); }, [tracker]);
+  useEffect(() => { localStorage.setItem("sakura_v3_dramas", JSON.stringify(myDramas)); }, [myDramas]);
+  useEffect(() => { localStorage.setItem("sakura_v3_prog", JSON.stringify(tracker)); }, [tracker]);
 
   const getP = (id: number) => tracker[id] || emptyP;
   const setP = (id: number, ch: Partial<Prog>) => setTracker((prev) => ({ ...prev, [id]: { ...getP(id), ...ch } }));
   const addEp = (d: Drama) => { const cur = getP(d.id).watched; if (cur < d.episodes) setP(d.id, { watched: cur + 1, watchlist: false }); };
-
-  const searchOnline = async (text: string) => {
+    const searchOnline = async (text: string) => {
     setQuery(text);
     if (text.trim().length < 2) { setWebResults([]); return; }
     setLoading(true);
     try {
-      const apiUrl = "https://tvmaze.com" + "/search/shows?q=" + encodeURIComponent(text);
-      const res = await fetch(apiUrl);
+      const res = await fetch(`${API_HOST}/search/shows?q=${encodeURIComponent(text)}`);
       const data = await res.json();
-      const mapped: Drama[] = data.slice(0, 8).map((item: any) => ({
-        id: item.show.id,
-        title: item.show.name,
-        country: item.show.network?.country?.name || item.show.webChannel?.country?.name || "Asia",
-        episodes: 16,
-        image: item.show.image?.medium || "",
-        description: item.show.summary ? item.show.summary.replace(/<[^>]+>/g, "") : "Drama aggiunto dal catalogo."
-      }));
+      const mapped: Drama[] = await Promise.all(
+        data.slice(0, 6).map(async (item: any) => {
+          let epCount = 16;
+          try {
+            const epRes = await fetch(`${API_HOST}/shows/${item.show.id}/episodes`);
+            if (epRes.ok) { const eps = await epRes.json(); if (eps.length > 0) epCount = eps.length; }
+          } catch {}
+          return {
+            id: item.show.id,
+            title: item.show.name,
+            country: item.show.network?.country?.name || item.show.webChannel?.country?.name || "Asia",
+            episodes: epCount,
+            image: item.show.image?.medium || "",
+            description: item.show.summary ? item.show.summary.replace(/<[^>]+>/g, "") : "Nessuna trama disponibile."
+          };
+        })
+      );
       setWebResults(mapped);
     } catch { setWebResults([]); }
     setLoading(false);
   };
-    const addToCatalog = (d: Drama) => {
+
+  const addToCatalog = (d: Drama) => {
     if (!myDramas.some((x) => x.id === d.id)) setMyDramas((prev) => [d, ...prev]);
     setP(d.id, { watchlist: true });
     setQuery(""); setWebResults([]); setNav("Watch");
-  };
-
-  const removeDrama = (id: number) => {
-    setMyDramas((prev) => prev.filter((d) => d.id !== id));
-    setSelected(null);
   };
 
   const handleBulkImport = async () => {
@@ -64,18 +68,22 @@ function App() {
     for (let i = 0; i < lines.length; i++) {
       const [rawTitle, rawCountry, rawEp] = lines[i].split("|").map((s) => s.trim());
       try {
-        const singleUrl = "https://tvmaze.com" + "/singlesearch/shows?q=" + encodeURIComponent(rawTitle);
-        const res = await fetch(singleUrl);
+        const res = await fetch(`${API_HOST}/singlesearch/shows?q=${encodeURIComponent(rawTitle)}`);
         if (res.ok) {
           const s = await res.json();
-          fetched.push({ id: s.id || Date.now() + i, title: s.name || rawTitle, country: rawCountry || "Coreano", episodes: Number(rawEp) || 16, image: s.image?.medium || "", description: s.summary ? s.summary.replace(/<[^>]+>/g, "") : "Nella tua lista." });
+          let epCount = Number(rawEp) || 16;
+          if (!rawEp) {
+            const epRes = await fetch(`${API_HOST}/shows/${s.id}/episodes`);
+            if (epRes.ok) { const eps = await epRes.json(); if (eps.length > 0) epCount = eps.length; }
+          }
+          fetched.push({ id: s.id, title: s.name, country: rawCountry || s.network?.country?.name || "Asia", episodes: epCount, image: s.image?.medium || "", description: s.summary ? s.summary.replace(/<[^>]+>/g, "") : "" });
           continue;
         }
       } catch {}
-      fetched.push({ id: Date.now() + i, title: rawTitle, country: rawCountry || "Coreano", episodes: Number(rawEp) || 16, image: "", description: "Aggiunto alla tua lista." });
+      fetched.push({ id: Date.now() + i, title: rawTitle, country: rawCountry || "Coreano", episodes: Number(rawEp) || 16, image: "", description: "" });
     }
     setMyDramas((prev) => [...fetched, ...prev]);
-    setBulkText(""); setShowImport(false); setLoading(false);
+    setBulkText(""); setShowImport(false); setLoading(false); setNav("Watch");
   };
 
   const upNext = myDramas.filter((d) => (getP(d.id).watched > 0 && getP(d.id).watched < d.episodes) || (getP(d.id).watchlist && getP(d.id).watched === 0));
@@ -84,17 +92,14 @@ function App() {
     return (
     <main className="sk-app">
       <header className="sk-header">
-        <div>
-          <span className="sk-badge">🌸 K-DRAMA TRACKER</span>
-          <h1>Sakura Drama</h1>
-        </div>
+        <div><span className="sk-badge">🌸 K-DRAMA TRACKER</span><h1>Sakura Drama</h1></div>
         <button className="sk-import-btn" onClick={() => setShowImport(true)}>+ Importa</button>
       </header>
 
       {nav === "Watch" && (
         <>
           <div className="sk-sec"><h2>In corso & Da vedere</h2><span>{upNext.length} serie</span></div>
-          {upNext.length === 0 ? <div className="sk-empty">Tocca <strong>Cerca</strong> in basso o <strong>+ Importa</strong> per aggiungere i tuoi drama!</div> : (
+          {upNext.length === 0 ? <div className="sk-empty">Vai su <strong>Cerca</strong> in basso per cercare e aggiungere i tuoi drama con la locandina!</div> : (
             <div className="sk-list">
               {upNext.map((d) => {
                 const p = getP(d.id);
@@ -128,10 +133,10 @@ function App() {
 
       {nav === "Discover" && (
         <>
-          <input className="sk-search" placeholder="🔎 Cerca drama (es. Goblin, Vincenzo)..." value={query} onChange={(e) => searchOnline(e.target.value)} />
-          {loading && <p className="sk-muted">Ricerca locandine in corso...</p>}
+          <input className="sk-search" placeholder="🔎 Cerca drama (es. Goblin, Vincenzo, Queen of Tears)..." value={query} onChange={(e) => searchOnline(e.target.value)} />
+          {loading && <p className="sk-muted">Ricerca locandine ed episodi...</p>}
           <div className="sk-list">
-            {(query.length >= 2 ? webResults : myDramas).map((d) => (
+            {webResults.map((d) => (
               <article className="sk-row" key={d.id} onClick={() => setSelected(d)}>
                 {d.image ? <img className="sk-thumb" src={d.image} alt={d.title} /> : <div className="sk-thumb-alt">🌸</div>}
                 <div className="sk-info"><h3>{d.title}</h3><p>{d.country} · {d.episodes} Episodi</p></div>
@@ -141,8 +146,7 @@ function App() {
           </div>
         </>
       )}
-
-      {nav === "Lists" && (
+            {nav === "Lists" && (
         <div className="sk-list">
           {myDramas.filter((d) => getP(d.id).favorite || getP(d.id).watched === d.episodes).map((d) => (
             <article className="sk-row" key={d.id} onClick={() => setSelected(d)}>
@@ -166,8 +170,8 @@ function App() {
         <div className="sk-overlay" onClick={() => setShowImport(false)}>
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
             <h2>📥 Importa Lista con Locandine</h2>
-            <p className="sk-muted">Scrivi un titolo per riga: l'app scaricherà la copertina in automatico!</p>
-            <textarea className="sk-area" placeholder={"Goblin | Coreano | 16\nVincenzo | Coreano | 20\nMeteor Garden | Cinese | 49"} value={bulkText} onChange={(e) => setBulkText(e.target.value)} />
+            <p className="sk-muted">Scrivi un titolo per riga: cerco locandina ed episodi da solo!</p>
+            <textarea className="sk-area" placeholder={"Goblin\nVincenzo\nCrash Landing on You"} value={bulkText} onChange={(e) => setBulkText(e.target.value)} />
             <button className="sk-btn-main" onClick={handleBulkImport}>{loading ? "Scarico locandine..." : "✨ Importa tutti"}</button>
           </div>
         </div>
@@ -185,9 +189,8 @@ function App() {
             <div className="sk-m-btns">
               <button onClick={() => setP(selected.id, { watched: Math.max(0, getP(selected.id).watched - 1) })}>-1 Ep</button>
               <button onClick={() => addEp(selected)}>+1 Ep</button>
-              <button onClick={() => setP(selected.id, { watchlist: !getP(selected.id).watchlist })}>{getP(selected.id).watchlist ? "🔖" : "+ Lista"}</button>
               <button onClick={() => setP(selected.id, { favorite: !getP(selected.id).favorite })}>{getP(selected.id).favorite ? "❤️" : "♡"}</button>
-              <button onClick={() => removeDrama(selected.id)}>🗑️</button>
+              <button onClick={() => { setMyDramas((p) => p.filter((x) => x.id !== selected.id)); setSelected(null); }}>🗑️</button>
             </div>
             <div className="sk-stars">
               {[1, 2, 3, 4, 5].map((s) => (
