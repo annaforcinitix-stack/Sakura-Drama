@@ -4,9 +4,7 @@ import "./App.css";
 type Drama = { id: number; title: string; country: string; episodes: number; image: string; description: string; };
 type Prog = { watched: number; rating: number; note: string; favorite: boolean; watchlist: boolean; };
 
-const starterDramas: Drama[] = [
-  ];
-
+const starterDramas: Drama[] = [ ];
 const emptyP: Prog = { watched: 0, rating: 0, note: "", favorite: false, watchlist: false };
 function App() {
   const [nav, setNav] = useState("Watch");
