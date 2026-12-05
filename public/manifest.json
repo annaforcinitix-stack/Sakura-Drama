@@ -1,0 +1,20 @@
+{
+  "name": "Sakura Drama",
+  "short_name": "Sakura Drama",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fff5f8",
+  "theme_color": "#ffb8d2",
+  "icons": [
+    {
+      "src": "https://jsdelivr.net",
+      "sizes": "72x72",
+      "type": "image/png"
+    },
+    {
+      "src": "https://cloudflare.com",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
