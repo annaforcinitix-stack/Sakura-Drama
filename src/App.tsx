@@ -1,14 +1,22 @@
 import { useState, useEffect } from "react";
 import "./App.css";
 
-type Drama = { id: number; title: string; country: string; episodes: number; image: string; description: string; };
+type Drama = { id: number; title: string; country: string; episodes: number; image: string; description: string; isIt?: boolean; };
 type Prog = { watched: number; rating: number; note: string; favorite: boolean; watchlist: boolean; };
 
 const emptyP: Prog = { watched: 0, rating: 0, note: "", favorite: false, watchlist: false };
 const getApi = () => "https://" + ["api", "tvmaze", "com"].join(".");
+const getTransApi = () => "https://" + ["api", "mymemory", "translated", "net"].join(".");
 
+const formatCountry = (c: string) => {
+  if (c.includes("Korea")) return "Corea del Sud";
+  if (c === "China") return "Cina";
+  if (c === "Japan") return "Giappone";
+  if (c === "Thailand") return "Thailandia";
+  return c;
+};
 function App() {
-  const [nav, setNav] = useState("Discover");
+  const [nav, setNav] = useState("Watch");
   const [query, setQuery] = useState("");
   const [webResults, setWebResults] = useState<Drama[]>([]);
   const [statusMsg, setStatusMsg] = useState("");
@@ -26,6 +34,22 @@ function App() {
   const getP = (id: number) => tracker[id] || emptyP;
   const setP = (id: number, ch: Partial<Prog>) => setTracker((prev) => ({ ...prev, [id]: { ...getP(id), ...ch } }));
   const addEp = (d: Drama) => { const cur = getP(d.id).watched; if (cur < d.episodes) setP(d.id, { watched: cur + 1, watchlist: false }); };
+
+  const openDrama = async (d: Drama) => {
+    setSelected(d);
+    if (d.isIt || !d.description || d.description.length < 10) return;
+    try {
+      const txt = d.description.slice(0, 480);
+      const res = await fetch(getTransApi() + "/get?q=" + encodeURIComponent(txt) + "&langpair=en|it");
+      const data = await res.json();
+      const itText = data?.responseData?.translatedText;
+      if (itText) {
+        const updated = { ...d, description: itText, isIt: true };
+        setSelected((curr) => (curr?.id === d.id ? updated : curr));
+        setMyDramas((prev) => prev.map((x) => (x.id === d.id ? updated : x)));
+      }
+    } catch {}
+  };
     const searchOnline = async (text: string) => {
     setQuery(text);
     if (text.trim().length < 2) { setWebResults([]); setStatusMsg(""); return; }
@@ -37,7 +61,7 @@ function App() {
       const mapped: Drama[] = data.slice(0, 8).map((item: any) => ({
         id: item.show.id,
         title: item.show.name,
-        country: item.show.network?.country?.name || item.show.webChannel?.country?.name || "Asia",
+        country: formatCountry(item.show.network?.country?.name || item.show.webChannel?.country?.name || "Asia"),
         episodes: 16,
         image: item.show.image?.medium || "",
         description: item.show.summary ? item.show.summary.replace(/<[^>]+>/g, "") : "Drama aggiunto."
@@ -81,11 +105,11 @@ function App() {
             const epRes = await fetch(getApi() + "/shows/" + s.id + "/episodes");
             if (epRes.ok) { const eps = await epRes.json(); if (eps.length > 0) epCount = eps.length; }
           }
-          fetched.push({ id: s.id, title: s.name, country: rawCountry || s.network?.country?.name || "Asia", episodes: epCount, image: s.image?.medium || "", description: s.summary ? s.summary.replace(/<[^>]+>/g, "") : "" });
+          fetched.push({ id: s.id, title: s.name, country: formatCountry(rawCountry || s.network?.country?.name || "Asia"), episodes: epCount, image: s.image?.medium || "", description: s.summary ? s.summary.replace(/<[^>]+>/g, "") : "" });
           continue;
         }
       } catch {}
-      fetched.push({ id: Date.now() + i, title: rawTitle, country: rawCountry || "Coreano", episodes: Number(rawEp) || 16, image: "", description: "" });
+      fetched.push({ id: Date.now() + i, title: rawTitle, country: rawCountry || "Corea del Sud", episodes: Number(rawEp) || 16, image: "", description: "" });
     }
     setMyDramas((prev) => [...fetched, ...prev]);
     setBulkText(""); setShowImport(false); setLoading(false); setNav("Watch");
@@ -109,11 +133,11 @@ function App() {
               {upNext.map((d) => {
                 const p = getP(d.id);
                 return (
-                  <article className="sk-row" key={d.id} onClick={() => setSelected(d)}>
+                  <article className="sk-row" key={d.id} onClick={() => openDrama(d)}>
                     {d.image ? <img className="sk-thumb" src={d.image} alt={d.title} /> : <div className="sk-thumb-alt">🌸</div>}
                     <div className="sk-info">
                       <h3>{d.title}</h3>
-                      <p>Ep. {p.watched + 1} di {d.episodes} · {d.country}</p>
+                      <p>Ep. {p.watched + 1} di {d.episodes} · {formatCountry(d.country)}</p>
                       <div className="sk-bar"><div className="sk-fill" style={{ width: `${Math.round((p.watched / d.episodes) * 100)}%` }} /></div>
                     </div>
                     <button className="sk-check" onClick={(e) => { e.stopPropagation(); addEp(d); }}>✓</button>
@@ -126,7 +150,7 @@ function App() {
           <div className="sk-sec" style={{ marginTop: "22px" }}><h2>La tua libreria</h2><span>{myDramas.length} titoli</span></div>
           <div className="sk-carousel">
             {myDramas.map((d) => (
-              <div className="sk-poster" key={d.id} onClick={() => setSelected(d)}>
+              <div className="sk-poster" key={d.id} onClick={() => openDrama(d)}>
                 {d.image ? <img src={d.image} alt={d.title} /> : <div className="sk-poster-alt">🌸<span>{d.title}</span></div>}
                 <strong>{d.title}</strong>
                 <span>Ep. {getP(d.id).watched}/{d.episodes}</span>
@@ -145,7 +169,7 @@ function App() {
           {statusMsg && <p className="sk-muted">{statusMsg}</p>}
           <div className="sk-list">
             {webResults.map((d) => (
-              <article className="sk-row" key={d.id} onClick={() => setSelected(d)}>
+              <article className="sk-row" key={d.id} onClick={() => openDrama(d)}>
                 {d.image ? <img className="sk-thumb" src={d.image} alt={d.title} /> : <div className="sk-thumb-alt">🌸</div>}
                 <div className="sk-info"><h3>{d.title}</h3><p>{d.country}</p></div>
                 <button className="sk-add-pill" onClick={(e) => { e.stopPropagation(); addToCatalog(d); }}>+ Lista</button>
@@ -154,10 +178,11 @@ function App() {
           </div>
         </>
       )}
-          {nav === "Lists" && (
+
+      {nav === "Lists" && (
         <div className="sk-list">
           {myDramas.filter((d) => getP(d.id).favorite || getP(d.id).watched === d.episodes).map((d) => (
-            <article className="sk-row" key={d.id} onClick={() => setSelected(d)}>
+            <article className="sk-row" key={d.id} onClick={() => openDrama(d)}>
               {d.image ? <img className="sk-thumb" src={d.image} alt={d.title} /> : <div className="sk-thumb-alt">🌸</div>}
               <div className="sk-info"><h3>{d.title} {getP(d.id).favorite ? "❤️" : ""}</h3><p>{getP(d.id).watched === d.episodes ? "✅ Completato" : `Ep. ${getP(d.id).watched}/${d.episodes}`}</p></div>
             </article>
@@ -190,7 +215,7 @@ function App() {
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
             <div className="sk-m-head">
               {selected.image && <img src={selected.image} alt={selected.title} />}
-              <div><h2>{selected.title}</h2><p className="sk-muted">{selected.country} · {selected.episodes} ep.</p></div>
+              <div><h2>{selected.title}</h2><p className="sk-muted">{formatCountry(selected.country)} · {selected.episodes} ep.</p></div>
               <button className="sk-close" onClick={() => setSelected(null)}>✕</button>
             </div>
             <p className="sk-desc">{selected.description}</p>
