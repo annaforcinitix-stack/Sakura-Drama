@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="it">
-  <head>
+ <link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#1565c0">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png"> <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/sakura-icon.svg" />
     <link rel="manifest" href="/manifest.json" />
@@ -8,7 +10,23 @@
     <meta name="theme-color" content="#ffb8d2" />
     <title>Sakura Drama</title>
   </head>
-  <body>
+ <button id="installApp" style="
+display:none;
+position:fixed;
+bottom:20px;
+left:50%;
+transform:translateX(-50%);
+padding:15px 25px;
+background:#1565c0;
+color:white;
+border:0;
+border-radius:30px;
+font-size:17px;
+z-index:99999;">
+📲 Installa App
+</button>
+
+<script src="./install.js"></script> <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
