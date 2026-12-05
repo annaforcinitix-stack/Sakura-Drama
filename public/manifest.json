@@ -3,13 +3,14 @@
   "short_name": "Sakura Drama",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0d0d0f",
+  "background_color": "#f9e3ea",
   "theme_color": "#0d0d0f",
   "icons": [
     {
       "src": "/62ee3ea71ed5b500798b809a4b9c6de6.jpg",
       "sizes": "512x512",
-      "type": "image/jpeg"
+      "type": "image/jpeg",
+      "purpose": "any maskable"
     }
   ]
 }
