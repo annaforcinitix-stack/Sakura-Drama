@@ -4,7 +4,7 @@ import "./App.css";
 type Drama = { id: number; title: string; country: string; episodes: number; image: string; description: string; };
 type Prog = { watched: number; rating: number; note: string; favorite: boolean; watchlist: boolean; };
 
-const starterDramas: Drama[] = [ ];
+const starterDramas: Drama[] = [];
 const emptyP: Prog = { watched: 0, rating: 0, note: "", favorite: false, watchlist: false };
 function App() {
   const [nav, setNav] = useState("Watch");
@@ -15,7 +15,7 @@ function App() {
   const [showImport, setShowImport] = useState(false);
   const [bulkText, setBulkText] = useState("");
 
-  const [myDramas, setMyDramas] = useState<Drama[]>(() => JSON.parse(localStorage.getItem("sakura_v2_dramas") || JSON.stringify(starterDramas)));
+  const [myDramas, setMyDramas] = useState<Drama[]>(() => JSON.parse(localStorage.getItem("sakura_v2_dramas") || "[]"));
   const [tracker, setTracker] = useState<Record<number, Prog>>(() => JSON.parse(localStorage.getItem("sakura_v2_prog") || "{}"));
 
   useEffect(() => { localStorage.setItem("sakura_v2_dramas", JSON.stringify(myDramas)); }, [myDramas]);
@@ -30,13 +30,14 @@ function App() {
     if (text.trim().length < 2) { setWebResults([]); return; }
     setLoading(true);
     try {
-      const res = await fetch(`https://tvmaze.com{encodeURIComponent(text)}`);
+      const apiUrl = "https://tvmaze.com" + "/search/shows?q=" + encodeURIComponent(text);
+      const res = await fetch(apiUrl);
       const data = await res.json();
       const mapped: Drama[] = data.slice(0, 8).map((item: any) => ({
         id: item.show.id,
         title: item.show.name,
         country: item.show.network?.country?.name || item.show.webChannel?.country?.name || "Asia",
-        episodes: item.show.externals?.thetvdb ? 16 : 16,
+        episodes: 16,
         image: item.show.image?.medium || "",
         description: item.show.summary ? item.show.summary.replace(/<[^>]+>/g, "") : "Drama aggiunto dal catalogo."
       }));
@@ -50,6 +51,11 @@ function App() {
     setQuery(""); setWebResults([]); setNav("Watch");
   };
 
+  const removeDrama = (id: number) => {
+    setMyDramas((prev) => prev.filter((d) => d.id !== id));
+    setSelected(null);
+  };
+
   const handleBulkImport = async () => {
     const lines = bulkText.split("\n").map((l) => l.trim()).filter(Boolean);
     if (!lines.length) return;
@@ -58,7 +64,8 @@ function App() {
     for (let i = 0; i < lines.length; i++) {
       const [rawTitle, rawCountry, rawEp] = lines[i].split("|").map((s) => s.trim());
       try {
-        const res = await fetch(`https://tvmaze.com{encodeURIComponent(rawTitle)}`);
+        const singleUrl = "https://tvmaze.com" + "/singlesearch/shows?q=" + encodeURIComponent(rawTitle);
+        const res = await fetch(singleUrl);
         if (res.ok) {
           const s = await res.json();
           fetched.push({ id: s.id || Date.now() + i, title: s.name || rawTitle, country: rawCountry || "Coreano", episodes: Number(rawEp) || 16, image: s.image?.medium || "", description: s.summary ? s.summary.replace(/<[^>]+>/g, "") : "Nella tua lista." });
@@ -87,7 +94,7 @@ function App() {
       {nav === "Watch" && (
         <>
           <div className="sk-sec"><h2>In corso & Da vedere</h2><span>{upNext.length} serie</span></div>
-          {upNext.length === 0 ? <div className="sk-empty">Tocca un drama qui sotto o cercalo su <strong>Cerca</strong> per iniziare!</div> : (
+          {upNext.length === 0 ? <div className="sk-empty">Tocca <strong>Cerca</strong> in basso o <strong>+ Importa</strong> per aggiungere i tuoi drama!</div> : (
             <div className="sk-list">
               {upNext.map((d) => {
                 const p = getP(d.id);
@@ -121,7 +128,7 @@ function App() {
 
       {nav === "Discover" && (
         <>
-          <input className="sk-search" placeholder="🔎 Cerca qualsiasi drama online (es. Goblin, Vincenzo)..." value={query} onChange={(e) => searchOnline(e.target.value)} />
+          <input className="sk-search" placeholder="🔎 Cerca drama (es. Goblin, Vincenzo)..." value={query} onChange={(e) => searchOnline(e.target.value)} />
           {loading && <p className="sk-muted">Ricerca locandine in corso...</p>}
           <div className="sk-list">
             {(query.length >= 2 ? webResults : myDramas).map((d) => (
@@ -159,7 +166,7 @@ function App() {
         <div className="sk-overlay" onClick={() => setShowImport(false)}>
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
             <h2>📥 Importa Lista con Locandine</h2>
-            <p className="sk-muted">Scrivi un titolo per riga: l'app cercherà la copertina in automatico!</p>
+            <p className="sk-muted">Scrivi un titolo per riga: l'app scaricherà la copertina in automatico!</p>
             <textarea className="sk-area" placeholder={"Goblin | Coreano | 16\nVincenzo | Coreano | 20\nMeteor Garden | Cinese | 49"} value={bulkText} onChange={(e) => setBulkText(e.target.value)} />
             <button className="sk-btn-main" onClick={handleBulkImport}>{loading ? "Scarico locandine..." : "✨ Importa tutti"}</button>
           </div>
@@ -180,6 +187,7 @@ function App() {
               <button onClick={() => addEp(selected)}>+1 Ep</button>
               <button onClick={() => setP(selected.id, { watchlist: !getP(selected.id).watchlist })}>{getP(selected.id).watchlist ? "🔖" : "+ Lista"}</button>
               <button onClick={() => setP(selected.id, { favorite: !getP(selected.id).favorite })}>{getP(selected.id).favorite ? "❤️" : "♡"}</button>
+              <button onClick={() => removeDrama(selected.id)}>🗑️</button>
             </div>
             <div className="sk-stars">
               {[1, 2, 3, 4, 5].map((s) => (
