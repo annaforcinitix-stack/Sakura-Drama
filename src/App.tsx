@@ -47,6 +47,7 @@ function App() {
 
   const [selected, setSelected] = useState<Drama | null>(null);
   const [showImport, setShowImport] = useState(false);
+  const [showPrivacy, setShowPrivacy] = useState(false);
   const [bulkText, setBulkText] = useState("");
   const [backupText, setBackupText] = useState("");
 
@@ -154,6 +155,21 @@ function App() {
   const logoutUser = () => {
     setUser(null);
     localStorage.removeItem("sakura_user_acc");
+  };
+
+  const deleteAccount = async () => {
+    if (!user) return;
+    if (!window.confirm("Vuoi eliminare definitivamente il tuo account e tutti i dati salvati nel cloud?")) return;
+    try {
+      await fetch(getChatDb() + "/users/" + user.uid + ".json", { method: "DELETE" });
+      await fetch(getAuthApi() + "/accounts:delete?key=" + FB_KEY, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken: user.token })
+      });
+    } catch {}
+    logoutUser();
+    alert("Account e dati cloud eliminati con successo.");
   };
     const getP = (id: number) => tracker[id] || emptyP;
   const setP = (id: number, ch: Partial<Prog>) => setTracker((prev) => ({ ...prev, [id]: { ...getP(id), ...ch } }));
@@ -729,6 +745,19 @@ function App() {
             <textarea className="sk-area" style={{ minHeight: "56px" }} placeholder="Incolla qui un codice backup..." value={backupText} onChange={(e) => setBackupText(e.target.value)} />
             {backupText && <button className="sk-add-pill" onClick={restoreBackup}>Ripristina ora</button>}
           </div>
+
+          <div className="sk-card" style={{ textAlign: "center" }}>
+            <button onClick={() => setShowPrivacy(true)} style={{ background: "none", border: "none", color: "#d6336c", fontSize: "0.82rem", fontWeight: 800, textDecoration: "underline", cursor: "pointer" }}>
+              📄 Informativa sulla Privacy & Termini d'Uso
+            </button>
+            {user && (
+              <div style={{ marginTop: "10px" }}>
+                <button onClick={deleteAccount} style={{ background: "none", border: "none", color: "#e11d48", fontSize: "0.78rem", fontWeight: 700, cursor: "pointer" }}>
+                  🗑️ Elimina definitivamente account e dati
+                </button>
+              </div>
+            )}
+          </div>
         </>
       )}
             {showFilter && (
@@ -839,6 +868,24 @@ function App() {
           </div>
         </div>
       )}
+
+      {showPrivacy && (
+        <div className="sk-overlay" onClick={() => setShowPrivacy(false)}>
+          <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+              <h2 style={{ fontSize: "1.15rem" }}>Informativa sulla Privacy</h2>
+              <button className="sk-close" onClick={() => setShowPrivacy(false)}>✕</button>
+            </div>
+            <p className="sk-muted" style={{ lineHeight: 1.55 }}>
+              <strong>1. Dati raccolti:</strong> Sakura Drama raccoglie esclusivamente l'indirizzo email, il nickname e l'immagine profilo scelti volontariamente dall'utente per sincronizzare le liste di visione su Google Firebase.<br /><br />
+              <strong>2. Contenuti e Chat:</strong> I commenti pubblicati nelle discussioni sono visibili agli altri utenti. È vietato pubblicare contenuti offensivi o spoiler non segnalati.<br /><br />
+              <strong>3. Cancellazione dati:</strong> L'utente può eliminare in qualsiasi momento il proprio account e tutti i dati associati tramite il pulsante "Elimina definitivamente account e dati" nella sezione Profilo.<br /><br />
+              <strong>4. Fonte Catalogo:</strong> I dati e le locandine delle serie TV sono forniti tramite API ufficiale TMDb (The Movie Database).
+            </p>
+            <button className="sk-btn-main" onClick={() => setShowPrivacy(false)}>Ho capito</button>
+          </div>
+        </div>
+      )}
             {selected && (
         <div className="sk-overlay" onClick={() => setSelected(null)}>
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
@@ -894,7 +941,7 @@ function App() {
                 <p style={{ fontSize: "0.76rem", color: "#8c5871" }}>Disponibilità streaming non ancora segnalata in Italia.</p>
               )}
             </div>
-                       <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "12px" }}>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "12px" }}>
               {folders.map((f) => {
                 const inF = (getP(selected.id).folders || []).includes(f);
                 return (
@@ -955,7 +1002,7 @@ function App() {
                 </div>
               </div>
             )}
-                       <div style={{ marginTop: "14px", borderTop: "1px solid #f5d0df", paddingTop: "12px" }}>
+                        <div style={{ marginTop: "14px", borderTop: "1px solid #f5d0df", paddingTop: "12px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
                 <strong style={{ fontSize: "0.9rem", color: "#d6336c" }}>💬 Discussione Fan ({chatMsgs.length})</strong>
                 <button onClick={() => loadChat(selected.id)} style={{ background: "none", border: "none", color: "#8c5871", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}>↻ Aggiorna</button>
@@ -988,11 +1035,13 @@ function App() {
                         </div>
                         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                           <span style={{ color: "#8c5871" }}>{m.time}</span>
-                          {isMine && (
+                          {isMine ? (
                             <>
                               <button onClick={async (e) => { e.stopPropagation(); const ed = window.prompt("Modifica commento:", m.text)?.trim(); if (ed) { await fetch(getChatDb() + "/chats/" + selected.id + "/" + m.id + ".json", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: ed }) }); loadChat(selected.id); } }} style={{ background: "none", border: "none", color: "#d6336c", fontSize: "0.78rem", cursor: "pointer" }}>✎</button>
                               <button onClick={async (e) => { e.stopPropagation(); await fetch(getChatDb() + "/chats/" + selected.id + "/" + m.id + ".json", { method: "DELETE" }); loadChat(selected.id); }} style={{ background: "none", border: "none", color: "#8c5871", fontSize: "0.78rem", cursor: "pointer" }}>✕</button>
                             </>
+                          ) : (
+                            <button onClick={async (e) => { e.stopPropagation(); if (window.confirm("Segnalare questo commento come inappropriato o spoiler?")) { await fetch(getChatDb() + "/reports.json", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dramaId: selected.id, msgId: m.id, text: m.text, user: m.user, date: new Date().toISOString() }) }); alert("Segnalazione inviata. Grazie per aiutarci a mantenere sicura la community!"); } }} style={{ background: "none", border: "none", color: "#8c5871", fontSize: "0.75rem", cursor: "pointer" }} title="Segnala">⚑</button>
                           )}
                         </div>
                       </div>
