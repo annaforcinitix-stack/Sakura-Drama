@@ -15,43 +15,57 @@ h1, h2, h3, strong {
   letter-spacing: -0.02em;
 }
 
-/* Splash Screen stile Netflix / Disney+ */
-@keyframes splashZoom {
-  0% { opacity: 0; transform: scale(0.75); letter-spacing: 0.25em; }
-  45% { opacity: 1; transform: scale(1.04); letter-spacing: 0.08em; }
-  80% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(1.12); visibility: hidden; }
-}
-@keyframes splashBgFade {
-  0%, 75% { opacity: 1; }
+@keyframes splashFade {
+  0%, 78% { opacity: 1; }
   100% { opacity: 0; pointer-events: none; visibility: hidden; }
+}
+@keyframes logoReveal {
+  0% { opacity: 0; transform: scale(0.88); }
+  35% { opacity: 1; transform: scale(1); }
+  85% { opacity: 1; transform: scale(1.02); }
+  100% { opacity: 0; transform: scale(1.06); }
+}
+@keyframes lightBar {
+  0% { width: 0%; opacity: 0; }
+  40% { width: 140px; opacity: 1; }
+  100% { width: 180px; opacity: 0; }
 }
 .sk-splash {
   position: fixed;
   inset: 0;
   z-index: 99999;
-  background: radial-gradient(circle at center, #fff0f6 0%, #ffd6e7 100%);
+  background: #fdf6f9;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  animation: splashBgFade 1.9s ease-out forwards;
+  animation: splashFade 2s ease-out forwards;
 }
 .sk-splash-logo {
-  text-align: center;
-  animation: splashZoom 1.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: logoReveal 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-.sk-splash-logo span {
-  font-size: 3.2rem;
-  display: block;
-  margin-bottom: 6px;
+.sk-splash-logo img {
+  width: 84px;
+  height: 84px;
+  border-radius: 22px;
+  box-shadow: 0 12px 28px rgba(214, 51, 108, 0.22);
+  margin-bottom: 14px;
 }
 .sk-splash-logo h1 {
-  font-size: 2rem;
+  font-size: 1.55rem;
   font-weight: 900;
-  background: linear-gradient(135deg, #d6336c, #ff5c93);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  letter-spacing: 0.14em;
+  color: #d6336c;
+}
+.sk-splash-bar {
+  height: 3px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, transparent, #ff5c93, transparent);
+  margin-top: 10px;
+  animation: lightBar 1.8s ease-out forwards;
 }
 
 .sk-app {
