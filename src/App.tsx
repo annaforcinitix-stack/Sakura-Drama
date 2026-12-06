@@ -51,8 +51,7 @@ function App() {
   const [chatText, setChatText] = useState("");
   const [chatEp, setChatEp] = useState("Generale");
   const [chatSpoiler, setChatSpoiler] = useState(false);
-  const [revealedIds, setRevealedIds] = useState<string[]>([]);
-    const [folders, setFolders] = useState<string[]>(() => JSON.parse(localStorage.getItem("sakura_v3_folders") || '["Top Drama","BL"]'));
+  co  const [folders, setFolders] = useState<string[]>(() => JSON.parse(localStorage.getItem("sakura_v3_folders") || '["Top Drama","BL"]'));
   const [activeFolder, setActiveFolder] = useState("Preferiti");
   const [newFolder, setNewFolder] = useState("");
 
@@ -93,8 +92,8 @@ function App() {
     };
     reader.readAsDataURL(file);
   };
-
-  const handleAuth = async () => {
+  nst [revealedIds, setRevealedIds] = useState<string[]>([]);
+    const handleAuth = async () => {
     if (!authEmail.trim() || authPass.length < 6) {
       setAuthMsg("Inserisci un'email valida e una password di almeno 6 caratteri.");
       return;
@@ -139,7 +138,8 @@ function App() {
   const logoutUser = () => {
     setUser(null);
     localStorage.removeItem("sakura_user_acc");
-  };  const getP = (id: number) => tracker[id] || emptyP;
+  };
+    const getP = (id: number) => tracker[id] || emptyP;
   const setP = (id: number, ch: Partial<Prog>) => setTracker((prev) => ({ ...prev, [id]: { ...getP(id), ...ch } }));
 
   const toggleEpisode = (d: Drama, epNum: number) => {
@@ -255,8 +255,7 @@ function App() {
     } catch {}
     return d;
   };
-
-  const openDrama = async (d: Drama) => {
+    const openDrama = async (d: Drama) => {
     setSelected(d);
     setChatEp("Generale");
     setChatSpoiler(false);
@@ -273,7 +272,8 @@ function App() {
     setP(full.id, { watchlist: true });
     setNav("Watch");
   };
-    const handleBulkImport = async () => {
+
+  const handleBulkImport = async () => {
     const lines = bulkText.split("\n").map((l) => l.trim()).filter(Boolean);
     if (!lines.length) return;
     setLoading(true);
@@ -325,8 +325,7 @@ function App() {
       alert("Link copiato! Incollalo su WhatsApp per condividerlo.");
     }
   };
-
-  const upNext = myDramas.filter((d) => !getP(d.id).paused && ((getP(d.id).watched > 0 && getP(d.id).watched < d.episodes) || (getP(d.id).watchlist && getP(d.id).watched === 0)));
+   const upNext = myDramas.filter((d) => !getP(d.id).paused && ((getP(d.id).watched > 0 && getP(d.id).watched < d.episodes) || (getP(d.id).watchlist && getP(d.id).watched === 0)));
   const totEp = myDramas.reduce((s, d) => s + getP(d.id).watched, 0);
   const doneCount = myDramas.filter((d) => getP(d.id).watched === d.episodes).length;
   const folderDramas = myDramas.filter((d) => {
@@ -336,7 +335,8 @@ function App() {
     if (activeFolder === "In pausa") return p.paused;
     return (p.folders || []).includes(activeFolder);
   });
-    return (
+
+  return (
     <main className="sk-app">
       <header className="sk-header">
         <div>
@@ -420,7 +420,7 @@ function App() {
           )}
         </>
       )}
-            {nav === "Discover" && (
+           {nav === "Discover" && (
         <>
           <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
             <input className="sk-search" style={{ marginBottom: 0 }} placeholder="Cerca K-Drama, C-Drama, BL..." value={query} onChange={(e) => searchOnline(e.target.value)} />
@@ -581,7 +581,8 @@ function App() {
             <button className="sk-btn-main" onClick={handleBulkImport}>{loading ? "Scarico catalogo..." : "Importa tutti"}</button>
           </div>
         </div>
-            {selected && (
+      )}
+           {selected && (
         <div className="sk-overlay" onClick={() => setSelected(null)}>
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
             <div className="sk-m-head">
@@ -634,8 +635,7 @@ function App() {
               ))}
             </div>
             <textarea className="sk-area" style={{ minHeight: "48px" }} placeholder="Note private..." value={getP(selected.id).note} onChange={(e) => setP(selected.id, { note: e.target.value })} />
-            )}
-                  <div style={{ marginTop: "14px", borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: "12px" }}>
+                        <div style={{ marginTop: "14px", borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: "12px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
                 <strong style={{ fontSize: "0.9rem", color: "#ffb8d2" }}>💬 Discussione Fan ({chatMsgs.length})</strong>
                 <button onClick={() => loadChat(selected.id)} style={{ background: "none", border: "none", color: "#9a9aa6", fontSize: "0.75rem", cursor: "pointer" }}>↻ Aggiorna</button>
@@ -712,5 +712,3 @@ function App() {
   );
 }
 export default App;
-
-  
