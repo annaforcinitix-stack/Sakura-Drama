@@ -37,8 +37,7 @@ function App() {
   const [showImport, setShowImport] = useState(false);
   const [bulkText, setBulkText] = useState("");
   const [backupText, setBackupText] = useState("");
-
-  const [user, setUser] = useState<UserAcc | null>(() => JSON.parse(localStorage.getItem("sakura_user_acc") || "null"));
+    const [user, setUser] = useState<UserAcc | null>(() => JSON.parse(localStorage.getItem("sakura_user_acc") || "null"));
   const [avatar, setAvatar] = useState<string>(() => localStorage.getItem("sakura_avatar") || "🌸");
   const [authMode, setAuthMode] = useState<"login" | "signup">("signup");
   const [authEmail, setAuthEmail] = useState("");
@@ -51,14 +50,15 @@ function App() {
   const [chatText, setChatText] = useState("");
   const [chatEp, setChatEp] = useState("Generale");
   const [chatSpoiler, setChatSpoiler] = useState(false);
-  co  const [folders, setFolders] = useState<string[]>(() => JSON.parse(localStorage.getItem("sakura_v3_folders") || '["Top Drama","BL"]'));
+  const [revealedIds, setRevealedIds] = useState<string[]>([]);
+
+  const [folders, setFolders] = useState<string[]>(() => JSON.parse(localStorage.getItem("sakura_v3_folders") || '["Top Drama","BL"]'));
   const [activeFolder, setActiveFolder] = useState("Preferiti");
   const [newFolder, setNewFolder] = useState("");
 
   const [myDramas, setMyDramas] = useState<Drama[]>(() => JSON.parse(localStorage.getItem("sakura_v3_dramas") || "[]"));
   const [tracker, setTracker] = useState<Record<number, Prog>>(() => JSON.parse(localStorage.getItem("sakura_v3_prog") || "{}"));
-
-  useEffect(() => { localStorage.setItem("sakura_v3_folders", JSON.stringify(folders)); }, [folders]);
+    useEffect(() => { localStorage.setItem("sakura_v3_folders", JSON.stringify(folders)); }, [folders]);
   useEffect(() => { localStorage.setItem("sakura_v3_dramas", JSON.stringify(myDramas)); }, [myDramas]);
   useEffect(() => { localStorage.setItem("sakura_v3_prog", JSON.stringify(tracker)); }, [tracker]);
   useEffect(() => { localStorage.setItem("sakura_avatar", avatar); }, [avatar]);
@@ -92,7 +92,6 @@ function App() {
     };
     reader.readAsDataURL(file);
   };
-  nst [revealedIds, setRevealedIds] = useState<string[]>([]);
     const handleAuth = async () => {
     if (!authEmail.trim() || authPass.length < 6) {
       setAuthMsg("Inserisci un'email valida e una password di almeno 6 caratteri.");
@@ -325,7 +324,7 @@ function App() {
       alert("Link copiato! Incollalo su WhatsApp per condividerlo.");
     }
   };
-   const upNext = myDramas.filter((d) => !getP(d.id).paused && ((getP(d.id).watched > 0 && getP(d.id).watched < d.episodes) || (getP(d.id).watchlist && getP(d.id).watched === 0)));
+    const upNext = myDramas.filter((d) => !getP(d.id).paused && ((getP(d.id).watched > 0 && getP(d.id).watched < d.episodes) || (getP(d.id).watchlist && getP(d.id).watched === 0)));
   const totEp = myDramas.reduce((s, d) => s + getP(d.id).watched, 0);
   const doneCount = myDramas.filter((d) => getP(d.id).watched === d.episodes).length;
   const folderDramas = myDramas.filter((d) => {
@@ -582,7 +581,7 @@ function App() {
           </div>
         </div>
       )}
-           {selected && (
+            {selected && (
         <div className="sk-overlay" onClick={() => setSelected(null)}>
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
             <div className="sk-m-head">
