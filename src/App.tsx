@@ -2,9 +2,9 @@ import { useState, useEffect } from "react";
 import "./App.css";
 
 type Drama = { id: number; title: string; country: string; episodes: number; image: string; description: string; isIt?: boolean; };
-type Prog = { watched: number; rating: number; note: string; favorite: boolean; watchlist: boolean; folders?: string[]; };
+type Prog = { watched: number; watchedList?: number[]; rating: number; note: string; favorite: boolean; watchlist: boolean; paused?: boolean; platform?: string; folders?: string[]; };
 
-const emptyP: Prog = { watched: 0, rating: 0, note: "", favorite: false, watchlist: false, folders: [] };
+const emptyP: Prog = { watched: 0, watchedList: [], rating: 0, note: "", favorite: false, watchlist: false, paused: false, platform: "", folders: [] };
 const getApi = () => "https://" + ["api", "tvmaze", "com"].join(".");
 const getTransApi = () => "https://" + ["api", "mymemory", "translated", "net"].join(".");
 
@@ -24,6 +24,7 @@ function App() {
   const [selected, setSelected] = useState<Drama | null>(null);
   const [showImport, setShowImport] = useState(false);
   const [bulkText, setBulkText] = useState("");
+  const [backupText, setBackupText] = useState("");
 
   const [folders, setFolders] = useState<string[]>(() => JSON.parse(localStorage.getItem("sakura_v3_folders") || '["Top Drama","BL"]'));
   const [activeFolder, setActiveFolder] = useState("Preferiti");
@@ -38,7 +39,18 @@ function App() {
 
   const getP = (id: number) => tracker[id] || emptyP;
   const setP = (id: number, ch: Partial<Prog>) => setTracker((prev) => ({ ...prev, [id]: { ...getP(id), ...ch } }));
-  const addEp = (d: Drama) => { const cur = getP(d.id).watched; if (cur < d.episodes) setP(d.id, { watched: cur + 1, watchlist: false }); };
+
+  const toggleEpisode = (d: Drama, epNum: number) => {
+    const p = getP(d.id);
+    const list = p.watchedList && p.watchedList.length > 0 ? [...p.watchedList] : Array.from({ length: p.watched }, (_, i) => i + 1);
+    const nextList = list.includes(epNum) ? list.filter((n) => n !== epNum) : [...list, epNum].sort((a, b) => a - b);
+    setP(d.id, { watchedList: nextList, watched: nextList.length, watchlist: false });
+  };
+
+  const addEp = (d: Drama) => {
+    const cur = getP(d.id).watched;
+    if (cur < d.episodes) toggleEpisode(d, cur + 1);
+  };
 
   const toggleFolder = (id: number, folderName: string) => {
     const cur = getP(id).folders || [];
@@ -53,25 +65,10 @@ function App() {
   };
 
   const renameFolder = (oldName: string) => {
-    const nextName = window.prompt("Nuovo nome per la collezione:", oldName)?.trim();
+    const nextName = window.prompt("Nuovo nome collezione:", oldName)?.trim();
     if (!nextName || nextName === oldName || folders.includes(nextName)) return;
     setFolders((prev) => prev.map((f) => (f === oldName ? nextName : f)));
-    setTracker((prev) => {
-      const copy = { ...prev };
-      Object.keys(copy).forEach((k) => {
-        const id = Number(k);
-        if (copy[id]?.folders?.includes(oldName)) {
-          copy[id] = { ...copy[id], folders: copy[id].folders!.map((f) => (f === oldName ? nextName : f)) };
-        }
-      });
-      return copy;
-    });
     if (activeFolder === oldName) setActiveFolder(nextName);
-  };
-
-  const deleteFolder = (name: string) => {
-    setFolders((prev) => prev.filter((f) => f !== name));
-    if (activeFolder === name) setActiveFolder("Preferiti");
   };
     const openDrama = async (d: Drama) => {
     setSelected(d);
@@ -92,7 +89,7 @@ function App() {
   const searchOnline = async (text: string) => {
     setQuery(text);
     if (text.trim().length < 2) { setWebResults([]); setStatusMsg(""); return; }
-    setLoading(true); setStatusMsg("Ricerca locandine in corso...");
+    setLoading(true); setStatusMsg("Ricerca locandine...");
     try {
       const res = await fetch(getApi() + "/search/shows?q=" + encodeURIComponent(text.trim()));
       const data = await res.json();
@@ -145,13 +142,32 @@ function App() {
     setBulkText(""); setShowImport(false); setLoading(false); setNav("Watch");
   };
 
-  const upNext = myDramas.filter((d) => (getP(d.id).watched > 0 && getP(d.id).watched < d.episodes) || (getP(d.id).watchlist && getP(d.id).watched === 0));
+  const exportBackup = () => {
+    const payload = JSON.stringify({ myDramas, tracker, folders });
+    setBackupText(payload);
+    navigator.clipboard?.writeText(payload);
+    alert("Backup copiato negli appunti! Salvalo nelle note del telefono.");
+  };
+
+  const restoreBackup = () => {
+    try {
+      const data = JSON.parse(backupText);
+      if (data.myDramas) setMyDramas(data.myDramas);
+      if (data.tracker) setTracker(data.tracker);
+      if (data.folders) setFolders(data.folders);
+      alert("Lista ripristinata con successo!");
+      setBackupText("");
+    } catch { alert("Codice backup non valido."); }
+  };
+
+  const upNext = myDramas.filter((d) => !getP(d.id).paused && ((getP(d.id).watched > 0 && getP(d.id).watched < d.episodes) || (getP(d.id).watchlist && getP(d.id).watched === 0)));
   const totEp = myDramas.reduce((s, d) => s + getP(d.id).watched, 0);
   const doneCount = myDramas.filter((d) => getP(d.id).watched === d.episodes).length;
   const folderDramas = myDramas.filter((d) => {
     const p = getP(d.id);
     if (activeFolder === "Preferiti") return p.favorite;
     if (activeFolder === "Completati") return p.watched === d.episodes;
+    if (activeFolder === "In pausa") return p.paused;
     return (p.folders || []).includes(activeFolder);
   });
     return (
@@ -164,7 +180,7 @@ function App() {
       {nav === "Watch" && (
         <>
           <div className="sk-sec"><h2>In corso & Da vedere</h2><span>{upNext.length} serie</span></div>
-          {upNext.length === 0 ? <div className="sk-empty">Vai su <strong>Cerca</strong> in basso per cercare e aggiungere i tuoi drama con la locandina!</div> : (
+          {upNext.length === 0 ? <div className="sk-empty">Vai su <strong>Cerca</strong> in basso per scoprire nuovi drama con locandina!</div> : (
             <div className="sk-list">
               {upNext.map((d) => {
                 const p = getP(d.id);
@@ -173,7 +189,7 @@ function App() {
                     {d.image ? <img className="sk-thumb" src={d.image} alt={d.title} /> : <div className="sk-thumb-alt">🌸</div>}
                     <div className="sk-info">
                       <h3>{d.title}</h3>
-                      <p>Ep. {p.watched + 1} di {d.episodes} · {formatCountry(d.country)}</p>
+                      <p>Ep. {p.watched + 1}/{d.episodes} · {p.platform || formatCountry(d.country)}</p>
                       <div className="sk-bar"><div className="sk-fill" style={{ width: `${Math.round((p.watched / d.episodes) * 100)}%` }} /></div>
                     </div>
                     <button className="sk-check" onClick={(e) => { e.stopPropagation(); addEp(d); }}>✓</button>
@@ -198,9 +214,16 @@ function App() {
 
       {nav === "Discover" && (
         <>
-          <div style={{ display: "flex", gap: "8px", marginBottom: "14px" }}>
-            <input className="sk-search" style={{ marginBottom: 0 }} placeholder="Cerca drama (es. Goblin, Vincenzo)..." value={query} onChange={(e) => searchOnline(e.target.value)} />
+          <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
+            <input className="sk-search" style={{ marginBottom: 0 }} placeholder="Cerca titolo (es. Goblin, Vincenzo)..." value={query} onChange={(e) => searchOnline(e.target.value)} />
             <button className="sk-add-pill" onClick={() => searchOnline(query)}>Cerca</button>
+          </div>
+          <div style={{ display: "flex", gap: "6px", overflowX: "auto", paddingBottom: "12px" }}>
+            {["Love", "Seoul", "Boys", "Queen", "King", "Secret"].map((tag) => (
+              <button key={tag} className="sk-add-pill" style={{ whiteSpace: "nowrap" }} onClick={() => searchOnline(tag)}>
+                {tag === "Love" ? "Romantici" : tag === "Seoul" ? "K-Drama" : tag === "Boys" ? "BL & Youth" : tag === "Queen" ? "Storici" : tag === "King" ? "Fantasy" : "Thriller"}
+              </button>
+            ))}
           </div>
           {statusMsg && <p className="sk-muted">{statusMsg}</p>}
           <div className="sk-list">
@@ -214,62 +237,67 @@ function App() {
           </div>
         </>
       )}
-            {nav === "Lists" && (
+
+      {nav === "Lists" && (
         <>
-          <div style={{ display: "flex", gap: "8px", marginBottom: "18px" }}>
+          <div style={{ display: "flex", gap: "8px", marginBottom: "16px" }}>
             <input className="sk-search" style={{ marginBottom: 0 }} placeholder="Nuova collezione (es. BL, Top Drama)..." value={newFolder} onChange={(e) => setNewFolder(e.target.value)} />
             <button className="sk-add-pill" onClick={createFolder}>+ Crea</button>
           </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "10px", marginBottom: "20px" }}>
-            {["Preferiti", "Completati", ...folders].map((f) => {
-              const isCustom = f !== "Preferiti" && f !== "Completati";
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "10px", marginBottom: "18px" }}>
+            {["Preferiti", "Completati", "In pausa", ...folders].map((f) => {
+              const isCustom = !["Preferiti", "Completati", "In pausa"].includes(f);
               const count = myDramas.filter((d) => {
                 const p = getP(d.id);
                 if (f === "Preferiti") return p.favorite;
                 if (f === "Completati") return p.watched === d.episodes;
+                if (f === "In pausa") return p.paused;
                 return (p.folders || []).includes(f);
               }).length;
               const isSel = activeFolder === f;
               return (
-                <div key={f} onClick={() => setActiveFolder(f)} style={{ background: isSel ? "linear-gradient(135deg, rgba(255,117,140,0.25), rgba(255,126,179,0.12))" : "#1c1c24", border: isSel ? "1.5px solid #ff7eb3" : "1px solid rgba(255,255,255,0.06)", borderRadius: "16px", padding: "14px", cursor: "pointer", position: "relative" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
-                    <span style={{ fontSize: "0.95rem", fontWeight: 700, color: "#fff" }}>{f}</span>
+                <div key={f} onClick={() => setActiveFolder(f)} style={{ background: isSel ? "linear-gradient(135deg, rgba(255,117,140,0.25), rgba(255,126,179,0.12))" : "#1c1c24", border: isSel ? "1.5px solid #ff7eb3" : "1px solid rgba(255,255,255,0.06)", borderRadius: "16px", padding: "12px", cursor: "pointer" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "3px" }}>
+                    <span style={{ fontSize: "0.92rem", fontWeight: 700, color: "#fff" }}>{f}</span>
                     {isCustom && (
                       <div style={{ display: "flex", gap: "6px" }} onClick={(e) => e.stopPropagation()}>
-                        <button onClick={() => renameFolder(f)} style={{ background: "none", border: "none", color: "#ffb8d2", fontSize: "0.85rem", cursor: "pointer" }}>✎</button>
-                        <button onClick={() => deleteFolder(f)} style={{ background: "none", border: "none", color: "#8e8e98", fontSize: "0.85rem", cursor: "pointer" }}>✕</button>
+                        <button onClick={() => renameFolder(f)} style={{ background: "none", border: "none", color: "#ffb8d2", cursor: "pointer" }}>✎</button>
+                        <button onClick={() => { setFolders((prev) => prev.filter((x) => x !== f)); if (activeFolder === f) setActiveFolder("Preferiti"); }} style={{ background: "none", border: "none", color: "#8e8e98", cursor: "pointer" }}>✕</button>
                       </div>
                     )}
                   </div>
-                  <div style={{ fontSize: "0.78rem", color: isSel ? "#ffb8d2" : "#8e8e98" }}>{count} {count === 1 ? "titolo" : "titoli"}</div>
+                  <div style={{ fontSize: "0.76rem", color: isSel ? "#ffb8d2" : "#8e8e98" }}>{count} {count === 1 ? "titolo" : "titoli"}</div>
                 </div>
               );
             })}
           </div>
-
           <div className="sk-sec"><h2>{activeFolder}</h2><span>{folderDramas.length} serie</span></div>
-          {folderDramas.length === 0 ? (
-            <div className="sk-empty">Collezione vuota. Apri un drama e tocca <strong>+ {activeFolder}</strong>.</div>
-          ) : (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "10px" }}>
-              {folderDramas.map((d) => (
-                <div key={d.id} onClick={() => openDrama(d)} style={{ cursor: "pointer" }}>
-                  {d.image ? <img src={d.image} alt={d.title} style={{ width: "100%", aspectRatio: "2/3", objectFit: "cover", borderRadius: "12px", marginBottom: "5px" }} /> : <div className="sk-poster-alt" style={{ width: "100%", height: "145px" }}><span>{d.title}</span></div>}
-                  <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "#f5f5f7", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{d.title}</div>
-                </div>
-              ))}
-            </div>
-          )}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "10px" }}>
+            {folderDramas.map((d) => (
+              <div key={d.id} onClick={() => openDrama(d)} style={{ cursor: "pointer" }}>
+                {d.image ? <img src={d.image} alt={d.title} style={{ width: "100%", aspectRatio: "2/3", objectFit: "cover", borderRadius: "12px", marginBottom: "5px" }} /> : <div className="sk-poster-alt" style={{ width: "100%", height: "145px" }}><span>{d.title}</span></div>}
+                <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "#f5f5f7", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{d.title}</div>
+              </div>
+            ))}
+          </div>
         </>
       )}
-           {nav === "Profile" && (
-        <div className="sk-stats">
-          <div className="sk-stat"><strong>{totEp}</strong><span>Episodi visti</span></div>
-          <div className="sk-stat"><strong>{doneCount}</strong><span>Completati</span></div>
-          <div className="sk-stat"><strong>{totEp}h</strong><span>Ore viste</span></div>
-          <div className="sk-stat"><strong>{myDramas.filter((d) => getP(d.id).favorite).length}</strong><span>Preferiti</span></div>
-        </div>
+            {nav === "Profile" && (
+        <>
+          <div className="sk-stats" style={{ marginBottom: "18px" }}>
+            <div className="sk-stat"><strong>{totEp}</strong><span>Episodi visti</span></div>
+            <div className="sk-stat"><strong>{doneCount}</strong><span>Completati</span></div>
+            <div className="sk-stat"><strong>{totEp}h</strong><span>Ore viste</span></div>
+            <div className="sk-stat"><strong>{myDramas.filter((d) => getP(d.id).favorite).length}</strong><span>Preferiti</span></div>
+          </div>
+          <div className="sk-empty" style={{ textAlign: "left" }}>
+            <h3 style={{ color: "#fff", marginBottom: "6px" }}>Sicurezza Dati & Backup</h3>
+            <p className="sk-muted">Copia il codice della tua lista per salvarlo nelle note o ripristinarlo su un altro telefono.</p>
+            <button className="sk-btn-main" style={{ marginBottom: "10px" }} onClick={exportBackup}>Copia Backup Lista</button>
+            <textarea className="sk-area" style={{ minHeight: "65px" }} placeholder="Incolla qui un codice backup per ripristinare..." value={backupText} onChange={(e) => setBackupText(e.target.value)} />
+            {backupText && <button className="sk-add-pill" onClick={restoreBackup}>Ripristina ora</button>}
+          </div>
+        </>
       )}
 
       {showImport && (
@@ -292,6 +320,15 @@ function App() {
               <button className="sk-close" onClick={() => setSelected(null)}>✕</button>
             </div>
             <p className="sk-desc">{selected.description}</p>
+
+            <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "10px" }}>
+              {["Netflix", "Viki", "Prime", "Disney+"].map((plat) => (
+                <button key={plat} className="sk-add-pill" style={{ background: getP(selected.id).platform === plat ? "#ff7eb3" : "#24242e", color: getP(selected.id).platform === plat ? "#121216" : "#a1a1aa", fontSize: "0.74rem", padding: "5px 10px" }} onClick={() => setP(selected.id, { platform: getP(selected.id).platform === plat ? "" : plat })}>
+                  {plat}
+                </button>
+              ))}
+            </div>
+
             <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "12px" }}>
               {folders.map((f) => {
                 const inF = (getP(selected.id).folders || []).includes(f);
@@ -302,10 +339,22 @@ function App() {
                 );
               })}
             </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(8, 1fr)", gap: "5px", marginBottom: "12px" }}>
+              {Array.from({ length: selected.episodes }, (_, i) => i + 1).map((ep) => {
+                const p = getP(selected.id);
+                const done = p.watchedList && p.watchedList.length > 0 ? p.watchedList.includes(ep) : ep <= p.watched;
+                return (
+                  <button key={ep} onClick={() => toggleEpisode(selected, ep)} style={{ padding: "6px 0", borderRadius: "8px", border: "none", fontSize: "0.75rem", fontWeight: 700, background: done ? "#ff7eb3" : "#24242e", color: done ? "#121216" : "#a1a1aa", cursor: "pointer" }}>
+                    {ep}
+                  </button>
+                );
+              })}
+            </div>
+
             <div className="sk-m-btns">
-              <button onClick={() => setP(selected.id, { watched: Math.max(0, getP(selected.id).watched - 1) })}>-1 Ep</button>
-              <button onClick={() => addEp(selected)}>+1 Ep</button>
               <button onClick={() => setP(selected.id, { favorite: !getP(selected.id).favorite })}>{getP(selected.id).favorite ? "❤️" : "♡"}</button>
+              <button onClick={() => setP(selected.id, { paused: !getP(selected.id).paused })}>{getP(selected.id).paused ? "▶️ Riprendi" : "⏸️ Pausa"}</button>
               <button onClick={() => { setMyDramas((p) => p.filter((x) => x.id !== selected.id)); setSelected(null); }}>🗑️</button>
             </div>
             <div className="sk-stars">
@@ -313,7 +362,7 @@ function App() {
                 <button key={s} className={getP(selected.id).rating >= s ? "on" : ""} onClick={() => setP(selected.id, { rating: s })}>★</button>
               ))}
             </div>
-            <textarea className="sk-area" style={{ minHeight: "60px" }} placeholder="Note personali..." value={getP(selected.id).note} onChange={(e) => setP(selected.id, { note: e.target.value })} />
+            <textarea className="sk-area" style={{ minHeight: "55px" }} placeholder="Note personali..." value={getP(selected.id).note} onChange={(e) => setP(selected.id, { note: e.target.value })} />
           </div>
         </div>
       )}
