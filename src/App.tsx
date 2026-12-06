@@ -39,7 +39,8 @@ function App() {
   const [showImport, setShowImport] = useState(false);
   const [bulkText, setBulkText] = useState("");
   const [backupText, setBackupText] = useState("");
-    const [user, setUser] = useState<UserAcc | null>(() => JSON.parse(localStorage.getItem("sakura_user_acc") || "null"));
+
+  const [user, setUser] = useState<UserAcc | null>(() => JSON.parse(localStorage.getItem("sakura_user_acc") || "null"));
   const [avatar, setAvatar] = useState<string>(() => localStorage.getItem("sakura_avatar") || "🌸");
   const [authMode, setAuthMode] = useState<"login" | "signup">("signup");
   const [authEmail, setAuthEmail] = useState("");
@@ -57,7 +58,6 @@ function App() {
   const [folders, setFolders] = useState<string[]>(() => JSON.parse(localStorage.getItem("sakura_v3_folders") || '["Top Drama","BL"]'));
   const [activeFolder, setActiveFolder] = useState("Preferiti");
   const [newFolder, setNewFolder] = useState("");
-
   const [myDramas, setMyDramas] = useState<Drama[]>(() => JSON.parse(localStorage.getItem("sakura_v3_dramas") || "[]"));
   const [tracker, setTracker] = useState<Record<number, Prog>>(() => JSON.parse(localStorage.getItem("sakura_v3_prog") || "{}"));
     useEffect(() => { localStorage.setItem("sakura_v3_folders", JSON.stringify(folders)); }, [folders]);
@@ -86,15 +86,15 @@ function App() {
       img.onload = () => {
         const canvas = document.createElement("canvas");
         canvas.width = 110; canvas.height = 110;
-        const ctx = canvas.getContext("2d");
-        ctx?.drawImage(img, 0, 0, 110, 110);
+        canvas.getContext("2d")?.drawImage(img, 0, 0, 110, 110);
         setAvatar(canvas.toDataURL("image/jpeg", 0.72));
       };
       img.src = ev.target?.result as string;
     };
     reader.readAsDataURL(file);
   };
-    const handleAuth = async () => {
+
+  const handleAuth = async () => {
     if (!authEmail.trim() || authPass.length < 6) {
       setAuthMsg("Inserisci un'email valida e una password di almeno 6 caratteri.");
       return;
@@ -346,7 +346,8 @@ function App() {
       navigator.clipboard?.writeText(link);
       alert("Link copiato! Incollalo su WhatsApp per condividerlo.");
     }
-  }  const upNext = myDramas.filter((d) => !getP(d.id).paused && ((getP(d.id).watched > 0 && getP(d.id).watched < d.episodes) || (getP(d.id).watchlist && getP(d.id).watched === 0)));
+  };
+    const upNext = myDramas.filter((d) => !getP(d.id).paused && ((getP(d.id).watched > 0 && getP(d.id).watched < d.episodes) || (getP(d.id).watchlist && getP(d.id).watched === 0)));
   const totEp = myDramas.reduce((s, d) => s + getP(d.id).watched, 0);
   const doneCount = myDramas.filter((d) => getP(d.id).watched === d.episodes).length;
   const folderDramas = myDramas.filter((d) => {
@@ -443,8 +444,7 @@ function App() {
           )}
         </>
       )}
-      ;
-        {nav === "Discover" && (
+           {nav === "Discover" && (
         <>
           <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
             <input className="sk-search" style={{ marginBottom: 0 }} placeholder="Cerca K-Drama, C-Drama, BL..." value={query} onChange={(e) => searchOnline(e.target.value)} />
@@ -688,7 +688,7 @@ function App() {
                 );
               })}
             </div>
-                       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "7px", marginBottom: "14px" }}>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "7px", marginBottom: "14px" }}>
               {Array.from({ length: selected.episodes }, (_, i) => i + 1).map((ep) => {
                 const p = getP(selected.id);
                 const done = p.watchedList && p.watchedList.length > 0 ? p.watchedList.includes(ep) : ep <= p.watched;
