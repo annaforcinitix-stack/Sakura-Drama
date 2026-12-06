@@ -1,11 +1,12 @@
-<svg xmlns="http://w3.org" viewBox="0 0 512 512">
+<svg xmlns="http://w3.org" viewBox="0 0 512 512" width="512" height="512">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#ff5c97"/>
-      <stop offset="100%" stop-color="#7a0c36"/>
+      <stop offset="100%" stop-color="#5e092b"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="120" fill="url(#bg)"/>
-  <path d="M256 76C286 138 348 148 390 110C380 172 416 218 462 228C410 265 400 326 430 372C368 360 322 392 308 454C276 396 236 396 204 454C190 392 144 360 82 372C112 326 102 265 50 228C96 218 132 172 122 110C164 148 226 138 256 76Z" fill="#ffe3ee"/>
-  <polygon points="228,198 326,256 228,314" fill="#8f0e40"/>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <path d="M256 68C284 126 342 135 382 100C372 158 406 200 448 210C400 245 390 302 418 345C360 334 318 364 305 422C275 368 237 368 207 422C194 364 152 334 94 345C122 302 112 245 64 210C106 200 140 158 130 100C170 135 228 126 256 68Z" fill="#ffe3ee"/>
+  <polygon points="232,186 322,238 232,290" fill="#7a0c36"/>
+  <text x="256" y="472" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="900" font-size="38" letter-spacing="4">SAKURA K-DRAMA</text>
 </svg>
