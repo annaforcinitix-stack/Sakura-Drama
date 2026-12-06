@@ -450,7 +450,12 @@ function App() {
     
     if (customGenre) params += `&with_genres=${customGenre}`;
     if (customStatus) params += `&with_status=${customStatus}`;
-    if (customProv) params += `&with_watch_providers=${customProv}&watch_region=IT`;
+        if (customProv === "344") {
+      params += `&with_watch_providers=344&watch_region=US`;
+    } else if (customProv) {
+      params += `&with_watch_providers=${customProv}&watch_region=IT`;
+        }
+    
     if (customYear === "2026") params += `&first_air_date_year=2026`;
     if (customYear === "2025") params += `&first_air_date_year=2025`;
     if (customYear === "2024") params += `&first_air_date_year=2024`;
