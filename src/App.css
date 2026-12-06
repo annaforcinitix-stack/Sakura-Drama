@@ -127,7 +127,6 @@ h1, h2, h3, strong {
 .sk-close { margin-left: auto; background: #fcebf1; border: none; color: #e63973; width: 32px; height: 32px; border-radius: 50%; font-weight: 800; cursor: pointer; }
 .sk-area { width: 100%; background: #ffffff; border: 1px solid #eedbe2; border-radius: 12px; padding: 10px; color: #1c191b; font-size: 0.84rem; margin-bottom: 10px; font-family: inherit; font-weight: 600; }
 
-/* Barra flottante stile Sofa Time */
 .sk-nav-float {
   position: fixed;
   bottom: 14px;
