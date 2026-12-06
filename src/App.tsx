@@ -6,8 +6,8 @@ type Prog = { watched: number; watchedList?: number[]; rating: number; note: str
 
 const emptyP: Prog = { watched: 0, watchedList: [], rating: 0, note: "", favorite: false, watchlist: false, paused: false, platform: "", folders: [] };
 const TMDB_KEY = "aa42ad4e52389dea86cb075582175d0d";
-const TMDB_API = "https://" + ["api", "themoviedb", "org", "3"].join("/");
-const TMDB_IMG = "https://" + ["image", "tmdb", "org", "t", "p", "w342"].join("/");
+const getTmdb = () => "https://" + ["api", "themoviedb", "org"].join(".") + "/3";
+const getImg = (path: string) => (path ? "https://" + ["image", "tmdb", "org"].join(".") + "/t/p/w342" + path : "");
 
 const countryLabel = (arr: string[]) => {
   if (!arr || !arr.length) return "Asia";
@@ -20,11 +20,12 @@ const countryLabel = (arr: string[]) => {
   return c;
 };
 function App() {
-  const [nav, setNav] = useState("Watch");
+  const [nav, setNav] = useState("Discover");
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState("KR_POP");
   const [page, setPage] = useState(1);
   const [webResults, setWebResults] = useState<Drama[]>([]);
+  const [errMsg, setErrMsg] = useState("");
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<Drama | null>(null);
   const [showImport, setShowImport] = useState(false);
@@ -80,12 +81,12 @@ function App() {
     title: s.name || s.original_name,
     country: countryLabel(s.origin_country),
     episodes: 16,
-    image: s.poster_path ? TMDB_IMG + s.poster_path : "",
+    image: getImg(s.poster_path),
     description: s.overview || "Trama non ancora disponibile in italiano."
   }));
 
   const loadCategory = async (category: string, pageNum = 1) => {
-    setCat(category); setQuery(""); setPage(pageNum); setLoading(true);
+    setCat(category); setQuery(""); setPage(pageNum); setLoading(true); setErrMsg("");
     let params = "sort_by=popularity.desc&with_origin_country=KR";
     if (category === "KR_NEW") params = "sort_by=first_air_date.desc&vote_count.gte=15&with_origin_country=KR";
     if (category === "KR_ROM") params = "sort_by=popularity.desc&with_origin_country=KR&with_genres=10749|18";
@@ -93,11 +94,13 @@ function App() {
     if (category === "JP_POP") params = "sort_by=popularity.desc&with_origin_country=JP";
     if (category === "BL_TH") params = "sort_by=popularity.desc&with_origin_country=TH|TW";
     try {
-      const res = await fetch(`${TMDB_API}/discover/tv?api_key=${TMDB_KEY}&language=it-IT&page=${pageNum}&${params}`);
+      const url = getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=it-IT&page=" + pageNum + "&" + params;
+      const res = await fetch(url);
       const data = await res.json();
+      if (data.status_message) { setErrMsg(data.status_message); setLoading(false); return; }
       const mapped = mapTmdb(data.results || []);
       setWebResults((prev) => (pageNum === 1 ? mapped : [...prev, ...mapped]));
-    } catch {}
+    } catch { setErrMsg("Errore di rete nel caricamento TMDb."); }
     setLoading(false);
   };
 
@@ -106,25 +109,23 @@ function App() {
   const searchOnline = async (text: string) => {
     setQuery(text);
     if (text.trim().length < 2) { loadCategory(cat, 1); return; }
-    setLoading(true);
+    setLoading(true); setErrMsg("");
     try {
-      const res = await fetch(`${TMDB_API}/search/tv?api_key=${TMDB_KEY}&language=it-IT&query=${encodeURIComponent(text.trim())}`);
+      const url = getTmdb() + "/search/tv?api_key=" + TMDB_KEY + "&language=it-IT&query=" + encodeURIComponent(text.trim());
+      const res = await fetch(url);
       const data = await res.json();
       setWebResults(mapTmdb(data.results || []));
-    } catch {}
+    } catch { setErrMsg("Errore durante la ricerca."); }
     setLoading(false);
   };
 
   const enrichDrama = async (d: Drama): Promise<Drama> => {
     try {
-      const res = await fetch(`${TMDB_API}/tv/${d.id}?api_key=${TMDB_KEY}&language=it-IT`);
+      const url = getTmdb() + "/tv/" + d.id + "?api_key=" + TMDB_KEY + "&language=it-IT";
+      const res = await fetch(url);
       if (res.ok) {
         const det = await res.json();
-        return {
-          ...d,
-          episodes: det.number_of_episodes || d.episodes || 16,
-          description: det.overview || d.description
-        };
+        return { ...d, episodes: det.number_of_episodes || d.episodes || 16, description: det.overview || d.description };
       }
     } catch {}
     return d;
@@ -143,8 +144,7 @@ function App() {
     setP(full.id, { watchlist: true });
     setNav("Watch");
   };
-
-  const handleBulkImport = async () => {
+    const handleBulkImport = async () => {
     const lines = bulkText.split("\n").map((l) => l.trim()).filter(Boolean);
     if (!lines.length) return;
     setLoading(true);
@@ -152,7 +152,8 @@ function App() {
     for (let i = 0; i < lines.length; i++) {
       const [rawTitle, rawCountry, rawEp] = lines[i].split("|").map((s) => s.trim());
       try {
-        const res = await fetch(`${TMDB_API}/search/tv?api_key=${TMDB_KEY}&language=it-IT&query=${encodeURIComponent(rawTitle)}`);
+        const url = getTmdb() + "/search/tv?api_key=" + TMDB_KEY + "&language=it-IT&query=" + encodeURIComponent(rawTitle);
+        const res = await fetch(url);
         const data = await res.json();
         if (data.results && data.results.length > 0) {
           const base = mapTmdb([data.results[0]])[0];
@@ -167,7 +168,8 @@ function App() {
     setMyDramas((prev) => [...fetched, ...prev]);
     setBulkText(""); setShowImport(false); setLoading(false); setNav("Watch");
   };
-    const exportBackup = () => {
+
+  const exportBackup = () => {
     const payload = JSON.stringify({ myDramas, tracker, folders });
     setBackupText(payload);
     navigator.clipboard?.writeText(payload);
@@ -195,8 +197,7 @@ function App() {
     if (activeFolder === "In pausa") return p.paused;
     return (p.folders || []).includes(activeFolder);
   });
-
-  return (
+    return (
     <main className="sk-app">
       <header className="sk-header">
         <div><span className="sk-badge">🌸 K-DRAMA TRACKER</span><h1>Sakura Drama</h1></div>
@@ -257,6 +258,7 @@ function App() {
               </button>
             ))}
           </div>
+          {errMsg && <p className="sk-muted" style={{ color: "#ff7eb3" }}>{errMsg}</p>}
           {loading && <p className="sk-muted">Caricamento catalogo in corso...</p>}
           <div className="sk-list">
             {webResults.map((d) => (
@@ -318,7 +320,8 @@ function App() {
           </div>
         </>
       )}
-           {nav === "Profile" && (
+
+      {nav === "Profile" && (
         <>
           <div className="sk-stats" style={{ marginBottom: "18px" }}>
             <div className="sk-stat"><strong>{totEp}</strong><span>Episodi visti</span></div>
@@ -335,8 +338,7 @@ function App() {
           </div>
         </>
       )}
-
-      {showImport && (
+            {showImport && (
         <div className="sk-overlay" onClick={() => setShowImport(false)}>
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
             <h2>Importa Lista con Locandine</h2>
@@ -346,7 +348,8 @@ function App() {
           </div>
         </div>
       )}
-            {selected && (
+
+      {selected && (
         <div className="sk-overlay" onClick={() => setSelected(null)}>
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
             <div className="sk-m-head">
