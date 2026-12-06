@@ -443,7 +443,11 @@ function App() {
   const applyDiscover = async (pageNum = 1, customCountry = fCountry, customGenre = fGenre, customStatus = fStatus, customProv = fProvider, customYear = fYear, customSort = fSort) => {
     setQuery(""); setPage(pageNum); setLoading(true); setErrMsg("");
     const countries = customCountry || "KR|CN|JP|TH|TW";
-    let params = `sort_by=${customSort}&with_origin_country=${countries}&without_genres=10764,10767,10763,16,10751`;
+        let params = `sort_by=${customSort}&with_origin_country=${countries}&without_genres=10764,10767,10763,16,10751,99`;
+    if (!customYear && !customGenre && !customStatus && !customProv) {
+      params += `&first_air_date.gte=2018-01-01&vote_count.gte=40`;
+    }
+    
     if (customGenre) params += `&with_genres=${customGenre}`;
     if (customStatus) params += `&with_status=${customStatus}`;
     if (customProv) params += `&with_watch_providers=${customProv}&watch_region=IT`;
