@@ -61,9 +61,10 @@ function App() {
   const [folders, setFolders] = useState<string[]>(() => JSON.parse(localStorage.getItem("sakura_v3_folders") || '["Top Drama","BL"]'));
   const [activeFolder, setActiveFolder] = useState("La tua lista");
   const [newFolder, setNewFolder] = useState("");
+  const [editLists, setEditLists] = useState(false);
   const [myDramas, setMyDramas] = useState<Drama[]>(() => JSON.parse(localStorage.getItem("sakura_v3_dramas") || "[]"));
   const [tracker, setTracker] = useState<Record<number, Prog>>(() => JSON.parse(localStorage.getItem("sakura_v3_prog") || "{}"));
-    useEffect(() => { localStorage.setItem("sakura_v3_folders", JSON.stringify(folders)); }, [folders]);
+   useEffect(() => { localStorage.setItem("sakura_v3_folders", JSON.stringify(folders)); }, [folders]);
   useEffect(() => { localStorage.setItem("sakura_v3_dramas", JSON.stringify(myDramas)); }, [myDramas]);
   useEffect(() => { localStorage.setItem("sakura_v3_prog", JSON.stringify(tracker)); }, [tracker]);
   useEffect(() => { localStorage.setItem("sakura_avatar", avatar); }, [avatar]);
@@ -498,7 +499,13 @@ function App() {
 
       {nav === "Lists" && (
         <>
-          <header className="sk-header"><h1>{activeFolder}</h1></header>
+          <header className="sk-header">
+            <h1>{activeFolder}</h1>
+            <button className="sk-import-btn" onClick={() => setEditLists(!editLists)}>
+              {editLists ? "Fine" : "✎ Gestisci"}
+            </button>
+          </header>
+
           <div className="sk-pills">
             {["La tua lista", "Preferiti", "Completati", "In pausa", ...folders].map((f) => (
               <button key={f} className={`sk-pill ${activeFolder === f ? "active" : ""}`} onClick={() => setActiveFolder(f)}>
@@ -507,30 +514,34 @@ function App() {
             ))}
           </div>
 
-          <div style={{ display: "flex", gap: "8px", marginBottom: "14px" }}>
-            <input className="sk-search" style={{ marginBottom: 0, padding: "9px 12px", fontSize: "0.82rem" }} placeholder="Nuova collezione (es. Top Drama)..." value={newFolder} onChange={(e) => setNewFolder(e.target.value)} />
-            <button className="sk-add-pill" onClick={createFolder}>+ Crea</button>
-          </div>
+          {editLists && (
+            <div style={{ background: "#16181f", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "16px", padding: "12px", marginBottom: "16px" }}>
+              <div style={{ display: "flex", gap: "8px", marginBottom: !["La tua lista", "Preferiti", "Completati", "In pausa"].includes(activeFolder) ? "12px" : "0" }}>
+                <input className="sk-search" style={{ marginBottom: 0, padding: "9px 14px", fontSize: "0.82rem", borderRadius: "99px" }} placeholder="Nuova collezione (es. Top Drama)..." value={newFolder} onChange={(e) => setNewFolder(e.target.value)} />
+                <button className="sk-add-pill" style={{ whiteSpace: "nowrap", padding: "0 16px" }} onClick={createFolder}>+ Crea</button>
+              </div>
 
-          {!["La tua lista", "Preferiti", "Completati", "In pausa"].includes(activeFolder) && myDramas.length > 0 && (
-            <div style={{ background: "#16181f", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "14px", padding: "10px 12px", marginBottom: "14px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                <span style={{ fontSize: "0.76rem", fontWeight: 700, color: "#e4e4e7" }}>+ Aggiungi dalla tua libreria a "{activeFolder}":</span>
-                <div style={{ display: "flex", gap: "8px" }}>
-                  <button onClick={() => renameFolder(activeFolder)} style={{ background: "none", border: "none", color: "#a1a1aa", fontSize: "0.78rem", cursor: "pointer" }}>✎ Rinomina</button>
-                  <button onClick={() => { setFolders((prev) => prev.filter((x) => x !== activeFolder)); setActiveFolder("La tua lista"); }} style={{ background: "none", border: "none", color: "#f87171", fontSize: "0.78rem", cursor: "pointer" }}>✕ Elimina</button>
-                </div>
-              </div>
-              <div style={{ display: "flex", gap: "6px", overflowX: "auto", paddingBottom: "4px" }}>
-                {myDramas.map((d) => {
-                  const inF = (getP(d.id).folders || []).includes(activeFolder);
-                  return (
-                    <button key={d.id} onClick={() => toggleFolder(d.id, activeFolder)} className="sk-pill" style={{ background: inF ? "#ffffff" : "#222530", color: inF ? "#0b0c10" : "#e4e4e7", padding: "5px 12px", fontSize: "0.74rem" }}>
-                      {inF ? `✓ ${d.title}` : `+ ${d.title}`}
-                    </button>
-                  );
-                })}
-              </div>
+              {!["La tua lista", "Preferiti", "Completati", "In pausa"].includes(activeFolder) && myDramas.length > 0 && (
+                <>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                    <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#a1a1aa" }}>Aggiungi o rimuovi titoli in "{activeFolder}":</span>
+                    <div style={{ display: "flex", gap: "10px" }}>
+                      <button onClick={() => renameFolder(activeFolder)} style={{ background: "none", border: "none", color: "#ffffff", fontSize: "0.75rem", cursor: "pointer" }}>✎ Rinomina</button>
+                      <button onClick={() => { setFolders((prev) => prev.filter((x) => x !== activeFolder)); setActiveFolder("La tua lista"); }} style={{ background: "none", border: "none", color: "#f87171", fontSize: "0.75rem", cursor: "pointer" }}>✕ Elimina</button>
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", gap: "6px", overflowX: "auto", paddingBottom: "4px" }}>
+                    {myDramas.map((d) => {
+                      const inF = (getP(d.id).folders || []).includes(activeFolder);
+                      return (
+                        <button key={d.id} onClick={() => toggleFolder(d.id, activeFolder)} className="sk-pill" style={{ background: inF ? "#ffffff" : "#222530", color: inF ? "#0b0c10" : "#e4e4e7", padding: "5px 12px", fontSize: "0.74rem" }}>
+                          {inF ? `✓ ${d.title}` : `+ ${d.title}`}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
             </div>
           )}
 
@@ -647,7 +658,7 @@ function App() {
           </div>
         </div>
       )}
-            {selected && (
+           {selected && (
         <div className="sk-overlay" onClick={() => setSelected(null)}>
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
             <div className="sk-m-head">
@@ -724,7 +735,7 @@ function App() {
                 {getP(selected.id).watched === selected.episodes ? "↺ Azzera tutti" : "✓ Segna tutti visti"}
               </button>
             </div>
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "7px", marginBottom: "14px" }}>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "7px", marginBottom: "14px" }}>
               {Array.from({ length: selected.episodes }, (_, i) => i + 1).map((ep) => {
                 const p = getP(selected.id);
                 const done = p.watchedList && p.watchedList.length > 0 ? p.watchedList.includes(ep) : ep <= p.watched;
@@ -770,7 +781,7 @@ function App() {
                 </div>
               </div>
             )}
-                       <div style={{ marginTop: "14px", borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: "12px" }}>
+                        <div style={{ marginTop: "14px", borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: "12px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
                 <strong style={{ fontSize: "0.9rem", color: "#ffffff" }}>💬 Discussione Fan ({chatMsgs.length})</strong>
                 <button onClick={() => loadChat(selected.id)} style={{ background: "none", border: "none", color: "#a1a1aa", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}>↻ Aggiorna</button>
