@@ -3,11 +3,13 @@ import "./App.css";
 
 type Drama = { id: number; title: string; country: string; episodes: number; image: string; description: string; };
 type Prog = { watched: number; watchedList?: number[]; rating: number; note: string; favorite: boolean; watchlist: boolean; paused?: boolean; platform?: string; folders?: string[]; };
+type ChatMsg = { id: string; user: string; ep: string; text: string; spoiler: boolean; time: string; };
 
 const emptyP: Prog = { watched: 0, watchedList: [], rating: 0, note: "", favorite: false, watchlist: false, paused: false, platform: "", folders: [] };
 const TMDB_KEY = "aa42ad4e52389dea86cb075582175d0d";
 const getTmdb = () => "https://" + ["api", "themoviedb", "org"].join(".") + "/3";
 const getImg = (path: string) => (path ? "https://" + ["image", "tmdb", "org"].join(".") + "/t/p/w342" + path : "");
+const getChatDb = () => "https://" + ["sakura-drama-chat-default-rtdb", "firebaseio", "com"].join(".");
 
 const countryLabel = (arr: string[]) => {
   if (!arr || !arr.length) return "Asia";
@@ -32,6 +34,13 @@ function App() {
   const [showImport, setShowImport] = useState(false);
   const [bulkText, setBulkText] = useState("");
   const [backupText, setBackupText] = useState("");
+
+  const [chatMsgs, setChatMsgs] = useState<ChatMsg[]>([]);
+  const [chatUser, setChatUser] = useState(() => localStorage.getItem("sakura_chat_user") || "");
+  const [chatText, setChatText] = useState("");
+  const [chatEp, setChatEp] = useState("Generale");
+  const [chatSpoiler, setChatSpoiler] = useState(false);
+  const [revealedIds, setRevealedIds] = useState<string[]>([]);
 
   const [folders, setFolders] = useState<string[]>(() => JSON.parse(localStorage.getItem("sakura_v3_folders") || '["Top Drama","BL"]'));
   const [activeFolder, setActiveFolder] = useState("Preferiti");
@@ -77,7 +86,34 @@ function App() {
     setFolders((prev) => prev.map((f) => (f === oldName ? nextName : f)));
     if (activeFolder === oldName) setActiveFolder(nextName);
   };
-    const mapTmdb = (items: any[]): Drama[] => items.map((s: any) => ({
+    const loadChat = async (dramaId: number) => {
+    try {
+      const res = await fetch(getChatDb() + "/chats/" + dramaId + ".json");
+      const data = await res.json();
+      if (!data) { setChatMsgs([]); return; }
+      const list: ChatMsg[] = Object.keys(data).map((k) => ({ id: k, ...data[k] }));
+      setChatMsgs(list);
+    } catch { setChatMsgs([]); }
+  };
+
+  const sendChat = async () => {
+    if (!selected || !chatText.trim()) return;
+    const nick = chatUser.trim() || "Fan K-Drama";
+    localStorage.setItem("sakura_chat_user", nick);
+    const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const msg = { user: nick, ep: chatEp, text: chatText.trim(), spoiler: chatSpoiler, time: now };
+    setChatText(""); setChatSpoiler(false);
+    try {
+      await fetch(getChatDb() + "/chats/" + selected.id + ".json", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(msg)
+      });
+      loadChat(selected.id);
+    } catch {}
+  };
+
+  const mapTmdb = (items: any[]): Drama[] => items.map((s: any) => ({
     id: s.id,
     title: s.name || s.original_name,
     country: countryLabel(s.origin_country),
@@ -108,8 +144,7 @@ function App() {
   };
 
   useEffect(() => { loadCategory("KR_POP", 1); }, []);
-
-  const searchOnline = async (text: string) => {
+    const searchOnline = async (text: string) => {
     setQuery(text);
     if (text.trim().length < 2) { loadCategory(cat, 1); return; }
     setLoading(true); setErrMsg("");
@@ -136,6 +171,10 @@ function App() {
 
   const openDrama = async (d: Drama) => {
     setSelected(d);
+    setChatEp("Generale");
+    setChatSpoiler(false);
+    setRevealedIds([]);
+    loadChat(d.id);
     const full = await enrichDrama(d);
     setSelected((curr) => (curr?.id === d.id ? full : curr));
     setMyDramas((prev) => prev.map((x) => (x.id === d.id ? full : x)));
@@ -147,7 +186,8 @@ function App() {
     setP(full.id, { watchlist: true });
     setNav("Watch");
   };
-    const handleBulkImport = async () => {
+
+  const handleBulkImport = async () => {
     const lines = bulkText.split("\n").map((l) => l.trim()).filter(Boolean);
     if (!lines.length) return;
     setLoading(true);
@@ -363,7 +403,7 @@ function App() {
           </div>
         </>
       )}
-            {nav === "Profile" && (
+           {nav === "Profile" && (
         <>
           <div className="sk-stats" style={{ marginBottom: "18px" }}>
             <div className="sk-stat"><strong>{totEp}</strong><span>Episodi visti</span></div>
@@ -418,7 +458,7 @@ function App() {
                 );
               })}
             </div>
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(8, 1fr)", gap: "5px", marginBottom: "12px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(8, 1fr)", gap: "5px", marginBottom: "12px" }}>
               {Array.from({ length: selected.episodes }, (_, i) => i + 1).map((ep) => {
                 const p = getP(selected.id);
                 const done = p.watchedList && p.watchedList.length > 0 ? p.watchedList.includes(ep) : ep <= p.watched;
@@ -444,7 +484,45 @@ function App() {
                 <button key={s} className={getP(selected.id).rating >= s ? "on" : ""} onClick={() => setP(selected.id, { rating: s })}>★</button>
               ))}
             </div>
-            <textarea className="sk-area" style={{ minHeight: "55px" }} placeholder="Note personali..." value={getP(selected.id).note} onChange={(e) => setP(selected.id, { note: e.target.value })} />
+            <textarea className="sk-area" style={{ minHeight: "48px" }} placeholder="Note private..." value={getP(selected.id).note} onChange={(e) => setP(selected.id, { note: e.target.value })} />
+                      <div style={{ marginTop: "14px", borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: "12px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                <strong style={{ fontSize: "0.9rem", color: "#ffb8d2" }}>💬 Discussione Fan ({chatMsgs.length})</strong>
+                <button onClick={() => loadChat(selected.id)} style={{ background: "none", border: "none", color: "#9a9aa6", fontSize: "0.75rem", cursor: "pointer" }}>↻ Aggiorna</button>
+              </div>
+              <div style={{ display: "flex", gap: "6px", marginBottom: "6px" }}>
+                <input className="sk-search" style={{ marginBottom: 0, padding: "7px 10px", fontSize: "0.8rem" }} placeholder="Il tuo nickname..." value={chatUser} onChange={(e) => setChatUser(e.target.value)} />
+                <select value={chatEp} onChange={(e) => setChatEp(e.target.value)} style={{ background: "#24242e", color: "#fff", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "10px", padding: "0 8px", fontSize: "0.78rem" }}>
+                  <option value="Generale">Generale</option>
+                  {Array.from({ length: selected.episodes }, (_, i) => `Ep. ${i + 1}`).map((ep) => <option key={ep} value={ep}>{ep}</option>)}
+                </select>
+              </div>
+              <div style={{ display: "flex", gap: "6px", marginBottom: "10px" }}>
+                <input className="sk-search" style={{ marginBottom: 0, padding: "8px 12px", fontSize: "0.82rem" }} placeholder="Scrivi un commento..." value={chatText} onChange={(e) => setChatText(e.target.value)} />
+                <button onClick={() => setChatSpoiler(!chatSpoiler)} style={{ padding: "0 10px", borderRadius: "10px", border: "1px solid rgba(255,126,179,0.4)", background: chatSpoiler ? "#e05288" : "#24242e", color: "#fff", fontSize: "0.74rem", fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>
+                  {chatSpoiler ? "⚠️ Spoiler ON" : "Spoiler"}
+                </button>
+                <button className="sk-add-pill" onClick={sendChat}>Invia</button>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "200px", overflowY: "auto" }}>
+                {chatMsgs.length === 0 ? <p className="sk-muted" style={{ fontSize: "0.78rem" }}>Nessun commento ancora. Scrivi il primo!</p> : chatMsgs.map((m) => {
+                  const isHidden = m.spoiler && !revealedIds.includes(m.id);
+                  return (
+                    <div key={m.id} onClick={() => isHidden && setRevealedIds([...revealedIds, m.id])} style={{ background: "#121218", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "12px", padding: "9px 11px", cursor: isHidden ? "pointer" : "default" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.72rem", color: "#ffb8d2", marginBottom: "3px" }}>
+                        <strong>{m.user} · {m.ep}</strong>
+                        <span style={{ color: "#8e8e98" }}>{m.time}</span>
+                      </div>
+                      {isHidden ? (
+                        <div style={{ fontSize: "0.78rem", color: "#ff7eb3", fontWeight: 600 }}>⚠️ Contiene spoiler ({m.ep}) — Tocca per leggere</div>
+                      ) : (
+                        <p style={{ fontSize: "0.82rem", color: "#e4e4e7", lineHeight: 1.4 }}>{m.text}</p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </div>
       )}
