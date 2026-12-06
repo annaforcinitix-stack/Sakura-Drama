@@ -20,7 +20,7 @@ const getAuthApi = () => "https://" + ["identitytoolkit", "googleapis", "com"].j
 const TRIVIA_LIST = [
   "In Corea del Sud molti K-Drama vengono girati mentre vanno già in onda: gli sceneggiatori modificano spesso il finale in base alle reazioni dei fan.",
   "La scena dell'ombrello condiviso sotto la pioggia è uno dei trope più iconici dei K-Drama sin dagli anni 2000 e simboleggia protezione e destino.",
-  "In 'Crash Landing on You' i due protagonisti Hyun Bin e Son Ye-jin si sono innamorati davvero sul set e si sono sposati nel 2022.",
+  "In 'Crash Landing on You' i due protagonisti Hyun Bin e Son Ye-jin si sono innamati davvero sul set e si sono sposati nel 2022.",
   "Nei drama coreani i personaggi mangiano spesso pollo fritto e birra ('Chimaek') oppure ramen direttamente dal coperchio della pentola.",
   "Le colonne sonore (OST) dei K-Drama vengono incise dai più grandi idol K-Pop e spesso scalano le classifiche musicali mondiali prima ancora del finale.",
   "In 'Goblin' il cappotto lungo indossato da Gong Yoo è diventato così famoso da registrare il tutto esaurito in tutta l'Asia in 48 ore.",
@@ -102,6 +102,16 @@ function App() {
   const [viewingProfile, setViewingProfile] = useState<any | null>(null);
   const [isPrivateProfile, setIsPrivateProfile] = useState<boolean>(() => localStorage.getItem("sakura_private_profile") === "1");
   const [myFollowers, setMyFollowers] = useState<any[]>([]);
+  const [installPrompt, setInstallPrompt] = useState<any>(null);
+
+  useEffect(() => {
+    const handler = (e: any) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    window.addEventListener("beforeinstallprompt", handler);
+    return () => window.removeEventListener("beforeinstallprompt", handler);
+  }, []);
     const playIntroSound = () => {
     try {
       const Ctx = window.AudioContext || (window as any).webkitAudioContext;
@@ -406,16 +416,16 @@ function App() {
   };
 
   const loadCategoryRows = (countries: string) => {
-    const base = getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=en-US&with_origin_country=" + countries + "&without_genres=10764,10767,10763,16";
+    const base = getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=en-US&with_origin_country=" + countries + "&without_genres=10764,10767,10763,16,99";
     fetch(base + "&sort_by=first_air_date.desc&first_air_date.lte=2026-12-31&vote_count.gte=2")
       .then((r) => r.json())
       .then((d) => setLatest(mapTmdb((d.results || []).filter((x: any) => x.poster_path).slice(0, 12))))
       .catch(() => {});
-    fetch(base + "&sort_by=popularity.desc&with_genres=10749")
+    fetch(base + "&sort_by=popularity.desc&with_genres=10749&vote_count.gte=15")
       .then((r) => r.json())
       .then((d) => setRomanceRow(mapTmdb((d.results || []).filter((x: any) => x.poster_path).slice(0, 10))))
       .catch(() => {});
-    fetch(base + "&sort_by=popularity.desc&with_genres=80,9648")
+    fetch(base + "&sort_by=popularity.desc&with_genres=80,9648&vote_count.gte=15")
       .then((r) => r.json())
       .then((d) => setCrimeRow(mapTmdb((d.results || []).filter((x: any) => x.poster_path).slice(0, 10))))
       .catch(() => {});
@@ -425,7 +435,7 @@ function App() {
       "2010s": "&sort_by=popularity.desc&first_air_date.gte=2010-01-01&first_air_date.lte=2019-12-31",
       "2000s": "&sort_by=popularity.desc&first_air_date.gte=2000-01-01&first_air_date.lte=2009-12-31",
       "8": "&sort_by=popularity.desc&with_watch_providers=8&watch_region=IT",
-      "344": "&sort_by=popularity.desc&with_watch_providers=344&watch_region=IT",
+      "344": "&sort_by=popularity.desc&with_watch_providers=344&watch_region=US",
       "119": "&sort_by=popularity.desc&with_watch_providers=119&watch_region=IT",
       "337": "&sort_by=popularity.desc&with_watch_providers=337&watch_region=IT"
     };
@@ -443,19 +453,17 @@ function App() {
   const applyDiscover = async (pageNum = 1, customCountry = fCountry, customGenre = fGenre, customStatus = fStatus, customProv = fProvider, customYear = fYear, customSort = fSort) => {
     setQuery(""); setPage(pageNum); setLoading(true); setErrMsg("");
     const countries = customCountry || "KR|CN|JP|TH|TW";
-        let params = `sort_by=${customSort}&with_origin_country=${countries}&without_genres=10764,10767,10763,16,10751,99`;
+    let params = `sort_by=${customSort}&with_origin_country=${countries}&without_genres=10764,10767,10763,16,10751,99`;
     if (!customYear && !customGenre && !customStatus && !customProv) {
       params += `&first_air_date.gte=2018-01-01&vote_count.gte=40`;
     }
-    
     if (customGenre) params += `&with_genres=${customGenre}`;
     if (customStatus) params += `&with_status=${customStatus}`;
-        if (customProv === "344") {
+    if (customProv === "344") {
       params += `&with_watch_providers=344&watch_region=US`;
     } else if (customProv) {
       params += `&with_watch_providers=${customProv}&watch_region=IT`;
-        }
-    
+    }
     if (customYear === "2026") params += `&first_air_date_year=2026`;
     if (customYear === "2025") params += `&first_air_date_year=2025`;
     if (customYear === "2024") params += `&first_air_date_year=2024`;
@@ -795,7 +803,7 @@ function App() {
               </div>
             </>
           )}
-                    {!hasCustomFilter && romanceRow.length > 0 && (
+                   {!hasCustomFilter && romanceRow.length > 0 && (
             <>
               <div className="sk-sec-bar">
                 <div><h2>Romantico</h2><p>Serie TV popolari in Romantico</p></div>
@@ -1143,32 +1151,39 @@ function App() {
             </div>
           </div>
                     <div className="sk-sec-bar">
-            <div><h2>Le mie liste e cartelle</h2><p>Tutte le tue raccolte in un unico posto</p></div>
+            <div><h2>Le mie liste e cartelle</h2><p>Stile TV Time · Tocca una raccolta per aprirla</p></div>
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "20px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "10px", marginBottom: "20px" }}>
             {["Watchlist", "Preferiti", "Completati", "In pausa", ...folders].map((f) => {
-              const cnt = myDramas.filter((d) => {
+              const itemsInFolder = myDramas.filter((d) => {
                 const p = getP(d.id);
                 if (f === "Watchlist") return true;
                 if (f === "Preferiti") return p.favorite;
                 if (f === "Completati") return p.watched === d.episodes;
                 if (f === "In pausa") return p.paused;
                 return (p.folders || []).includes(f);
-              }).length;
+              });
+              const thumbs = itemsInFolder.slice(0, 3);
               return (
                 <div
                   key={f}
                   className="sk-card"
-                  style={{ padding: "15px 16px", marginBottom: 0, cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center" }}
+                  style={{ padding: "10px", marginBottom: 0, cursor: "pointer", overflow: "hidden" }}
                   onClick={() => { setActiveFolder(f); setNav("Lists"); }}
                 >
-                  <div style={{ minWidth: 0 }}>
-                    <strong style={{ display: "block", fontSize: "1.06rem", color: "#1f171b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                      {secretFolders.includes(f) ? "🔒 " : ""}{f}
-                    </strong>
-                    <span style={{ fontSize: "0.82rem", color: "#7a5c68", fontWeight: 700 }}>{cnt} drama</span>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "4px", height: "78px", borderRadius: "10px", overflow: "hidden", background: "#fce8ef", marginBottom: "8px" }}>
+                    {[0, 1, 2].map((idx) => (
+                      <div key={idx} style={{ width: "100%", height: "100%", background: "#f8d7e3" }}>
+                        {thumbs[idx]?.image && (
+                          <img src={thumbs[idx].image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                        )}
+                      </div>
+                    ))}
                   </div>
-                  <span style={{ color: "#e63973", fontSize: "1.15rem", fontWeight: 900 }}>→</span>
+                  <strong style={{ display: "block", fontSize: "0.94rem", color: "#1f171b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {secretFolders.includes(f) ? "🔒 " : ""}{f}
+                  </strong>
+                  <span style={{ fontSize: "0.75rem", color: "#7a5c68", fontWeight: 700 }}>{itemsInFolder.length} drama</span>
                 </div>
               );
             })}
@@ -1233,16 +1248,16 @@ function App() {
             <button className="sk-back-btn" onClick={() => setShowSettings(false)} title="Chiudi">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
             </button>
-            <div style={{ paddingTop: "56px", marginBottom: "16px" }}>
+            <div style={{ paddingTop: "62px", marginBottom: "16px" }}>
               <h2 style={{ fontSize: "1.4rem", fontWeight: 900 }}>Impostazioni</h2>
             </div>
 
             <div className="sk-card">
               <strong style={{ display: "block", fontSize: "0.95rem", marginBottom: "8px" }}>Profilo e Account Cloud</strong>
               {user ? (
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <div>
-                    <div style={{ fontSize: "0.84rem", fontWeight: 700 }}>{user.email}</div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: "0.84rem", fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis" }}>{user.email}</div>
                     <div style={{ fontSize: "0.74rem", color: "#16a34a", fontWeight: 700 }}>Sincronizzazione attiva</div>
                   </div>
                   <button className="sk-add-pill" onClick={logoutUser}>Esci</button>
@@ -1305,8 +1320,14 @@ function App() {
 
             <div
               className="sk-set-row"
-              onClick={() => {
-                alert("Per installare SAKURA K-DRAMA sul telefono: tocca i 3 puntini in alto a destra nel browser (o Condividi su iPhone) e scegli 'Installa app' o 'Aggiungi a schermata Home'.");
+              onClick={async () => {
+                if (installPrompt) {
+                  installPrompt.prompt();
+                  await installPrompt.userChoice;
+                  setInstallPrompt(null);
+                } else {
+                  alert("Se l'app non è già installata sul telefono, tocca i 3 puntini in alto a destra nel browser (o Condividi su iPhone) e scegli 'Installa app' o 'Aggiungi a schermata Home'.");
+                }
               }}
             >
               <div className="sk-set-ico">
@@ -1314,7 +1335,9 @@ function App() {
               </div>
               <div>
                 <strong style={{ display: "block", fontSize: "0.92rem" }}>Installa App sul telefono</strong>
-                <span style={{ fontSize: "0.75rem", color: "#7a5c68" }}>Aggiungi SAKURA K-DRAMA alla schermata Home</span>
+                <span style={{ fontSize: "0.75rem", color: "#7a5c68" }}>
+                  {installPrompt ? "Tocca qui per installare subito SAKURA K-DRAMA" : "Aggiungi SAKURA K-DRAMA alla schermata Home"}
+                </span>
               </div>
             </div>
 
