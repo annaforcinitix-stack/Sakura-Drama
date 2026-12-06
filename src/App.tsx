@@ -2,9 +2,9 @@ import { useState, useEffect } from "react";
 import "./App.css";
 
 type Drama = { id: number; title: string; country: string; episodes: number; image: string; description: string; isIt?: boolean; };
-type Prog = { watched: number; rating: number; note: string; favorite: boolean; watchlist: boolean; };
+type Prog = { watched: number; rating: number; note: string; favorite: boolean; watchlist: boolean; folders?: string[]; };
 
-const emptyP: Prog = { watched: 0, rating: 0, note: "", favorite: false, watchlist: false };
+const emptyP: Prog = { watched: 0, rating: 0, note: "", favorite: false, watchlist: false, folders: [] };
 const getApi = () => "https://" + ["api", "tvmaze", "com"].join(".");
 const getTransApi = () => "https://" + ["api", "mymemory", "translated", "net"].join(".");
 
@@ -25,9 +25,14 @@ function App() {
   const [showImport, setShowImport] = useState(false);
   const [bulkText, setBulkText] = useState("");
 
+  const [folders, setFolders] = useState<string[]>(() => JSON.parse(localStorage.getItem("sakura_v3_folders") || '["Top Drama","BL"]'));
+  const [activeFolder, setActiveFolder] = useState("Preferiti");
+  const [newFolder, setNewFolder] = useState("");
+
   const [myDramas, setMyDramas] = useState<Drama[]>(() => JSON.parse(localStorage.getItem("sakura_v3_dramas") || "[]"));
   const [tracker, setTracker] = useState<Record<number, Prog>>(() => JSON.parse(localStorage.getItem("sakura_v3_prog") || "{}"));
 
+  useEffect(() => { localStorage.setItem("sakura_v3_folders", JSON.stringify(folders)); }, [folders]);
   useEffect(() => { localStorage.setItem("sakura_v3_dramas", JSON.stringify(myDramas)); }, [myDramas]);
   useEffect(() => { localStorage.setItem("sakura_v3_prog", JSON.stringify(tracker)); }, [tracker]);
 
@@ -35,7 +40,21 @@ function App() {
   const setP = (id: number, ch: Partial<Prog>) => setTracker((prev) => ({ ...prev, [id]: { ...getP(id), ...ch } }));
   const addEp = (d: Drama) => { const cur = getP(d.id).watched; if (cur < d.episodes) setP(d.id, { watched: cur + 1, watchlist: false }); };
 
-  const openDrama = async (d: Drama) => {
+  const toggleFolder = (id: number, folderName: string) => {
+    const cur = getP(id).folders || [];
+    const next = cur.includes(folderName) ? cur.filter((f) => f !== folderName) : [...cur, folderName];
+    setP(id, { folders: next });
+  };
+
+  const createFolder = () => {
+    const name = newFolder.trim();
+    if (name && !folders.includes(name)) {
+      setFolders([...folders, name]);
+      setActiveFolder(name);
+    }
+    setNewFolder("");
+  };
+    const openDrama = async (d: Drama) => {
     setSelected(d);
     if (d.isIt || !d.description || d.description.length < 10) return;
     try {
@@ -50,7 +69,8 @@ function App() {
       }
     } catch {}
   };
-    const searchOnline = async (text: string) => {
+
+  const searchOnline = async (text: string) => {
     setQuery(text);
     if (text.trim().length < 2) { setWebResults([]); setStatusMsg(""); return; }
     setLoading(true);
@@ -67,11 +87,8 @@ function App() {
         description: item.show.summary ? item.show.summary.replace(/<[^>]+>/g, "") : "Drama aggiunto."
       }));
       setWebResults(mapped);
-      setStatusMsg(mapped.length === 0 ? "Nessun risultato trovato per questo titolo." : "");
-    } catch {
-      setWebResults([]);
-      setStatusMsg("Errore di connessione al catalogo. Riprova tra poco.");
-    }
+      setStatusMsg(mapped.length === 0 ? "Nessun risultato trovato." : "");
+    } catch { setWebResults([]); setStatusMsg("Errore di connessione."); }
     setLoading(false);
   };
 
@@ -79,10 +96,7 @@ function App() {
     let finalDrama = { ...d };
     try {
       const epRes = await fetch(getApi() + "/shows/" + d.id + "/episodes");
-      if (epRes.ok) {
-        const eps = await epRes.json();
-        if (eps.length > 0) finalDrama.episodes = eps.length;
-      }
+      if (epRes.ok) { const eps = await epRes.json(); if (eps.length > 0) finalDrama.episodes = eps.length; }
     } catch {}
     if (!myDramas.some((x) => x.id === finalDrama.id)) setMyDramas((prev) => [finalDrama, ...prev]);
     setP(finalDrama.id, { watchlist: true });
@@ -118,6 +132,12 @@ function App() {
   const upNext = myDramas.filter((d) => (getP(d.id).watched > 0 && getP(d.id).watched < d.episodes) || (getP(d.id).watchlist && getP(d.id).watched === 0));
   const totEp = myDramas.reduce((s, d) => s + getP(d.id).watched, 0);
   const doneCount = myDramas.filter((d) => getP(d.id).watched === d.episodes).length;
+  const folderDramas = myDramas.filter((d) => {
+    const p = getP(d.id);
+    if (activeFolder === "Preferiti") return p.favorite;
+    if (activeFolder === "Completati") return p.watched === d.episodes;
+    return (p.folders || []).includes(activeFolder);
+  });
     return (
     <main className="sk-app">
       <header className="sk-header">
@@ -180,14 +200,29 @@ function App() {
       )}
 
       {nav === "Lists" && (
-        <div className="sk-list">
-          {myDramas.filter((d) => getP(d.id).favorite || getP(d.id).watched === d.episodes).map((d) => (
-            <article className="sk-row" key={d.id} onClick={() => openDrama(d)}>
-              {d.image ? <img className="sk-thumb" src={d.image} alt={d.title} /> : <div className="sk-thumb-alt">🌸</div>}
-              <div className="sk-info"><h3>{d.title} {getP(d.id).favorite ? "❤️" : ""}</h3><p>{getP(d.id).watched === d.episodes ? "✅ Completato" : `Ep. ${getP(d.id).watched}/${d.episodes}`}</p></div>
-            </article>
-          ))}
-        </div>
+        <>
+          <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
+            <input className="sk-search" style={{ marginBottom: 0, padding: "8px 14px" }} placeholder="📁 Nuova cartella (es. BL, Top Drama)..." value={newFolder} onChange={(e) => setNewFolder(e.target.value)} />
+            <button className="sk-add-pill" onClick={createFolder}>+ Crea</button>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "14px" }}>
+            {["Preferiti", "Completati", ...folders].map((f) => (
+              <button key={f} className="sk-add-pill" style={{ background: activeFolder === f ? "#e05288" : "#ffe0ec", color: activeFolder === f ? "#fff" : "#b83b6d" }} onClick={() => setActiveFolder(f)}>
+                {f === "Preferiti" ? "❤️ Preferiti" : f === "Completati" ? "✅ Completati" : `📁 ${f}`}
+              </button>
+            ))}
+          </div>
+          {folderDramas.length === 0 ? <div className="sk-empty">Nessun drama in <strong>{activeFolder}</strong>. Apri un drama e toccane il nome per aggiungerlo qui!</div> : (
+            <div className="sk-list">
+              {folderDramas.map((d) => (
+                <article className="sk-row" key={d.id} onClick={() => openDrama(d)}>
+                  {d.image ? <img className="sk-thumb" src={d.image} alt={d.title} /> : <div className="sk-thumb-alt">🌸</div>}
+                  <div className="sk-info"><h3>{d.title}</h3><p>Ep. {getP(d.id).watched}/{d.episodes}</p></div>
+                </article>
+              ))}
+            </div>
+          )}
+        </>
       )}
 
       {nav === "Profile" && (
@@ -219,6 +254,16 @@ function App() {
               <button className="sk-close" onClick={() => setSelected(null)}>✕</button>
             </div>
             <p className="sk-desc">{selected.description}</p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "12px" }}>
+              {folders.map((f) => {
+                const inF = (getP(selected.id).folders || []).includes(f);
+                return (
+                  <button key={f} className="sk-add-pill" style={{ background: inF ? "#e05288" : "#fff5f8", color: inF ? "#fff" : "#b83b6d", border: "1px solid #f5bfd3" }} onClick={() => toggleFolder(selected.id, f)}>
+                    {inF ? `✓ ${f}` : `+ ${f}`}
+                  </button>
+                );
+              })}
+            </div>
             <div className="sk-m-btns">
               <button onClick={() => setP(selected.id, { watched: Math.max(0, getP(selected.id).watched - 1) })}>-1 Ep</button>
               <button onClick={() => addEp(selected)}>+1 Ep</button>
@@ -236,7 +281,7 @@ function App() {
       )}
 
       <nav className="sk-nav">
-        {[{ id: "Watch", label: "Home", ico: "🌸" }, { id: "Discover", label: "Cerca", ico: "🔎" }, { id: "Lists", label: "Liste", ico: "❤️" }, { id: "Profile", label: "Profilo", ico: "👤" }].map((t) => (
+        {[{ id: "Watch", label: "Home", ico: "🌸" }, { id: "Discover", label: "Cerca", ico: "🔎" }, { id: "Lists", label: "Liste", ico: "📁" }, { id: "Profile", label: "Profilo", ico: "👤" }].map((t) => (
           <button key={t.id} className={nav === t.id ? "active" : ""} onClick={() => setNav(t.id)}>
             <span>{t.ico}</span><small>{t.label}</small>
           </button>
