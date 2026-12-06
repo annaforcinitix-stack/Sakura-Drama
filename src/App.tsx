@@ -87,13 +87,13 @@ function App() {
 
   const loadCategory = async (category: string, pageNum = 1) => {
     setCat(category); setQuery(""); setPage(pageNum); setLoading(true); setErrMsg("");
-    const noShow = "&without_genres=10764,10767,10763,16";
+    const noShow = "&without_genres=10764,10767,10763,16,10751&vote_count.gte=30&first_air_date.gte=2014-01-01";
     let params = "sort_by=popularity.desc&with_origin_country=KR" + noShow;
-    if (category === "KR_NEW") params = "sort_by=first_air_date.desc&vote_count.gte=15&with_origin_country=KR" + noShow;
-    if (category === "KR_ROM") params = "sort_by=popularity.desc&with_origin_country=KR&with_genres=10749|18" + noShow;
+    if (category === "KR_NEW") params = "sort_by=first_air_date.desc&vote_count.gte=15&with_origin_country=KR&without_genres=10764,10767,10763,16";
+    if (category === "KR_ROM") params = "sort_by=vote_average.desc&with_origin_country=KR&with_genres=10749" + noShow;
     if (category === "CN_POP") params = "sort_by=popularity.desc&with_origin_country=CN" + noShow;
     if (category === "JP_POP") params = "sort_by=popularity.desc&with_origin_country=JP" + noShow;
-    if (category === "BL_TH") params = "sort_by=popularity.desc&with_origin_country=TH|TW" + noShow;
+    if (category === "BL_TH") params = "sort_by=popularity.desc&with_origin_country=TH|TW&vote_count.gte=10&without_genres=10764,10767,10763,16";
     try {
       const url = getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=it-IT&page=" + pageNum + "&" + params;
       const res = await fetch(url);
@@ -339,7 +339,7 @@ function App() {
           </div>
         </>
       )}
-           {showImport && (
+            {showImport && (
         <div className="sk-overlay" onClick={() => setShowImport(false)}>
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
             <h2>Importa Lista con Locandine</h2>
@@ -387,7 +387,7 @@ function App() {
                 );
               })}
             </div>
-            <div className="sk-m-btns">
+                       <div className="sk-m-btns">
               <button onClick={() => setP(selected.id, { favorite: !getP(selected.id).favorite })}>{getP(selected.id).favorite ? "❤️" : "♡"}</button>
               <button onClick={() => setP(selected.id, { paused: !getP(selected.id).paused })}>{getP(selected.id).paused ? "▶️ Riprendi" : "⏸️ Pausa"}</button>
               <button onClick={() => { setMyDramas((p) => p.filter((x) => x.id !== selected.id)); setSelected(null); }}>🗑️</button>
