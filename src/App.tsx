@@ -24,6 +24,7 @@ function App() {
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState("KR_POP");
   const [page, setPage] = useState(1);
+  const [trending, setTrending] = useState<Drama[]>([]);
   const [webResults, setWebResults] = useState<Drama[]>([]);
   const [errMsg, setErrMsg] = useState("");
   const [loading, setLoading] = useState(false);
@@ -101,6 +102,7 @@ function App() {
       if (data.status_message) { setErrMsg(data.status_message); setLoading(false); return; }
       const mapped = mapTmdb(data.results || []);
       setWebResults((prev) => (pageNum === 1 ? mapped : [...prev, ...mapped]));
+      if (category === "KR_POP" && pageNum === 1) setTrending(mapped.slice(0, 10));
     } catch { setErrMsg("Errore di rete nel caricamento TMDb."); }
     setLoading(false);
   };
@@ -207,8 +209,29 @@ function App() {
 
       {nav === "Watch" && (
         <>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px", marginBottom: "20px" }}>
+            <div style={{ background: "#1c1c24", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "14px", padding: "12px 8px", textAlign: "center" }}>
+              <strong style={{ display: "block", fontSize: "1.25rem", color: "#ff7eb3" }}>{upNext.length}</strong>
+              <span style={{ fontSize: "0.72rem", color: "#9a9aa6" }}>In corso</span>
+            </div>
+            <div style={{ background: "#1c1c24", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "14px", padding: "12px 8px", textAlign: "center" }}>
+              <strong style={{ display: "block", fontSize: "1.25rem", color: "#ffb8d2" }}>{totEp}</strong>
+              <span style={{ fontSize: "0.72rem", color: "#9a9aa6" }}>Episodi visti</span>
+            </div>
+            <div style={{ background: "#1c1c24", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "14px", padding: "12px 8px", textAlign: "center" }}>
+              <strong style={{ display: "block", fontSize: "1.25rem", color: "#ffffff" }}>{myDramas.length}</strong>
+              <span style={{ fontSize: "0.72rem", color: "#9a9aa6" }}>Libreria</span>
+            </div>
+          </div>
+
           <div className="sk-sec"><h2>In corso & Da vedere</h2><span>{upNext.length} serie</span></div>
-          {upNext.length === 0 ? <div className="sk-empty">Vai su <strong>Cerca</strong> in basso per sfogliare le classifiche K-Drama aggiornate!</div> : (
+          {upNext.length === 0 ? (
+            <div style={{ background: "linear-gradient(135deg, rgba(255,117,140,0.14), rgba(28,28,36,0.9))", border: "1px solid rgba(255,126,179,0.28)", borderRadius: "18px", padding: "18px", textAlign: "center" }}>
+              <p style={{ fontSize: "0.9rem", color: "#f5f5f7", fontWeight: 600, marginBottom: "6px" }}>Nessun drama iniziato al momento</p>
+              <p style={{ fontSize: "0.78rem", color: "#a1a1aa", marginBottom: "12px" }}>Aggiungi una serie dai consigliati qui sotto o esplora il catalogo completo.</p>
+              <button className="sk-add-pill" onClick={() => setNav("Discover")}>Esplora Catalogo</button>
+            </div>
+          ) : (
             <div className="sk-list">
               {upNext.map((d) => {
                 const p = getP(d.id);
@@ -227,20 +250,38 @@ function App() {
             </div>
           )}
 
-          <div className="sk-sec" style={{ marginTop: "22px" }}><h2>La tua libreria</h2><span>{myDramas.length} titoli</span></div>
-          <div className="sk-carousel">
-            {myDramas.map((d) => (
-              <div className="sk-poster" key={d.id} onClick={() => openDrama(d)}>
-                {d.image ? <img src={d.image} alt={d.title} /> : <div className="sk-poster-alt">🌸<span>{d.title}</span></div>}
-                <strong>{d.title}</strong>
-                <span>Ep. {getP(d.id).watched}/{d.episodes}</span>
+          {myDramas.length > 0 && (
+            <>
+              <div className="sk-sec" style={{ marginTop: "22px" }}><h2>La tua libreria</h2><span>{myDramas.length} titoli</span></div>
+              <div className="sk-carousel">
+                {myDramas.map((d) => (
+                  <div className="sk-poster" key={d.id} onClick={() => openDrama(d)}>
+                    {d.image ? <img src={d.image} alt={d.title} /> : <div className="sk-poster-alt">🌸<span>{d.title}</span></div>}
+                    <strong>{d.title}</strong>
+                    <span>Ep. {getP(d.id).watched}/{d.episodes}</span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </>
+          )}
+
+          {trending.length > 0 && (
+            <>
+              <div className="sk-sec" style={{ marginTop: "22px" }}><h2>Tendenze K-Drama</h2><span onClick={() => setNav("Discover")} style={{ color: "#ff7eb3", cursor: "pointer" }}>Vedi tutti</span></div>
+              <div className="sk-carousel">
+                {trending.map((d) => (
+                  <div className="sk-poster" key={d.id} onClick={() => openDrama(d)}>
+                    {d.image ? <img src={d.image} alt={d.title} /> : <div className="sk-poster-alt">🌸<span>{d.title}</span></div>}
+                    <strong>{d.title}</strong>
+                    <span>{d.country}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </>
       )}
-
-      {nav === "Discover" && (
+            {nav === "Discover" && (
         <>
           <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
             <input className="sk-search" style={{ marginBottom: 0 }} placeholder="Cerca K-Drama, C-Drama, BL..." value={query} onChange={(e) => searchOnline(e.target.value)} />
@@ -277,7 +318,8 @@ function App() {
           )}
         </>
       )}
-            {nav === "Lists" && (
+
+      {nav === "Lists" && (
         <>
           <div style={{ display: "flex", gap: "8px", marginBottom: "16px" }}>
             <input className="sk-search" style={{ marginBottom: 0 }} placeholder="Nuova collezione (es. BL, Top Drama)..." value={newFolder} onChange={(e) => setNewFolder(e.target.value)} />
@@ -321,8 +363,7 @@ function App() {
           </div>
         </>
       )}
-
-      {nav === "Profile" && (
+            {nav === "Profile" && (
         <>
           <div className="sk-stats" style={{ marginBottom: "18px" }}>
             <div className="sk-stat"><strong>{totEp}</strong><span>Episodi visti</span></div>
@@ -339,7 +380,8 @@ function App() {
           </div>
         </>
       )}
-            {showImport && (
+
+      {showImport && (
         <div className="sk-overlay" onClick={() => setShowImport(false)}>
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
             <h2>Importa Lista con Locandine</h2>
@@ -376,7 +418,7 @@ function App() {
                 );
               })}
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(8, 1fr)", gap: "5px", marginBottom: "12px" }}>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(8, 1fr)", gap: "5px", marginBottom: "12px" }}>
               {Array.from({ length: selected.episodes }, (_, i) => i + 1).map((ep) => {
                 const p = getP(selected.id);
                 const done = p.watchedList && p.watchedList.length > 0 ? p.watchedList.includes(ep) : ep <= p.watched;
@@ -387,7 +429,12 @@ function App() {
                 );
               })}
             </div>
-                       <div className="sk-m-btns">
+            {!myDramas.some((x) => x.id === selected.id) && (
+              <button className="sk-btn-main" style={{ marginBottom: "10px" }} onClick={() => { addToCatalog(selected); setSelected(null); }}>
+                + Aggiungi alla mia lista
+              </button>
+            )}
+            <div className="sk-m-btns">
               <button onClick={() => setP(selected.id, { favorite: !getP(selected.id).favorite })}>{getP(selected.id).favorite ? "❤️" : "♡"}</button>
               <button onClick={() => setP(selected.id, { paused: !getP(selected.id).paused })}>{getP(selected.id).paused ? "▶️ Riprendi" : "⏸️ Pausa"}</button>
               <button onClick={() => { setMyDramas((p) => p.filter((x) => x.id !== selected.id)); setSelected(null); }}>🗑️</button>
