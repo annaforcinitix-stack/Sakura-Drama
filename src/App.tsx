@@ -1073,6 +1073,18 @@ function App() {
             <div className="sk-card">
               <strong style={{ display: "block", fontSize: "0.92rem", marginBottom: "6px" }}>Dati e Backup</strong>
               <button className="sk-add-pill" style={{ width: "100%", padding: "10px", marginBottom: "8px" }} onClick={exportBackup}>Copia Backup Lista</button>
+                            <button
+                className="sk-pill"
+                style={{ width: "100%", padding: "10px", marginBottom: "8px", color: "#e11d48", borderColor: "#e11d48" }}
+                onClick={() => {
+                  const cleaned = myDramas.filter((d) => d.image && !d.title.startsWith("http") && !/^\d+\./.test(d.title));
+                  setMyDramas(cleaned);
+                  alert(`Pulizia completata! Rimaste ${cleaned.length} serie valide.`);
+                }}
+              >
+                Pulisci titoli importati male (senza foto)
+              </button>
+              
               <textarea className="sk-area" style={{ minHeight: "52px" }} placeholder="Incolla qui un codice backup..." value={backupText} onChange={(e) => setBackupText(e.target.value)} />
               {backupText && <button className="sk-add-pill" onClick={restoreBackup}>Ripristina ora</button>}
             </div>
