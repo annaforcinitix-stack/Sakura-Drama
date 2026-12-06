@@ -19,6 +19,17 @@ const getAuthApi = () => "https://" + ["identitytoolkit", "googleapis", "com"].j
 
 const MOOD_TAGS = ["😭 Ho pianto", "😱 Colpo di scena", "💔 Second Lead", "🔥 Capolavoro", "🥰 Dolcissimo"];
 
+const ICONIC_OSTS = [
+  { drama: "Lovely Runner", song: "Sudden Shower — ECLIPSE", color: "linear-gradient(135deg, #e63973, #ff7aa8)", query: "Lovely Runner Sudden Shower ECLIPSE OST" },
+  { drama: "Goblin", song: "Stay With Me — Chanyeol & Punch", color: "linear-gradient(135deg, #8b5cf6, #ec4899)", query: "Goblin Stay With Me Chanyeol Punch OST" },
+  { drama: "Queen of Tears", song: "Love You With All My Heart — Crush", color: "linear-gradient(135deg, #be185d, #f43f5e)", query: "Queen of Tears Love You With All My Heart Crush OST" },
+  { drama: "Crash Landing on You", song: "Here I Am Again — Baek Yerin", color: "linear-gradient(135deg, #0284c7, #38bdf8)", query: "Crash Landing on You Here I Am Again Baek Yerin OST" },
+  { drama: "Descendants of the Sun", song: "Always — Yoon Mirae", color: "linear-gradient(135deg, #d97706, #fbbf24)", query: "Descendants of the Sun Always Yoon Mirae OST" },
+  { drama: "True Beauty", song: "Starlight — Chani (SF9)", color: "linear-gradient(135deg, #db2777, #f472b6)", query: "True Beauty Starlight Chani OST" },
+  { drama: "Hotel Del Luna", song: "All About You — Taeyeon", color: "linear-gradient(135deg, #7c3aed, #a78bfa)", query: "Hotel Del Luna All About You Taeyeon OST" },
+  { drama: "Itaewon Class", song: "Start Over — Gaho", color: "linear-gradient(135deg, #0f766e, #2dd4bf)", query: "Itaewon Class Start Over Gaho OST" }
+];
+
 const TRIVIA_LIST = [
   "In Corea del Sud molti K-Drama vengono girati mentre vanno già in onda: gli sceneggiatori modificano spesso il finale in base alle reazioni dei fan.",
   "La scena dell'ombrello condiviso sotto la pioggia è uno dei trope più iconici dei K-Drama sin dagli anni 2000 e simboleggia protezione e destino.",
@@ -71,6 +82,7 @@ function App() {
 
   const [selected, setSelected] = useState<Drama | null>(null);
   const [selectedActor, setSelectedActor] = useState<{ name: string; photo: string; works: Drama[] } | null>(null);
+  const [lastActor, setLastActor] = useState<{ name: string; photo: string; works: Drama[] } | null>(null);
   const [showImport, setShowImport] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [bulkText, setBulkText] = useState("");
@@ -379,7 +391,11 @@ function App() {
 
   useEffect(() => {
     const onBack = () => {
-      if (selected) { setSelected(null); return; }
+      if (selected) {
+        setSelected(null);
+        if (lastActor) { setSelectedActor(lastActor); setLastActor(null); }
+        return;
+      }
       if (selectedActor) { setSelectedActor(null); return; }
       if (viewingProfile) { setViewingProfile(null); return; }
       if (showFilter) { setShowFilter(false); return; }
@@ -395,7 +411,7 @@ function App() {
     };
     window.addEventListener("popstate", onBack);
     return () => window.removeEventListener("popstate", onBack);
-  }, [selected, selectedActor, viewingProfile, showFilter, showSettings, showImport, showPrivacy, nav, query, fGenre, fStatus, fProvider, fYear, fSort, fCountry]);
+  }, [selected, selectedActor, lastActor, viewingProfile, showFilter, showSettings, showImport, showPrivacy, nav, query, fGenre, fStatus, fProvider, fYear, fSort, fCountry]);
 
   const mapTmdb = (items: any[]): Drama[] => items.map((s: any) => ({
     id: s.id,
@@ -593,7 +609,8 @@ function App() {
     } catch {}
   };
 
-  const openDrama = async (d: Drama) => {
+  const openDrama = async (d: Drama, keepActor = false) => {
+    if (!keepActor) setLastActor(null);
     setSelected(d);
     setChatEp("Generale");
     setChatSpoiler(false);
@@ -811,7 +828,34 @@ function App() {
             </>
           )}
 
-          {!hasCustomFilter && trailers.length > 0 && (
+          {!hasCustomFilter && (
+            <>
+              <div className="sk-sec-bar">
+                <div><h2>OST & Colonne Sonore Iconiche</h2><p>Ascolta le canzoni più famose dei K-Drama</p></div>
+              </div>
+              <div className="sk-carousel">
+                {ICONIC_OSTS.map((ost) => (
+                  <a
+                    key={ost.song}
+                    href={"https://" + ["www", "youtube", "com"].join(".") + "/results?search_query=" + encodeURIComponent(ost.query)}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ width: "210px", flexShrink: 0, borderRadius: "16px", padding: "14px", background: ost.color, color: "#ffffff", textDecoration: "none", display: "flex", flexDirection: "column", justifyContent: "space-between", boxShadow: "0 6px 16px rgba(230, 57, 115, 0.18)" }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+                      <span style={{ fontSize: "0.66rem", fontWeight: 900, background: "rgba(255,255,255,0.22)", padding: "3px 8px", borderRadius: "99px" }}>🎵 OST UFFICIALE</span>
+                      <span style={{ fontSize: "0.85rem" }}>▶</span>
+                    </div>
+                    <div>
+                      <strong style={{ display: "block", fontSize: "0.88rem", lineHeight: 1.25, marginBottom: "4px" }}>{ost.song}</strong>
+                      <span style={{ fontSize: "0.72rem", opacity: 0.9, fontWeight: 700 }}>{ost.drama}</span>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </>
+          )}
+                    {!hasCustomFilter && trailers.length > 0 && (
             <>
               <div className="sk-sec-bar">
                 <div><h2>Trailer Ufficiali</h2><p>Guarda le anteprime video</p></div>
@@ -1435,7 +1479,7 @@ function App() {
             </div>
             <div className="sk-grid3">
               {selectedActor.works.map((w) => (
-                <div key={w.id} onClick={() => { setSelectedActor(null); openDrama(w); }}>
+                <div key={w.id} onClick={() => { setLastActor(selectedActor); setSelectedActor(null); openDrama(w, true); }}>
                   <div className="sk-grid-item">
                     {w.image && <img src={w.image} alt={w.title} />}
                   </div>
@@ -1644,7 +1688,17 @@ function App() {
             {selected && (
         <div className="sk-overlay" style={{ zIndex: 10010 }}>
           <div className="sk-modal">
-            <button className="sk-back-btn" onClick={() => setSelected(null)} title="Torna indietro">
+            <button
+              className="sk-back-btn"
+              onClick={() => {
+                setSelected(null);
+                if (lastActor) {
+                  setSelectedActor(lastActor);
+                  setLastActor(null);
+                }
+              }}
+              title="Torna indietro"
+            >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
             </button>
 
@@ -1685,7 +1739,7 @@ function App() {
 
             <div className="sk-card" style={{ padding: "12px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                <strong style={{ fontSize: "0.84rem", color: "#e63973" }}>Dove guardarlo in Italia</strong>
+                <strong style={{ fontSize: "0.84rem", color: "#e63973" }}>Streaming & Colonna Sonora (OST)</strong>
                 {selected.watchLink && (
                   <a href={selected.watchLink} target="_blank" rel="noreferrer" style={{ fontSize: "0.74rem", color: "#e63973", fontWeight: 800, textDecoration: "none" }}>
                     Apri link →
@@ -1693,7 +1747,7 @@ function App() {
                 )}
               </div>
               {selected.providers && selected.providers.length > 0 ? (
-                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "8px" }}>
                   {selected.providers.map((pr) => (
                     <div key={pr.provider_name} style={{ display: "flex", alignItems: "center", gap: "6px", background: "#fdf6f8", border: "1px solid #efd0dc", padding: "5px 10px", borderRadius: "99px" }}>
                       {pr.logo_path && <img src={getImg(pr.logo_path, "w92")} alt={pr.provider_name} style={{ width: "20px", height: "20px", borderRadius: "50%" }} />}
@@ -1702,16 +1756,34 @@ function App() {
                   ))}
                 </div>
               ) : (
-                <p style={{ fontSize: "0.76rem", color: "#7a5c68" }}>Disponibilità su Netflix/Prime non segnalata in Italia.</p>
+                <p style={{ fontSize: "0.76rem", color: "#7a5c68", marginBottom: "8px" }}>Disponibilità su Netflix/Prime non segnalata in Italia.</p>
               )}
-              <a
-                href={"https://" + ["www", "viki", "com"].join(".") + "/search?q=" + encodeURIComponent(selected.title)}
-                target="_blank"
-                rel="noreferrer"
-                style={{ display: "inline-flex", alignItems: "center", gap: "6px", marginTop: "8px", background: "#0284c7", color: "#ffffff", padding: "6px 12px", borderRadius: "99px", fontSize: "0.76rem", fontWeight: 800, textDecoration: "none" }}
-              >
-                Cerca su Rakuten Viki
-              </a>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                <a
+                  href={"https://" + ["www", "viki", "com"].join(".") + "/search?q=" + encodeURIComponent(selected.title)}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{ display: "inline-flex", alignItems: "center", gap: "5px", background: "#0284c7", color: "#ffffff", padding: "6px 12px", borderRadius: "99px", fontSize: "0.75rem", fontWeight: 800, textDecoration: "none" }}
+                >
+                  Rakuten Viki
+                </a>
+                <a
+                  href={"https://" + ["www", "youtube", "com"].join(".") + "/results?search_query=" + encodeURIComponent(selected.title + " OST full playlist")}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{ display: "inline-flex", alignItems: "center", gap: "5px", background: "#e63973", color: "#ffffff", padding: "6px 12px", borderRadius: "99px", fontSize: "0.75rem", fontWeight: 800, textDecoration: "none" }}
+                >
+                  🎵 Ascolta OST
+                </a>
+                <a
+                  href={"https://" + ["open", "spotify", "com"].join(".") + "/search/" + encodeURIComponent(selected.title + " OST")}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{ display: "inline-flex", alignItems: "center", gap: "5px", background: "#16a34a", color: "#ffffff", padding: "6px 12px", borderRadius: "99px", fontSize: "0.75rem", fontWeight: 800, textDecoration: "none" }}
+                >
+                  🎧 Spotify OST
+                </a>
+              </div>
             </div>
                         <div className="sk-card" style={{ padding: "12px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
@@ -1794,14 +1866,14 @@ function App() {
             </div>
 
             {!myDramas.some((x) => x.id === selected.id) && (
-              <button className="sk-btn-main" style={{ marginBottom: "10px" }} onClick={() => { addToCatalog(selected); setSelected(null); }}>
+              <button className="sk-btn-main" style={{ marginBottom: "10px" }} onClick={() => { addToCatalog(selected); setSelected(null); setLastActor(null); }}>
                 + Aggiungi alla Watchlist
               </button>
             )}
             <div style={{ display: "flex", gap: "8px", marginBottom: "10px" }}>
               <button className="sk-pill" style={{ flex: 1 }} onClick={() => setP(selected.id, { favorite: !getP(selected.id).favorite })}>{getP(selected.id).favorite ? "Nei preferiti" : "+ Preferiti"}</button>
               <button className="sk-pill" style={{ flex: 1 }} onClick={() => setP(selected.id, { paused: !getP(selected.id).paused })}>{getP(selected.id).paused ? "Riprendi" : "In pausa"}</button>
-              <button className="sk-pill" onClick={() => { setMyDramas((p) => p.filter((x) => x.id !== selected.id)); setSelected(null); }}>Rimuovi</button>
+              <button className="sk-pill" onClick={() => { setMyDramas((p) => p.filter((x) => x.id !== selected.id)); setSelected(null); setLastActor(null); }}>Rimuovi</button>
             </div>
             <textarea className="sk-area" style={{ minHeight: "48px" }} placeholder="Note private..." value={getP(selected.id).note} onChange={(e) => setP(selected.id, { note: e.target.value })} />
 
