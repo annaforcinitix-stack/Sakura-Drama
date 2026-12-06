@@ -1421,7 +1421,7 @@ function App() {
         </div>
       )}
             {selectedActor && (
-        <div className="sk-overlay" style={{ zIndex: 10005 }}>
+        <div className="sk-overlay" style={{ zIndex: 10020 }}>
           <div className="sk-modal">
             <button className="sk-back-btn" onClick={() => setSelectedActor(null)} title="Chiudi filmografia">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
@@ -1435,7 +1435,7 @@ function App() {
             </div>
             <div className="sk-grid3">
               {selectedActor.works.map((w) => (
-                <div key={w.id} onClick={() => openDrama(w)}>
+                <div key={w.id} onClick={() => { setSelectedActor(null); openDrama(w); }}>
                   <div className="sk-grid-item">
                     {w.image && <img src={w.image} alt={w.title} />}
                   </div>
