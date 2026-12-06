@@ -86,11 +86,12 @@ body {
 .sk-modal div[style*="border-radius: 12px"] * {
   color: #4a152c !important;
 }
+.sk-app button[style*="rgba(255, 126, 179"],
 .sk-modal button[style*="border-radius: 8px"],
 .sk-modal button[style*="border-radius: 99px"],
 .sk-modal select {
-  background: #ffe3ed !important;
-  color: #4a152c !important;
-  border: 1px solid #ffb3cc !important;
+  background: #ffffff !important;
+  color: #d6336c !important;
+  border: 1.5px solid #ff9ec0 !important;
   border-radius: 99px !important;
 }
