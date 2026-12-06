@@ -95,3 +95,11 @@ body {
   border: 1.5px solid #ff9ec0 !important;
   border-radius: 99px !important;
 }
+
+input, textarea {
+  color: #4a152c !important;
+  caret-color: #d6336c !important;
+  background: #ffffff !important;
+  position: relative;
+  z-index: 20;
+}
