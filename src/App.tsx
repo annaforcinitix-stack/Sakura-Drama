@@ -4,13 +4,15 @@ import "./App.css";
 type Drama = { id: number; title: string; country: string; episodes: number; image: string; description: string; };
 type Prog = { watched: number; watchedList?: number[]; rating: number; note: string; favorite: boolean; watchlist: boolean; paused?: boolean; platform?: string; folders?: string[]; };
 type ChatMsg = { id: string; user: string; ep: string; text: string; spoiler: boolean; time: string; };
+type UserAcc = { uid: string; email: string; nick: string; token: string; };
 
 const emptyP: Prog = { watched: 0, watchedList: [], rating: 0, note: "", favorite: false, watchlist: false, paused: false, platform: "", folders: [] };
 const TMDB_KEY = "aa42ad4e52389dea86cb075582175d0d";
+const FB_KEY = "AIzaSyAHtuJf_D12AycygcMEcoQcKvpYF89nPFA";
 const getTmdb = () => "https://" + ["api", "themoviedb", "org"].join(".") + "/3";
 const getImg = (path: string) => (path ? "https://" + ["image", "tmdb", "org"].join(".") + "/t/p/w342" + path : "");
 const getChatDb = () => "https://" + ["sakura-drama-chat-default-rtdb", "firebaseio", "com"].join(".");
-
+const getAuthApi = () => "https://" + ["identitytoolkit", "googleapis", "com"].join(".") + "/v1";
 const countryLabel = (arr: string[]) => {
   if (!arr || !arr.length) return "Asia";
   const c = arr[0];
@@ -21,6 +23,7 @@ const countryLabel = (arr: string[]) => {
   if (c === "TW") return "Taiwan";
   return c;
 };
+
 function App() {
   const [nav, setNav] = useState("Watch");
   const [query, setQuery] = useState("");
@@ -35,14 +38,20 @@ function App() {
   const [bulkText, setBulkText] = useState("");
   const [backupText, setBackupText] = useState("");
 
+  const [user, setUser] = useState<UserAcc | null>(() => JSON.parse(localStorage.getItem("sakura_user_acc") || "null"));
+  const [authMode, setAuthMode] = useState<"login" | "signup">("signup");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPass, setAuthPass] = useState("");
+  const [authNick, setAuthNick] = useState("");
+  const [authMsg, setAuthMsg] = useState("");
+
   const [chatMsgs, setChatMsgs] = useState<ChatMsg[]>([]);
   const [chatUser, setChatUser] = useState(() => localStorage.getItem("sakura_chat_user") || "");
   const [chatText, setChatText] = useState("");
   const [chatEp, setChatEp] = useState("Generale");
   const [chatSpoiler, setChatSpoiler] = useState(false);
   const [revealedIds, setRevealedIds] = useState<string[]>([]);
-
-  const [folders, setFolders] = useState<string[]>(() => JSON.parse(localStorage.getItem("sakura_v3_folders") || '["Top Drama","BL"]'));
+    const [folders, setFolders] = useState<string[]>(() => JSON.parse(localStorage.getItem("sakura_v3_folders") || '["Top Drama","BL"]'));
   const [activeFolder, setActiveFolder] = useState("Preferiti");
   const [newFolder, setNewFolder] = useState("");
 
@@ -53,7 +62,64 @@ function App() {
   useEffect(() => { localStorage.setItem("sakura_v3_dramas", JSON.stringify(myDramas)); }, [myDramas]);
   useEffect(() => { localStorage.setItem("sakura_v3_prog", JSON.stringify(tracker)); }, [tracker]);
 
-  const getP = (id: number) => tracker[id] || emptyP;
+  useEffect(() => {
+    if (!user) return;
+    const t = setTimeout(() => {
+      fetch(getChatDb() + "/users/" + user.uid + ".json", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nick: user.nick, myDramas, tracker, folders })
+      }).catch(() => {});
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [myDramas, tracker, folders, user]);
+
+  const handleAuth = async () => {
+    if (!authEmail.trim() || authPass.length < 6) {
+      setAuthMsg("Inserisci un'email valida e una password di almeno 6 caratteri.");
+      return;
+    }
+    setAuthMsg("Connessione...");
+    const endpoint = authMode === "signup" ? "/accounts:signUp?key=" : "/accounts:signInWithPassword?key=";
+    try {
+      const res = await fetch(getAuthApi() + endpoint + FB_KEY, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: authEmail.trim(), password: authPass, returnSecureToken: true })
+      });
+      const data = await res.json();
+      if (data.error) {
+        const code = data.error.message || "";
+        if (code.includes("EMAIL_EXISTS")) setAuthMsg("Email già registrata: passa ad Accedi.");
+        else if (code.includes("INVALID_LOGIN") || code.includes("EMAIL_NOT_FOUND") || code.includes("INVALID_PASSWORD")) setAuthMsg("Email o password errati.");
+        else setAuthMsg("Errore: " + code);
+        return;
+      }
+      const nick = authNick.trim() || chatUser.trim() || authEmail.split("@")[0];
+      const acc: UserAcc = { uid: data.localId, email: data.email, nick, token: data.idToken };
+      if (authMode === "login") {
+        const cloudRes = await fetch(getChatDb() + "/users/" + acc.uid + ".json");
+        const cloud = await cloudRes.json();
+        if (cloud) {
+          if (cloud.nick) acc.nick = cloud.nick;
+          if (cloud.myDramas) setMyDramas(cloud.myDramas);
+          if (cloud.tracker) setTracker(cloud.tracker);
+          if (cloud.folders) setFolders(cloud.folders);
+        }
+      }
+      setUser(acc);
+      setChatUser(acc.nick);
+      localStorage.setItem("sakura_user_acc", JSON.stringify(acc));
+      localStorage.setItem("sakura_chat_user", acc.nick);
+      setAuthEmail(""); setAuthPass(""); setAuthMsg("");
+    } catch { setAuthMsg("Errore di rete durante l'accesso."); }
+  };
+
+  const logoutUser = () => {
+    setUser(null);
+    localStorage.removeItem("sakura_user_acc");
+  };
+    const getP = (id: number) => tracker[id] || emptyP;
   const setP = (id: number, ch: Partial<Prog>) => setTracker((prev) => ({ ...prev, [id]: { ...getP(id), ...ch } }));
 
   const toggleEpisode = (d: Drama, epNum: number) => {
@@ -86,7 +152,8 @@ function App() {
     setFolders((prev) => prev.map((f) => (f === oldName ? nextName : f)));
     if (activeFolder === oldName) setActiveFolder(nextName);
   };
-    const loadChat = async (dramaId: number) => {
+
+  const loadChat = async (dramaId: number) => {
     try {
       const res = await fetch(getChatDb() + "/chats/" + dramaId + ".json");
       const data = await res.json();
@@ -98,7 +165,7 @@ function App() {
 
   const sendChat = async () => {
     if (!selected || !chatText.trim()) return;
-    const nick = chatUser.trim() || "Fan K-Drama";
+    const nick = user?.nick || chatUser.trim() || "Fan K-Drama";
     localStorage.setItem("sakura_chat_user", nick);
     const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     const msg = { user: nick, ep: chatEp, text: chatText.trim(), spoiler: chatSpoiler, time: now };
@@ -112,8 +179,7 @@ function App() {
       loadChat(selected.id);
     } catch {}
   };
-
-  const mapTmdb = (items: any[]): Drama[] => items.map((s: any) => ({
+    const mapTmdb = (items: any[]): Drama[] => items.map((s: any) => ({
     id: s.id,
     title: s.name || s.original_name,
     country: countryLabel(s.origin_country),
@@ -144,7 +210,8 @@ function App() {
   };
 
   useEffect(() => { loadCategory("KR_POP", 1); }, []);
-    const searchOnline = async (text: string) => {
+
+  const searchOnline = async (text: string) => {
     setQuery(text);
     if (text.trim().length < 2) { loadCategory(cat, 1); return; }
     setLoading(true); setErrMsg("");
@@ -185,9 +252,7 @@ function App() {
     if (!myDramas.some((x) => x.id === full.id)) setMyDramas((prev) => [full, ...prev]);
     setP(full.id, { watchlist: true });
     setNav("Watch");
-  };
-
-  const handleBulkImport = async () => {
+  };  const handleBulkImport = async () => {
     const lines = bulkText.split("\n").map((l) => l.trim()).filter(Boolean);
     if (!lines.length) return;
     setLoading(true);
@@ -230,6 +295,16 @@ function App() {
     } catch { alert("Codice backup non valido."); }
   };
 
+  const shareApp = () => {
+    const link = "https://" + ["sakura-drama-tv", "vercel", "app"].join(".") + "/";
+    if (navigator.share) {
+      navigator.share({ title: "Sakura Drama", text: "Vieni a commentare i K-Drama con me su Sakura Drama!", url: link });
+    } else {
+      navigator.clipboard?.writeText(link);
+      alert("Link copiato! Incollalo su WhatsApp per condividerlo.");
+    }
+  };
+
   const upNext = myDramas.filter((d) => !getP(d.id).paused && ((getP(d.id).watched > 0 && getP(d.id).watched < d.episodes) || (getP(d.id).watchlist && getP(d.id).watched === 0)));
   const totEp = myDramas.reduce((s, d) => s + getP(d.id).watched, 0);
   const doneCount = myDramas.filter((d) => getP(d.id).watched === d.episodes).length;
@@ -243,7 +318,10 @@ function App() {
     return (
     <main className="sk-app">
       <header className="sk-header">
-        <div><span className="sk-badge">🌸 K-DRAMA TRACKER</span><h1>Sakura Drama</h1></div>
+        <div>
+          <span className="sk-badge">{user ? `🌸 CIAO, ${user.nick.toUpperCase()}` : "🌸 K-DRAMA TRACKER"}</span>
+          <h1>Sakura Drama</h1>
+        </div>
         <button className="sk-import-btn" onClick={() => setShowImport(true)}>+ Importa</button>
       </header>
 
@@ -403,19 +481,55 @@ function App() {
           </div>
         </>
       )}
-           {nav === "Profile" && (
+      
+        {nav === "Profile" && (
         <>
-          <div className="sk-stats" style={{ marginBottom: "18px" }}>
+          <div className="sk-empty" style={{ textAlign: "left", marginBottom: "14px", border: "1px solid rgba(255,126,179,0.3)" }}>
+            {user ? (
+              <>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
+                  <h3 style={{ color: "#ff7eb3" }}>🌸 {user.nick}</h3>
+                  <span style={{ fontSize: "0.72rem", color: "#4ade80" }}>● Cloud Sync Attivo</span>
+                </div>
+                <p className="sk-muted" style={{ marginBottom: "10px" }}>{user.email}</p>
+                <button className="sk-add-pill" onClick={logoutUser}>Esci dall'account</button>
+              </>
+            ) : (
+              <>
+                <h3 style={{ color: "#fff", marginBottom: "4px" }}>Account & Salvataggio Cloud</h3>
+                <p className="sk-muted" style={{ marginBottom: "10px" }}>Registrati gratis per salvare i tuoi drama sul cloud e avere il tuo nickname fisso nella chat!</p>
+                <div style={{ display: "flex", gap: "6px", marginBottom: "10px" }}>
+                  <button className="sk-add-pill" style={{ flex: 1, background: authMode === "signup" ? "#ff7eb3" : "#24242e", color: authMode === "signup" ? "#121216" : "#a1a1aa" }} onClick={() => setAuthMode("signup")}>Registrati</button>
+                  <button className="sk-add-pill" style={{ flex: 1, background: authMode === "login" ? "#ff7eb3" : "#24242e", color: authMode === "login" ? "#121216" : "#a1a1aa" }} onClick={() => setAuthMode("login")}>Accedi</button>
+                </div>
+                {authMode === "signup" && (
+                  <input className="sk-search" style={{ marginBottom: "8px", padding: "9px 12px" }} placeholder="Scegli il tuo Nickname..." value={authNick} onChange={(e) => setAuthNick(e.target.value)} />
+                )}
+                <input className="sk-search" style={{ marginBottom: "8px", padding: "9px 12px" }} type="email" placeholder="La tua Email..." value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} />
+                <input className="sk-search" style={{ marginBottom: "10px", padding: "9px 12px" }} type="password" placeholder="Password (min. 6 caratteri)..." value={authPass} onChange={(e) => setAuthPass(e.target.value)} />
+                {authMsg && <p className="sk-muted" style={{ color: "#ff7eb3" }}>{authMsg}</p>}
+                <button className="sk-btn-main" onClick={handleAuth}>{authMode === "signup" ? "Crea Account" : "Entra ora"}</button>
+              </>
+            )}
+          </div>
+
+          <div className="sk-stats" style={{ marginBottom: "14px" }}>
             <div className="sk-stat"><strong>{totEp}</strong><span>Episodi visti</span></div>
             <div className="sk-stat"><strong>{doneCount}</strong><span>Completati</span></div>
             <div className="sk-stat"><strong>{totEp}h</strong><span>Ore viste</span></div>
             <div className="sk-stat"><strong>{myDramas.filter((d) => getP(d.id).favorite).length}</strong><span>Preferiti</span></div>
           </div>
+
+          <div className="sk-empty" style={{ textAlign: "left", marginBottom: "14px" }}>
+            <h3 style={{ color: "#fff", marginBottom: "6px" }}>Invita Amiche Fan</h3>
+            <p className="sk-muted">Condividi il link dell'app su WhatsApp o Instagram per commentare insieme i drama!</p>
+            <button className="sk-btn-main" onClick={shareApp}>Condividi Sakura Drama</button>
+          </div>
+
           <div className="sk-empty" style={{ textAlign: "left" }}>
-            <h3 style={{ color: "#fff", marginBottom: "6px" }}>Sicurezza Dati & Backup</h3>
-            <p className="sk-muted">Copia il codice della tua lista per salvarlo nelle note o ripristinarlo su un altro telefono.</p>
+            <h3 style={{ color: "#fff", marginBottom: "6px" }}>Backup Manuale</h3>
             <button className="sk-btn-main" style={{ marginBottom: "10px" }} onClick={exportBackup}>Copia Backup Lista</button>
-            <textarea className="sk-area" style={{ minHeight: "65px" }} placeholder="Incolla qui un codice backup per ripristinare..." value={backupText} onChange={(e) => setBackupText(e.target.value)} />
+            <textarea className="sk-area" style={{ minHeight: "60px" }} placeholder="Incolla qui un codice backup..." value={backupText} onChange={(e) => setBackupText(e.target.value)} />
             {backupText && <button className="sk-add-pill" onClick={restoreBackup}>Ripristina ora</button>}
           </div>
         </>
@@ -431,8 +545,7 @@ function App() {
           </div>
         </div>
       )}
-
-      {selected && (
+            {selected && (
         <div className="sk-overlay" onClick={() => setSelected(null)}>
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
             <div className="sk-m-head">
@@ -485,13 +598,13 @@ function App() {
               ))}
             </div>
             <textarea className="sk-area" style={{ minHeight: "48px" }} placeholder="Note private..." value={getP(selected.id).note} onChange={(e) => setP(selected.id, { note: e.target.value })} />
-                      <div style={{ marginTop: "14px", borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: "12px" }}>
+                       <div style={{ marginTop: "14px", borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: "12px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
                 <strong style={{ fontSize: "0.9rem", color: "#ffb8d2" }}>💬 Discussione Fan ({chatMsgs.length})</strong>
                 <button onClick={() => loadChat(selected.id)} style={{ background: "none", border: "none", color: "#9a9aa6", fontSize: "0.75rem", cursor: "pointer" }}>↻ Aggiorna</button>
               </div>
               <div style={{ display: "flex", gap: "6px", marginBottom: "6px" }}>
-                <input className="sk-search" style={{ marginBottom: 0, padding: "7px 10px", fontSize: "0.8rem" }} placeholder="Il tuo nickname..." value={chatUser} onChange={(e) => setChatUser(e.target.value)} />
+                <input className="sk-search" style={{ marginBottom: 0, padding: "7px 10px", fontSize: "0.8rem" }} placeholder="Il tuo nickname..." value={user ? user.nick : chatUser} readOnly={!!user} onChange={(e) => setChatUser(e.target.value)} />
                 <select value={chatEp} onChange={(e) => setChatEp(e.target.value)} style={{ background: "#24242e", color: "#fff", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "10px", padding: "0 8px", fontSize: "0.78rem" }}>
                   <option value="Generale">Generale</option>
                   {Array.from({ length: selected.episodes }, (_, i) => `Ep. ${i + 1}`).map((ep) => <option key={ep} value={ep}>{ep}</option>)}
@@ -507,11 +620,20 @@ function App() {
               <div style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "200px", overflowY: "auto" }}>
                 {chatMsgs.length === 0 ? <p className="sk-muted" style={{ fontSize: "0.78rem" }}>Nessun commento ancora. Scrivi il primo!</p> : chatMsgs.map((m) => {
                   const isHidden = m.spoiler && !revealedIds.includes(m.id);
+                  const isMine = m.user === (user?.nick || chatUser.trim() || "Fan K-Drama");
                   return (
                     <div key={m.id} onClick={() => isHidden && setRevealedIds([...revealedIds, m.id])} style={{ background: "#121218", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "12px", padding: "9px 11px", cursor: isHidden ? "pointer" : "default" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.72rem", color: "#ffb8d2", marginBottom: "3px" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.72rem", color: "#ffb8d2", marginBottom: "3px" }}>
                         <strong>{m.user} · {m.ep}</strong>
-                        <span style={{ color: "#8e8e98" }}>{m.time}</span>
+                        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                          <span style={{ color: "#8e8e98" }}>{m.time}</span>
+                          {isMine && (
+                            <>
+                              <button onClick={async (e) => { e.stopPropagation(); const ed = window.prompt("Modifica commento:", m.text)?.trim(); if (ed) { await fetch(getChatDb() + "/chats/" + selected.id + "/" + m.id + ".json", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: ed }) }); loadChat(selected.id); } }} style={{ background: "none", border: "none", color: "#ffb8d2", fontSize: "0.78rem", cursor: "pointer" }}>✎</button>
+                              <button onClick={async (e) => { e.stopPropagation(); await fetch(getChatDb() + "/chats/" + selected.id + "/" + m.id + ".json", { method: "DELETE" }); loadChat(selected.id); }} style={{ background: "none", border: "none", color: "#8e8e98", fontSize: "0.78rem", cursor: "pointer" }}>✕</button>
+                            </>
+                          )}
+                        </div>
                       </div>
                       {isHidden ? (
                         <div style={{ fontSize: "0.78rem", color: "#ff7eb3", fontWeight: 600 }}>⚠️ Contiene spoiler ({m.ep}) — Tocca per leggere</div>
