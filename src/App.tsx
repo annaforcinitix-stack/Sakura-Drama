@@ -35,6 +35,7 @@ function App() {
   const [latest, setLatest] = useState<Drama[]>([]);
   const [romanceRow, setRomanceRow] = useState<Drama[]>([]);
   const [crimeRow, setCrimeRow] = useState<Drama[]>([]);
+  const [cardCovers, setCardCovers] = useState<Record<string, string>>({});
   const [webResults, setWebResults] = useState<Drama[]>([]);
   const [errMsg, setErrMsg] = useState("");
   const [loading, setLoading] = useState(false);
@@ -305,6 +306,25 @@ function App() {
       .then((r) => r.json())
       .then((d) => setCrimeRow(mapTmdb((d.results || []).filter((x: any) => x.poster_path).slice(0, 10))))
       .catch(() => {});
+
+    const coverQueries: Record<string, string> = {
+      "2020s": "&sort_by=popularity.desc&first_air_date.gte=2020-01-01",
+      "2010s": "&sort_by=popularity.desc&first_air_date.gte=2010-01-01&first_air_date.lte=2019-12-31",
+      "2000s": "&sort_by=popularity.desc&first_air_date.gte=2000-01-01&first_air_date.lte=2009-12-31",
+      "8": "&sort_by=popularity.desc&with_watch_providers=8&watch_region=IT",
+      "344": "&sort_by=popularity.desc&with_watch_providers=344&watch_region=IT",
+      "119": "&sort_by=popularity.desc&with_watch_providers=119&watch_region=IT",
+      "337": "&sort_by=popularity.desc&with_watch_providers=337&watch_region=IT"
+    };
+    Object.entries(coverQueries).forEach(([key, q]) => {
+      fetch(base + q)
+        .then((r) => r.json())
+        .then((d) => {
+          const item = (d.results || []).find((x: any) => x.backdrop_path || x.poster_path);
+          if (item) setCardCovers((prev) => ({ ...prev, [key]: getImg(item.backdrop_path || item.poster_path, "w500") }));
+        })
+        .catch(() => {});
+    });
   };
 
   const applyDiscover = async (pageNum = 1, customCountry = fCountry, customGenre = fGenre, customStatus = fStatus, customProv = fProvider, customYear = fYear, customSort = fSort) => {
@@ -475,6 +495,12 @@ function App() {
     return (p.folders || []).includes(activeFolder);
   });
 
+  const visualCardStyle = (key: string, fallbackGrad: string) => ({
+    background: cardCovers[key]
+      ? `linear-gradient(180deg, rgba(18,12,15,0.68) 0%, rgba(18,12,15,0.35) 100%), url("${cardCovers[key]}") center/cover no-repeat`
+      : fallbackGrad
+  });
+
   return (
     <main className="sk-app">
       <div className="sk-splash" onClick={playIntroSound}>
@@ -510,8 +536,7 @@ function App() {
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
             </button>
           </div>
-
-          {!hasCustomFilter && trending.length > 0 && (
+                    {!hasCustomFilter && trending.length > 0 && (
             <>
               <div className="sk-sec-bar">
                 <div><h2>Trending</h2><p>I drama più visti e commentati del momento</p></div>
@@ -576,26 +601,25 @@ function App() {
               </div>
             </>
           )}
-
-          {!hasCustomFilter && (
+                    {!hasCustomFilter && (
             <>
               <div className="sk-sec-bar">
                 <div><h2>Decenni</h2><p>Esplora i drama per decennio</p></div>
               </div>
               <div className="sk-carousel">
-                <div className="sk-decade-card" style={{ background: "linear-gradient(135deg, #e63973, #ff85a1)" }} onClick={() => { setFYear("2020-2023"); applyDiscover(1, fCountry, fGenre, fStatus, fProvider, "2020-2023", fSort); }}>2020s</div>
-                <div className="sk-decade-card" style={{ background: "linear-gradient(135deg, #3b82f6, #14b8a6)" }} onClick={() => { setFYear("2010s"); applyDiscover(1, fCountry, fGenre, fStatus, fProvider, "2010s", fSort); }}>2010s</div>
-                <div className="sk-decade-card" style={{ background: "linear-gradient(135deg, #8b5cf6, #ec4899)" }} onClick={() => { setFYear("2000s"); applyDiscover(1, fCountry, fGenre, fStatus, fProvider, "2000s", fSort); }}>2000s</div>
+                <div className="sk-decade-card" style={visualCardStyle("2020s", "linear-gradient(135deg, #e63973, #ff85a1)")} onClick={() => { setFYear("2020-2023"); applyDiscover(1, fCountry, fGenre, fStatus, fProvider, "2020-2023", fSort); }}>2020s</div>
+                <div className="sk-decade-card" style={visualCardStyle("2010s", "linear-gradient(135deg, #3b82f6, #14b8a6)")} onClick={() => { setFYear("2010s"); applyDiscover(1, fCountry, fGenre, fStatus, fProvider, "2010s", fSort); }}>2010s</div>
+                <div className="sk-decade-card" style={visualCardStyle("2000s", "linear-gradient(135deg, #8b5cf6, #ec4899)")} onClick={() => { setFYear("2000s"); applyDiscover(1, fCountry, fGenre, fStatus, fProvider, "2000s", fSort); }}>2000s</div>
               </div>
 
               <div className="sk-sec-bar">
                 <div><h2>Piattaforme</h2><p>Esplora per servizio streaming</p></div>
               </div>
               <div className="sk-carousel">
-                <div className="sk-decade-card" style={{ background: "linear-gradient(135deg, #b91c1c, #7f1d1d)" }} onClick={() => { setFProvider("8"); applyDiscover(1, fCountry, fGenre, fStatus, "8", fYear, fSort); }}>Netflix</div>
-                <div className="sk-decade-card" style={{ background: "linear-gradient(135deg, #0284c7, #0369a1)" }} onClick={() => { setFProvider("344"); applyDiscover(1, fCountry, fGenre, fStatus, "344", fYear, fSort); }}>Rakuten Viki</div>
-                <div className="sk-decade-card" style={{ background: "linear-gradient(135deg, #1d4ed8, #1e3a8a)" }} onClick={() => { setFProvider("119"); applyDiscover(1, fCountry, fGenre, fStatus, "119", fYear, fSort); }}>Prime Video</div>
-                <div className="sk-decade-card" style={{ background: "linear-gradient(135deg, #0f766e, #115e59)" }} onClick={() => { setFProvider("337"); applyDiscover(1, fCountry, fGenre, fStatus, "337", fYear, fSort); }}>Disney+</div>
+                <div className="sk-decade-card" style={visualCardStyle("8", "linear-gradient(135deg, #b91c1c, #7f1d1d)")} onClick={() => { setFProvider("8"); applyDiscover(1, fCountry, fGenre, fStatus, "8", fYear, fSort); }}>Netflix</div>
+                <div className="sk-decade-card" style={visualCardStyle("344", "linear-gradient(135deg, #0284c7, #0369a1)")} onClick={() => { setFProvider("344"); applyDiscover(1, fCountry, fGenre, fStatus, "344", fYear, fSort); }}>Rakuten Viki</div>
+                <div className="sk-decade-card" style={visualCardStyle("119", "linear-gradient(135deg, #1d4ed8, #1e3a8a)")} onClick={() => { setFProvider("119"); applyDiscover(1, fCountry, fGenre, fStatus, "119", fYear, fSort); }}>Prime Video</div>
+                <div className="sk-decade-card" style={visualCardStyle("337", "linear-gradient(135deg, #0f766e, #115e59)")} onClick={() => { setFProvider("337"); applyDiscover(1, fCountry, fGenre, fStatus, "337", fYear, fSort); }}>Disney+</div>
               </div>
             </>
           )}
@@ -1052,7 +1076,7 @@ function App() {
           </div>
         </div>
       )}
-           {selected && (
+            {selected && (
         <div className="sk-overlay" onClick={() => setSelected(null)}>
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
             <div className="sk-m-head">
