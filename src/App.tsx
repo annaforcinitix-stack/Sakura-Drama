@@ -201,24 +201,53 @@ function App() {
 
       {nav === "Lists" && (
         <>
-          <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
-            <input className="sk-search" style={{ marginBottom: 0, padding: "8px 14px" }} placeholder="📁 Nuova cartella (es. BL, Top Drama)..." value={newFolder} onChange={(e) => setNewFolder(e.target.value)} />
+          <div style={{ display: "flex", gap: "8px", marginBottom: "18px" }}>
+            <input className="sk-search" style={{ marginBottom: 0 }} placeholder="Nuova collezione (es. BL, Top Drama)..." value={newFolder} onChange={(e) => setNewFolder(e.target.value)} />
             <button className="sk-add-pill" onClick={createFolder}>+ Crea</button>
           </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "14px" }}>
-            {["Preferiti", "Completati", ...folders].map((f) => (
-              <button key={f} className="sk-add-pill" style={{ background: activeFolder === f ? "#e05288" : "#ffe0ec", color: activeFolder === f ? "#fff" : "#b83b6d" }} onClick={() => setActiveFolder(f)}>
-                {f === "Preferiti" ? "❤️ Preferiti" : f === "Completati" ? "✅ Completati" : `📁 ${f}`}
-              </button>
-            ))}
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "10px", marginBottom: "20px" }}>
+            {["Preferiti", "Completati", ...folders].map((f) => {
+              const count = myDramas.filter((d) => {
+                const p = getP(d.id);
+                if (f === "Preferiti") return p.favorite;
+                if (f === "Completati") return p.watched === d.episodes;
+                return (p.folders || []).includes(f);
+              }).length;
+              const isSel = activeFolder === f;
+              return (
+                <div
+                  key={f}
+                  onClick={() => setActiveFolder(f)}
+                  style={{
+                    background: isSel ? "linear-gradient(135deg, rgba(255,117,140,0.25), rgba(255,126,179,0.12))" : "#1c1c24",
+                    border: isSel ? "1.5px solid #ff7eb3" : "1px solid rgba(255,255,255,0.06)",
+                    borderRadius: "16px",
+                    padding: "14px",
+                    cursor: "pointer"
+                  }}
+                >
+                  <div style={{ fontSize: "0.95rem", fontWeight: 700, color: "#fff", marginBottom: "4px" }}>{f}</div>
+                  <div style={{ fontSize: "0.78rem", color: isSel ? "#ffb8d2" : "#8e8e98" }}>{count} {count === 1 ? "titolo" : "titoli"}</div>
+                </div>
+              );
+            })}
           </div>
-          {folderDramas.length === 0 ? <div className="sk-empty">Nessun drama in <strong>{activeFolder}</strong>. Apri un drama e toccane il nome per aggiungerlo qui!</div> : (
-            <div className="sk-list">
+
+          <div className="sk-sec"><h2>{activeFolder}</h2><span>{folderDramas.length} serie</span></div>
+          {folderDramas.length === 0 ? (
+            <div className="sk-empty">Collezione vuota. Apri un drama e seleziona <strong>+ {activeFolder}</strong> per aggiungerlo qui.</div>
+          ) : (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "10px" }}>
               {folderDramas.map((d) => (
-                <article className="sk-row" key={d.id} onClick={() => openDrama(d)}>
-                  {d.image ? <img className="sk-thumb" src={d.image} alt={d.title} /> : <div className="sk-thumb-alt">🌸</div>}
-                  <div className="sk-info"><h3>{d.title}</h3><p>Ep. {getP(d.id).watched}/{d.episodes}</p></div>
-                </article>
+                <div key={d.id} onClick={() => openDrama(d)} style={{ cursor: "pointer" }}>
+                  {d.image ? (
+                    <img src={d.image} alt={d.title} style={{ width: "100%", aspectRatio: "2/3", objectFit: "cover", borderRadius: "12px", marginBottom: "5px" }} />
+                  ) : (
+                    <div className="sk-poster-alt" style={{ width: "100%", height: "145px" }}><span>{d.title}</span></div>
+                  )}
+                  <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "#f5f5f7", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{d.title}</div>
+                </div>
               ))}
             </div>
           )}
@@ -258,7 +287,7 @@ function App() {
               {folders.map((f) => {
                 const inF = (getP(selected.id).folders || []).includes(f);
                 return (
-                  <button key={f} className="sk-add-pill" style={{ background: inF ? "#e05288" : "#fff5f8", color: inF ? "#fff" : "#b83b6d", border: "1px solid #f5bfd3" }} onClick={() => toggleFolder(selected.id, f)}>
+                  <button key={f} className="sk-add-pill" style={{ background: inF ? "#e05288" : "#24242e", color: inF ? "#fff" : "#ffb8d2", border: "1px solid rgba(255,126,179,0.3)" }} onClick={() => toggleFolder(selected.id, f)}>
                     {inF ? `✓ ${f}` : `+ ${f}`}
                   </button>
                 );
@@ -278,7 +307,7 @@ function App() {
             <textarea className="sk-area" style={{ minHeight: "60px" }} placeholder="Note personali..." value={getP(selected.id).note} onChange={(e) => setP(selected.id, { note: e.target.value })} />
           </div>
         </div>
-      )}
+            )}
 
       <nav className="sk-nav">
         {[{ id: "Watch", label: "Home", ico: "🌸" }, { id: "Discover", label: "Cerca", ico: "🔎" }, { id: "Lists", label: "Liste", ico: "📁" }, { id: "Profile", label: "Profilo", ico: "👤" }].map((t) => (
