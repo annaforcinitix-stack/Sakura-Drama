@@ -39,6 +39,7 @@ body {
 .sk-carousel { display: flex; gap: 11px; overflow-x: auto; padding-bottom: 8px; }
 .sk-poster { width: 112px; flex-shrink: 0; cursor: pointer; }
 .sk-poster img { width: 112px; height: 162px; border-radius: 16px; object-fit: cover; margin-bottom: 5px; box-shadow: 0 6px 16px rgba(214, 51, 108, 0.16); }
+.sk-poster-alt { width: 112px; height: 162px; border-radius: 16px; background: #ffe3ed; border: 1px solid #ffb3cc; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px; text-align: center; font-size: 0.75rem; color: #d6336c; margin-bottom: 5px; }
 .sk-poster strong { display: block; font-size: 0.8rem; color: #4a152c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sk-poster span { font-size: 0.72rem; color: #9c4668; }
 
@@ -71,17 +72,16 @@ body {
 .sk-nav button { background: none; border: none; color: #a86480; display: flex; flex-direction: column; align-items: center; gap: 3px; font-weight: 700; cursor: pointer; }
 .sk-nav button.active { color: #d6336c; }
 
-/* Trasforma subito anche i vecchi box neri in card bianche/rosa e le puntate in pillole tonde! */
-div[style*="#1c1c24"], div[style*="#121218"], div[style*="rgba(28,28,36"] {
+div[style*="28, 28, 36"], div[style*="18, 18, 24"], div[style*="linear-gradient(135deg, rgba(255, 117, 140"] {
   background: #ffffff !important;
   border: 1.5px solid #ffc2d6 !important;
   color: #4a152c !important;
   box-shadow: 0 4px 12px rgba(214, 51, 108, 0.07) !important;
 }
-div[style*="#1c1c24"] strong, div[style*="#121218"] strong, div[style*="#1c1c24"] span, div[style*="rgba(28,28,36"] p, h3[style*="#fff"], span[style*="#fff"], p[style*="#f5f5f7"], p[style*="#e4e4e7"] {
+div[style*="28, 28, 36"] *, div[style*="18, 18, 24"] *, div[style*="linear-gradient(135deg, rgba(255, 117, 140"] p {
   color: #4a152c !important;
 }
-button[style*="#24242e"], select[style*="#24242e"], div[style*="#24242e"] {
+button[style*="36, 36, 46"], select[style*="36, 36, 46"], div[style*="36, 36, 46"] {
   background: #ffe3ed !important;
   color: #4a152c !important;
   border: 1px solid #ffb3cc !important;
