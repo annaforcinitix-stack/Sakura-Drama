@@ -270,7 +270,7 @@ function App() {
     logoutUser();
     alert("Account e dati cloud eliminati con successo.");
   };
-   const loadCommunity = async () => {
+    const loadCommunity = async () => {
     try {
       const res = await fetch(getChatDb() + "/users.json");
       const data = await res.json();
@@ -379,8 +379,8 @@ function App() {
 
   useEffect(() => {
     const onBack = () => {
-      if (selectedActor) { setSelectedActor(null); return; }
       if (selected) { setSelected(null); return; }
+      if (selectedActor) { setSelectedActor(null); return; }
       if (viewingProfile) { setViewingProfile(null); return; }
       if (showFilter) { setShowFilter(false); return; }
       if (showSettings) { setShowSettings(false); return; }
@@ -517,6 +517,20 @@ function App() {
     setLoading(false);
   };
 
+  const translateToIt = async (txt: string): Promise<string> => {
+    if (!txt || txt === "Trama non disponibile.") return txt;
+    try {
+      const res = await fetch("https://" + ["translate", "googleapis", "com"].join(".") + "/translate_a/single?client=gtx&sl=auto&tl=it&dt=t&q=" + encodeURIComponent(txt.slice(0, 900)));
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data?.[0])) {
+          return data[0].map((part: any) => part[0]).join("");
+        }
+      }
+    } catch {}
+    return txt;
+  };
+
   const enrichDrama = async (d: Drama): Promise<Drama> => {
     try {
       const [detRes, provRes, vidRes, credRes, revRes, simRes] = await Promise.all([
@@ -531,7 +545,11 @@ function App() {
       if (detRes.ok) {
         const det = await detRes.json();
         next.episodes = det.number_of_episodes || d.episodes || 16;
-        if (det.overview) next.description = det.overview;
+        if (det.overview && det.overview.trim()) {
+          next.description = det.overview;
+        } else if (next.description && next.description !== "Trama non disponibile.") {
+          next.description = await translateToIt(next.description);
+        }
         if (det.backdrop_path) next.backdrop = getImg(det.backdrop_path, "w780");
         if (det.vote_average) next.score = Number(det.vote_average).toFixed(1);
       }
@@ -1417,7 +1435,7 @@ function App() {
             </div>
             <div className="sk-grid3">
               {selectedActor.works.map((w) => (
-                <div key={w.id} onClick={() => { setSelectedActor(null); openDrama(w); }}>
+                <div key={w.id} onClick={() => openDrama(w)}>
                   <div className="sk-grid-item">
                     {w.image && <img src={w.image} alt={w.title} />}
                   </div>
@@ -1624,7 +1642,7 @@ function App() {
         </div>
       )}
             {selected && (
-        <div className="sk-overlay">
+        <div className="sk-overlay" style={{ zIndex: 10010 }}>
           <div className="sk-modal">
             <button className="sk-back-btn" onClick={() => setSelected(null)} title="Torna indietro">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
