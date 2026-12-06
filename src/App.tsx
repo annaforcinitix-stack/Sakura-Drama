@@ -243,7 +243,7 @@ function App() {
     const nick = user?.nick || chatUser.trim() || "Fan K-Drama";
     localStorage.setItem("sakura_chat_user", nick);
     const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    const msg = { user: nick, avatar: avatar || "", ep: chatEp, text: chatText.trim(), spoiler: chatSpoiler, time: now };
+    const msg = { user: nick, avatar: avatar.startsWith("data:") ? avatar : "", ep: chatEp, text: chatText.trim(), spoiler: chatSpoiler, time: now };
     setChatText(""); setChatSpoiler(false);
     try {
       await fetch(getChatDb() + "/chats/" + selected.id + ".json", {
@@ -254,7 +254,32 @@ function App() {
       loadChat(selected.id);
     } catch {}
   };
-    const mapTmdb = (items: any[]): Drama[] => items.map((s: any) => ({
+    useEffect(() => {
+    const isSubOpen = !!(selected || showFilter || showSettings || showImport || showPrivacy || nav !== "Discover" || query || fGenre || fStatus || fProvider || fYear || fSort !== "popularity.desc");
+    if (isSubOpen) {
+      window.history.pushState({ sakuraNav: true }, "");
+    }
+  }, [selected, showFilter, showSettings, showImport, showPrivacy, nav, query, fGenre, fStatus, fProvider, fYear, fSort]);
+
+  useEffect(() => {
+    const onBack = () => {
+      if (selected) { setSelected(null); return; }
+      if (showFilter) { setShowFilter(false); return; }
+      if (showSettings) { setShowSettings(false); return; }
+      if (showImport) { setShowImport(false); return; }
+      if (showPrivacy) { setShowPrivacy(false); return; }
+      if (query || fGenre || fStatus || fProvider || fYear || fSort !== "popularity.desc") {
+        setQuery(""); setFGenre(""); setFStatus(""); setFProvider(""); setFYear(""); setFSort("popularity.desc");
+        applyDiscover(1, fCountry, "", "", "", "", "popularity.desc");
+        return;
+      }
+      if (nav !== "Discover") { setNav("Discover"); return; }
+    };
+    window.addEventListener("popstate", onBack);
+    return () => window.removeEventListener("popstate", onBack);
+  }, [selected, showFilter, showSettings, showImport, showPrivacy, nav, query, fGenre, fStatus, fProvider, fYear, fSort, fCountry]);
+
+  const mapTmdb = (items: any[]): Drama[] => items.map((s: any) => ({
     id: s.id,
     title: s.name || s.original_name,
     country: countryLabel(s.origin_country),
@@ -268,8 +293,8 @@ function App() {
 
   const applyDiscover = async (pageNum = 1, customCountry = fCountry, customGenre = fGenre, customStatus = fStatus, customProv = fProvider, customYear = fYear, customSort = fSort) => {
     setQuery(""); setPage(pageNum); setLoading(true); setErrMsg("");
-    let params = `sort_by=${customSort}&without_genres=10764,10767,10763,16,10751&vote_count.gte=15`;
-    if (customCountry) params += `&with_origin_country=${customCountry}`;
+    const countries = customCountry || "KR|CN|JP|TH|TW";
+    let params = `sort_by=${customSort}&with_origin_country=${countries}&without_genres=10764,10767,10763,16,10751&vote_count.gte=2`;
     if (customGenre) params += `&with_genres=${customGenre}`;
     if (customStatus) params += `&with_status=${customStatus}`;
     if (customProv) params += `&with_watch_providers=${customProv}&watch_region=IT`;
@@ -286,7 +311,7 @@ function App() {
       if (data.status_message) { setErrMsg(data.status_message); setLoading(false); return; }
       const mapped = mapTmdb(data.results || []);
       setWebResults((prev) => (pageNum === 1 ? mapped : [...prev, ...mapped]));
-      if (pageNum === 1 && !customGenre && !customStatus && !customProv && !customYear && customCountry === "KR" && customSort === "popularity.desc") {
+      if (pageNum === 1 && !customGenre && !customStatus && !customProv && !customYear && customSort === "popularity.desc") {
         setTrending(mapped.slice(0, 10));
       }
     } catch { setErrMsg("Errore di rete nel caricamento TMDb."); }
@@ -295,15 +320,15 @@ function App() {
 
   useEffect(() => {
     applyDiscover(1, "KR", "", "", "", "", "popularity.desc");
-    fetch(getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=it-IT&sort_by=first_air_date.desc&vote_count.gte=10&with_origin_country=KR|CN|TH&without_genres=10764,10767,10763,16")
+    fetch(getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=it-IT&sort_by=first_air_date.desc&vote_count.gte=2&with_origin_country=KR|CN|JP|TH|TW&without_genres=10764,10767,10763,16")
       .then((r) => r.json())
       .then((d) => setLatest(mapTmdb((d.results || []).slice(0, 12))))
       .catch(() => {});
-    fetch(getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=it-IT&sort_by=popularity.desc&with_origin_country=KR&with_genres=10749&without_genres=10764,10767,10763,16")
+    fetch(getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=it-IT&sort_by=popularity.desc&with_origin_country=KR|CN|JP|TH|TW&with_genres=10749&without_genres=10764,10767,10763,16")
       .then((r) => r.json())
       .then((d) => setRomanceRow(mapTmdb((d.results || []).slice(0, 10))))
       .catch(() => {});
-    fetch(getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=it-IT&sort_by=popularity.desc&with_origin_country=KR&with_genres=80,9648&without_genres=10764,10767,10763,16")
+    fetch(getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=it-IT&sort_by=popularity.desc&with_origin_country=KR|CN|JP|TH|TW&with_genres=80,9648&without_genres=10764,10767,10763,16")
       .then((r) => r.json())
       .then((d) => setCrimeRow(mapTmdb((d.results || []).slice(0, 10))))
       .catch(() => {});
@@ -434,7 +459,7 @@ function App() {
     const upNext = myDramas.filter((d) => !getP(d.id).paused && ((getP(d.id).watched > 0 && getP(d.id).watched < d.episodes) || (getP(d.id).watchlist && getP(d.id).watched === 0)));
   const totEp = myDramas.reduce((s, d) => s + getP(d.id).watched, 0);
   const doneCount = myDramas.filter((d) => getP(d.id).watched === d.episodes).length;
-  const hasCustomFilter = !!(query || fGenre || fStatus || fProvider || fYear || fCountry !== "KR" || fSort !== "popularity.desc");
+  const hasCustomFilter = !!(query || fGenre || fStatus || fProvider || fYear || fSort !== "popularity.desc");
 
   const folderDramas = myDramas.filter((d) => {
     const p = getP(d.id);
@@ -467,7 +492,7 @@ function App() {
               { id: "JP", label: "J-DRAMA" },
               { id: "", label: "TUTTI" }
             ].map((c) => (
-              <button key={c.label} className={`sk-pill ${fCountry === c.id && !query ? "active" : ""}`} onClick={() => { setFCountry(c.id); applyDiscover(1, c.id, fGenre, fStatus, fProvider, fYear, fSort); }}>
+              <button key={c.label} className={`sk-pill ${fCountry === c.id && !query ? "active" : ""}`} onClick={() => { setFCountry(c.id); setFGenre(""); setFStatus(""); setFProvider(""); setFYear(""); applyDiscover(1, c.id, "", "", "", "", fSort); }}>
                 {c.label}
               </button>
             ))}
@@ -769,7 +794,7 @@ function App() {
 
             <div style={{ position: "absolute", bottom: "-44px", left: "50%", transform: "translateX(-50%)" }}>
               <label style={{ cursor: "pointer", display: "block" }}>
-                {avatar ? (
+                {avatar.startsWith("data:") ? (
                   <img src={avatar} alt="Avatar" style={{ width: "88px", height: "88px", borderRadius: "50%", objectFit: "cover", border: "4px solid #f9f6f8", boxShadow: "0 6px 16px rgba(0,0,0,0.14)" }} />
                 ) : (
                   <div style={{ width: "88px", height: "88px", borderRadius: "50%", background: "#ffffff", border: "4px solid #f9f6f8", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 6px 16px rgba(0,0,0,0.14)" }}>
@@ -1146,7 +1171,7 @@ function App() {
                 </div>
               </div>
             )}
-                       <div style={{ marginTop: "14px", borderTop: "1px solid #eedbe2", paddingTop: "12px" }}>
+                        <div style={{ marginTop: "14px", borderTop: "1px solid #eedbe2", paddingTop: "12px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
                 <strong style={{ fontSize: "0.9rem", color: "#e63973" }}>Discussione Fan ({chatMsgs.length})</strong>
                 <button onClick={() => loadChat(selected.id)} style={{ background: "none", border: "none", color: "#7a6870", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}>Aggiorna</button>
@@ -1221,7 +1246,7 @@ function App() {
           <span>Calendario</span>
         </button>
         <button className={nav === "Profile" ? "active" : ""} onClick={() => setNav("Profile")}>
-          {avatar ? (
+          {avatar.startsWith("data:") ? (
             <img src={avatar} alt="Profilo" style={{ width: "20px", height: "20px", borderRadius: "50%", objectFit: "cover" }} />
           ) : (
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
