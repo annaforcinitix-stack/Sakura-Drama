@@ -2,12 +2,13 @@ import { useState, useEffect } from "react";
 import "./App.css";
 
 type Provider = { provider_name: string; logo_path: string; };
-type Drama = { id: number; title: string; country: string; episodes: number; image: string; description: string; providers?: Provider[]; watchLink?: string; };
-type Prog = { watched: number; watchedList?: number[]; rating: number; note: string; favorite: boolean; watchlist: boolean; paused?: boolean; platform?: string; folders?: string[]; };
+type CastMember = { name: string; profile_path: string; };
+type Drama = { id: number; title: string; country: string; episodes: number; image: string; description: string; providers?: Provider[]; watchLink?: string; trailerKey?: string; cast?: CastMember[]; };
+type Prog = { watched: number; watchedList?: number[]; rating: number; note: string; favorite: boolean; watchlist: boolean; paused?: boolean; folders?: string[]; };
 type ChatMsg = { id: string; user: string; avatar?: string; ep: string; text: string; spoiler: boolean; time: string; };
 type UserAcc = { uid: string; email: string; nick: string; avatar?: string; token: string; };
 
-const emptyP: Prog = { watched: 0, watchedList: [], rating: 0, note: "", favorite: false, watchlist: false, paused: false, platform: "", folders: [] };
+const emptyP: Prog = { watched: 0, watchedList: [], rating: 0, note: "", favorite: false, watchlist: false, paused: false, folders: [] };
 const TMDB_KEY = "aa42ad4e52389dea86cb075582175d0d";
 const FB_KEY = "AIzaSyAHtuJf_D12AycygcMEcoQcKvpYF89nPFA";
 const getTmdb = () => "https://" + ["api", "themoviedb", "org"].join(".") + "/3";
@@ -246,9 +247,11 @@ function App() {
 
   const enrichDrama = async (d: Drama): Promise<Drama> => {
     try {
-      const [detRes, provRes] = await Promise.all([
+      const [detRes, provRes, vidRes, credRes] = await Promise.all([
         fetch(getTmdb() + "/tv/" + d.id + "?api_key=" + TMDB_KEY + "&language=it-IT"),
-        fetch(getTmdb() + "/tv/" + d.id + "/watch/providers?api_key=" + TMDB_KEY)
+        fetch(getTmdb() + "/tv/" + d.id + "/watch/providers?api_key=" + TMDB_KEY),
+        fetch(getTmdb() + "/tv/" + d.id + "/videos?api_key=" + TMDB_KEY),
+        fetch(getTmdb() + "/tv/" + d.id + "/credits?api_key=" + TMDB_KEY)
       ]);
       let next = { ...d };
       if (detRes.ok) {
@@ -259,10 +262,16 @@ function App() {
       if (provRes.ok) {
         const prov = await provRes.json();
         const it = prov.results?.IT;
-        if (it) {
-          next.providers = it.flatrate || it.free || [];
-          next.watchLink = it.link || "";
-        }
+        if (it) { next.providers = it.flatrate || it.free || []; next.watchLink = it.link || ""; }
+      }
+      if (vidRes.ok) {
+        const vid = await vidRes.json();
+        const tr = (vid.results || []).find((v: any) => v.site === "YouTube" && (v.type === "Trailer" || v.type === "Teaser"));
+        if (tr) next.trailerKey = tr.key;
+      }
+      if (credRes.ok) {
+        const cred = await credRes.json();
+        next.cast = (cred.cast || []).slice(0, 4).map((c: any) => ({ name: c.name, profile_path: c.profile_path }));
       }
       return next;
     } catch {}
@@ -337,8 +346,7 @@ function App() {
       navigator.clipboard?.writeText(link);
       alert("Link copiato! Incollalo su WhatsApp per condividerlo.");
     }
-  };
-    const upNext = myDramas.filter((d) => !getP(d.id).paused && ((getP(d.id).watched > 0 && getP(d.id).watched < d.episodes) || (getP(d.id).watchlist && getP(d.id).watched === 0)));
+  }  const upNext = myDramas.filter((d) => !getP(d.id).paused && ((getP(d.id).watched > 0 && getP(d.id).watched < d.episodes) || (getP(d.id).watchlist && getP(d.id).watched === 0)));
   const totEp = myDramas.reduce((s, d) => s + getP(d.id).watched, 0);
   const doneCount = myDramas.filter((d) => getP(d.id).watched === d.episodes).length;
   const folderDramas = myDramas.filter((d) => {
@@ -361,38 +369,40 @@ function App() {
 
       {nav === "Watch" && (
         <>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px", marginBottom: "20px" }}>
-            <div style={{ background: "#1c1c24", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "14px", padding: "12px 8px", textAlign: "center" }}>
-              <strong style={{ display: "block", fontSize: "1.25rem", color: "#ff7eb3" }}>{upNext.length}</strong>
-              <span style={{ fontSize: "0.72rem", color: "#9a9aa6" }}>In corso</span>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "10px", marginBottom: "20px" }}>
+            <div style={{ background: "#ffffff", border: "1.5px solid #ffc2d6", borderRadius: "18px", padding: "12px 8px", textAlign: "center", boxShadow: "0 4px 12px rgba(214,51,108,0.07)" }}>
+              <strong style={{ display: "block", fontSize: "1.3rem", color: "#d6336c" }}>{upNext.length}</strong>
+              <span style={{ fontSize: "0.74rem", color: "#9c4668", fontWeight: 700 }}>In corso</span>
             </div>
-            <div style={{ background: "#1c1c24", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "14px", padding: "12px 8px", textAlign: "center" }}>
-              <strong style={{ display: "block", fontSize: "1.25rem", color: "#ffb8d2" }}>{totEp}</strong>
-              <span style={{ fontSize: "0.72rem", color: "#9a9aa6" }}>Episodi visti</span>
+            <div style={{ background: "#ffffff", border: "1.5px solid #ffc2d6", borderRadius: "18px", padding: "12px 8px", textAlign: "center", boxShadow: "0 4px 12px rgba(214,51,108,0.07)" }}>
+              <strong style={{ display: "block", fontSize: "1.3rem", color: "#e64980" }}>{totEp}</strong>
+              <span style={{ fontSize: "0.74rem", color: "#9c4668", fontWeight: 700 }}>Episodi visti</span>
             </div>
-            <div style={{ background: "#1c1c24", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "14px", padding: "12px 8px", textAlign: "center" }}>
-              <strong style={{ display: "block", fontSize: "1.25rem", color: "#ffffff" }}>{myDramas.length}</strong>
-              <span style={{ fontSize: "0.72rem", color: "#9a9aa6" }}>Libreria</span>
+            <div style={{ background: "#ffffff", border: "1.5px solid #ffc2d6", borderRadius: "18px", padding: "12px 8px", textAlign: "center", boxShadow: "0 4px 12px rgba(214,51,108,0.07)" }}>
+              <strong style={{ display: "block", fontSize: "1.3rem", color: "#4a152c" }}>{myDramas.length}</strong>
+              <span style={{ fontSize: "0.74rem", color: "#9c4668", fontWeight: 700 }}>Libreria</span>
             </div>
           </div>
 
           <div className="sk-sec"><h2>In corso & Da vedere</h2><span>{upNext.length} serie</span></div>
           {upNext.length === 0 ? (
-            <div style={{ background: "linear-gradient(135deg, rgba(255,117,140,0.14), rgba(28,28,36,0.9))", border: "1px solid rgba(255,126,179,0.28)", borderRadius: "18px", padding: "18px", textAlign: "center" }}>
-              <p style={{ fontSize: "0.9rem", color: "#f5f5f7", fontWeight: 600, marginBottom: "6px" }}>Nessun drama iniziato al momento</p>
-              <p style={{ fontSize: "0.78rem", color: "#a1a1aa", marginBottom: "12px" }}>Aggiungi una serie dai consigliati qui sotto o esplora il catalogo completo.</p>
+            <div style={{ background: "linear-gradient(135deg, #ffffff, #fff0f5)", border: "1.5px solid #ff9ec0", borderRadius: "22px", padding: "20px", textAlign: "center", boxShadow: "0 6px 18px rgba(214,51,108,0.08)" }}>
+              <div style={{ fontSize: "1.6rem", marginBottom: "6px" }}>🌸</div>
+              <p style={{ fontSize: "0.95rem", color: "#4a152c", fontWeight: 800, marginBottom: "5px" }}>Nessun drama iniziato al momento</p>
+              <p style={{ fontSize: "0.8rem", color: "#8c526b", marginBottom: "14px" }}>Scegli una storia qui sotto o esplora il catalogo completo.</p>
               <button className="sk-add-pill" onClick={() => setNav("Discover")}>Esplora Catalogo</button>
             </div>
           ) : (
             <div className="sk-list">
               {upNext.map((d) => {
                 const p = getP(d.id);
+                const left = Math.max(0, d.episodes - p.watched);
                 return (
                   <article className="sk-row" key={d.id} onClick={() => openDrama(d)}>
                     {d.image ? <img className="sk-thumb" src={d.image} alt={d.title} /> : <div className="sk-thumb-alt">🌸</div>}
                     <div className="sk-info">
                       <h3>{d.title}</h3>
-                      <p>Ep. {p.watched + 1}/{d.episodes} · {p.platform || d.country}</p>
+                      <p>Ep. {p.watched + 1}/{d.episodes} · Mancano {left} ep.</p>
                       <div className="sk-bar"><div className="sk-fill" style={{ width: `${Math.round((p.watched / d.episodes) * 100)}%` }} /></div>
                     </div>
                     <button className="sk-check" onClick={(e) => { e.stopPropagation(); addEp(d); }}>✓</button>
@@ -419,7 +429,7 @@ function App() {
 
           {trending.length > 0 && (
             <>
-              <div className="sk-sec" style={{ marginTop: "22px" }}><h2>Tendenze K-Drama</h2><span onClick={() => setNav("Discover")} style={{ color: "#ff7eb3", cursor: "pointer" }}>Vedi tutti</span></div>
+              <div className="sk-sec" style={{ marginTop: "22px" }}><h2>Tendenze K-Drama</h2><span onClick={() => setNav("Discover")} style={{ color: "#d6336c", cursor: "pointer" }}>Vedi tutti</span></div>
               <div className="sk-carousel">
                 {trending.map((d) => (
                   <div className="sk-poster" key={d.id} onClick={() => openDrama(d)}>
@@ -433,7 +443,8 @@ function App() {
           )}
         </>
       )}
-            {nav === "Discover" && (
+      ;
+        {nav === "Discover" && (
         <>
           <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
             <input className="sk-search" style={{ marginBottom: 0 }} placeholder="Cerca K-Drama, C-Drama, BL..." value={query} onChange={(e) => searchOnline(e.target.value)} />
@@ -447,12 +458,12 @@ function App() {
               { id: "JP_POP", label: "J-Drama" },
               { id: "KR_ROM", label: "Romantici" }
             ].map((t) => (
-              <button key={t.id} className="sk-add-pill" style={{ whiteSpace: "nowrap", background: !query && cat === t.id ? "#ff7eb3" : "rgba(255,126,179,0.15)", color: !query && cat === t.id ? "#121216" : "#ffb8d2" }} onClick={() => loadCategory(t.id, 1)}>
+              <button key={t.id} className="sk-add-pill" style={{ whiteSpace: "nowrap", background: !query && cat === t.id ? "#d6336c" : "#ffffff", color: !query && cat === t.id ? "#ffffff" : "#d6336c", border: "1.5px solid #ff9ec0" }} onClick={() => loadCategory(t.id, 1)}>
                 {t.label}
               </button>
             ))}
           </div>
-          {errMsg && <p className="sk-muted" style={{ color: "#ff7eb3" }}>{errMsg}</p>}
+          {errMsg && <p className="sk-muted" style={{ color: "#d6336c" }}>{errMsg}</p>}
           {loading && <p className="sk-muted">Caricamento catalogo in corso...</p>}
           <div className="sk-list">
             {webResults.map((d) => (
@@ -489,17 +500,17 @@ function App() {
               }).length;
               const isSel = activeFolder === f;
               return (
-                <div key={f} onClick={() => setActiveFolder(f)} style={{ background: isSel ? "linear-gradient(135deg, rgba(255,117,140,0.25), rgba(255,126,179,0.12))" : "#1c1c24", border: isSel ? "1.5px solid #ff7eb3" : "1px solid rgba(255,255,255,0.06)", borderRadius: "16px", padding: "12px", cursor: "pointer" }}>
+                <div key={f} onClick={() => setActiveFolder(f)} style={{ background: isSel ? "#ffe0eb" : "#ffffff", border: isSel ? "2px solid #d6336c" : "1px solid #ffc2d6", borderRadius: "18px", padding: "12px", cursor: "pointer" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "3px" }}>
-                    <span style={{ fontSize: "0.92rem", fontWeight: 700, color: "#fff" }}>{f}</span>
+                    <span style={{ fontSize: "0.92rem", fontWeight: 800, color: "#4a152c" }}>{f}</span>
                     {isCustom && (
                       <div style={{ display: "flex", gap: "6px" }} onClick={(e) => e.stopPropagation()}>
-                        <button onClick={() => renameFolder(f)} style={{ background: "none", border: "none", color: "#ffb8d2", cursor: "pointer" }}>✎</button>
-                        <button onClick={() => { setFolders((prev) => prev.filter((x) => x !== f)); if (activeFolder === f) setActiveFolder("Preferiti"); }} style={{ background: "none", border: "none", color: "#8e8e98", cursor: "pointer" }}>✕</button>
+                        <button onClick={() => renameFolder(f)} style={{ background: "none", border: "none", color: "#d6336c", cursor: "pointer" }}>✎</button>
+                        <button onClick={() => { setFolders((prev) => prev.filter((x) => x !== f)); if (activeFolder === f) setActiveFolder("Preferiti"); }} style={{ background: "none", border: "none", color: "#9c4668", cursor: "pointer" }}>✕</button>
                       </div>
                     )}
                   </div>
-                  <div style={{ fontSize: "0.76rem", color: isSel ? "#ffb8d2" : "#8e8e98" }}>{count} {count === 1 ? "titolo" : "titoli"}</div>
+                  <div style={{ fontSize: "0.76rem", color: "#9c4668", fontWeight: 600 }}>{count} {count === 1 ? "titolo" : "titoli"}</div>
                 </div>
               );
             })}
@@ -508,8 +519,8 @@ function App() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "10px" }}>
             {folderDramas.map((d) => (
               <div key={d.id} onClick={() => openDrama(d)} style={{ cursor: "pointer" }}>
-                {d.image ? <img src={d.image} alt={d.title} style={{ width: "100%", aspectRatio: "2/3", objectFit: "cover", borderRadius: "12px", marginBottom: "5px" }} /> : <div className="sk-poster-alt" style={{ width: "100%", height: "145px" }}><span>{d.title}</span></div>}
-                <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "#f5f5f7", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{d.title}</div>
+                {d.image ? <img src={d.image} alt={d.title} style={{ width: "100%", aspectRatio: "2/3", objectFit: "cover", borderRadius: "14px", marginBottom: "5px" }} /> : <div className="sk-poster-alt" style={{ width: "100%", height: "145px" }}><span>{d.title}</span></div>}
+                <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "#4a152c", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{d.title}</div>
               </div>
             ))}
           </div>
@@ -517,15 +528,15 @@ function App() {
       )}
             {nav === "Profile" && (
         <>
-          <div className="sk-empty" style={{ textAlign: "left", marginBottom: "14px", border: "1px solid rgba(255,126,179,0.3)" }}>
+          <div className="sk-empty" style={{ textAlign: "left", marginBottom: "14px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "14px", marginBottom: "12px" }}>
               {avatar.startsWith("data:") ? (
-                <img src={avatar} alt="Avatar" style={{ width: "62px", height: "62px", borderRadius: "50%", objectFit: "cover", border: "2px solid #ff7eb3" }} />
+                <img src={avatar} alt="Avatar" style={{ width: "62px", height: "62px", borderRadius: "50%", objectFit: "cover", border: "2.5px solid #ff75a0" }} />
               ) : (
-                <div style={{ width: "62px", height: "62px", borderRadius: "50%", background: "#24242e", border: "2px solid #ff7eb3", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.8rem" }}>{avatar}</div>
+                <div style={{ width: "62px", height: "62px", borderRadius: "50%", background: "#ffe0eb", border: "2.5px solid #ff75a0", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.8rem" }}>{avatar}</div>
               )}
               <div>
-                <h3 style={{ color: "#fff", marginBottom: "4px" }}>{user ? user.nick : (chatUser || "Fan K-Drama")}</h3>
+                <h3 style={{ color: "#4a152c", marginBottom: "4px" }}>{user ? user.nick : (chatUser || "Fan K-Drama")}</h3>
                 <label className="sk-add-pill" style={{ display: "inline-block", fontSize: "0.74rem", padding: "5px 12px" }}>
                   Cambia Foto
                   <input type="file" accept="image/*" style={{ display: "none" }} onChange={handleAvatarUpload} />
@@ -534,30 +545,30 @@ function App() {
             </div>
             <div style={{ display: "flex", gap: "6px", marginBottom: "14px" }}>
               {["🌸", "🫰", "🎬", "🦊", "🌙"].map((ico) => (
-                <button key={ico} onClick={() => setAvatar(ico)} style={{ width: "36px", height: "36px", borderRadius: "50%", border: avatar === ico ? "2px solid #ff7eb3" : "1px solid rgba(255,255,255,0.1)", background: "#24242e", fontSize: "1.1rem", cursor: "pointer" }}>{ico}</button>
+                <button key={ico} onClick={() => setAvatar(ico)} style={{ width: "36px", height: "36px", borderRadius: "50%", border: avatar === ico ? "2px solid #d6336c" : "1.5px solid #ffb3cc", background: "#fff0f5", fontSize: "1.1rem", cursor: "pointer" }}>{ico}</button>
               ))}
             </div>
 
             {user ? (
               <>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                  <span style={{ fontSize: "0.78rem", color: "#a1a1aa" }}>{user.email}</span>
-                  <span style={{ fontSize: "0.72rem", color: "#4ade80" }}>● Cloud Sync Attivo</span>
+                  <span style={{ fontSize: "0.78rem", color: "#9c4668" }}>{user.email}</span>
+                  <span style={{ fontSize: "0.72rem", color: "#16a34a", fontWeight: 700 }}>● Cloud Sync Attivo</span>
                 </div>
                 <button className="sk-add-pill" onClick={logoutUser}>Esci dall'account</button>
               </>
             ) : (
               <>
                 <div style={{ display: "flex", gap: "6px", marginBottom: "10px" }}>
-                  <button className="sk-add-pill" style={{ flex: 1, background: authMode === "signup" ? "#ff7eb3" : "#24242e", color: authMode === "signup" ? "#121216" : "#a1a1aa" }} onClick={() => setAuthMode("signup")}>Registrati</button>
-                  <button className="sk-add-pill" style={{ flex: 1, background: authMode === "login" ? "#ff7eb3" : "#24242e", color: authMode === "login" ? "#121216" : "#a1a1aa" }} onClick={() => setAuthMode("login")}>Accedi</button>
+                  <button className="sk-add-pill" style={{ flex: 1, background: authMode === "signup" ? "#d6336c" : "#ffe0eb", color: authMode === "signup" ? "#ffffff" : "#4a152c" }} onClick={() => setAuthMode("signup")}>Registrati</button>
+                  <button className="sk-add-pill" style={{ flex: 1, background: authMode === "login" ? "#d6336c" : "#ffe0eb", color: authMode === "login" ? "#ffffff" : "#4a152c" }} onClick={() => setAuthMode("login")}>Accedi</button>
                 </div>
                 {authMode === "signup" && (
                   <input className="sk-search" style={{ marginBottom: "8px", padding: "9px 12px" }} placeholder="Scegli il tuo Nickname..." value={authNick} onChange={(e) => setAuthNick(e.target.value)} />
                 )}
                 <input className="sk-search" style={{ marginBottom: "8px", padding: "9px 12px" }} type="email" placeholder="La tua Email..." value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} />
                 <input className="sk-search" style={{ marginBottom: "10px", padding: "9px 12px" }} type="password" placeholder="Password (min. 6 caratteri)..." value={authPass} onChange={(e) => setAuthPass(e.target.value)} />
-                {authMsg && <p className="sk-muted" style={{ color: "#ff7eb3" }}>{authMsg}</p>}
+                {authMsg && <p className="sk-muted" style={{ color: "#d6336c" }}>{authMsg}</p>}
                 <button className="sk-btn-main" onClick={handleAuth}>{authMode === "signup" ? "Crea Account" : "Entra ora"}</button>
               </>
             )}
@@ -571,13 +582,29 @@ function App() {
           </div>
 
           <div className="sk-empty" style={{ textAlign: "left", marginBottom: "14px" }}>
-            <h3 style={{ color: "#fff", marginBottom: "6px" }}>Invita Amiche Fan</h3>
+            <h3 style={{ color: "#4a152c", marginBottom: "8px", fontSize: "0.95rem" }}>🌸 I tuoi Drama per Paese</h3>
+            {["Corea del Sud", "Cina", "Thailandia", "Giappone"].map((cName) => {
+              const cnt = myDramas.filter((d) => d.country === cName).length;
+              const pct = myDramas.length ? Math.round((cnt / myDramas.length) * 100) : 0;
+              return (
+                <div key={cName} style={{ marginBottom: "8px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.78rem", fontWeight: 700, marginBottom: "3px" }}>
+                    <span>{cName}</span><span>{cnt} ({pct}%)</span>
+                  </div>
+                  <div className="sk-bar"><div className="sk-fill" style={{ width: `${pct}%` }} /></div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="sk-empty" style={{ textAlign: "left", marginBottom: "14px" }}>
+            <h3 style={{ color: "#4a152c", marginBottom: "6px", fontSize: "0.95rem" }}>Invita Amiche Fan</h3>
             <p className="sk-muted">Condividi il link dell'app su WhatsApp o Instagram per commentare insieme i drama!</p>
             <button className="sk-btn-main" onClick={shareApp}>Condividi Sakura Drama</button>
           </div>
 
           <div className="sk-empty" style={{ textAlign: "left" }}>
-            <h3 style={{ color: "#fff", marginBottom: "6px" }}>Backup Manuale</h3>
+            <h3 style={{ color: "#4a152c", marginBottom: "6px", fontSize: "0.95rem" }}>Backup Manuale</h3>
             <button className="sk-btn-main" style={{ marginBottom: "10px" }} onClick={exportBackup}>Copia Backup Lista</button>
             <textarea className="sk-area" style={{ minHeight: "60px" }} placeholder="Incolla qui un codice backup..." value={backupText} onChange={(e) => setBackupText(e.target.value)} />
             {backupText && <button className="sk-add-pill" onClick={restoreBackup}>Ripristina ora</button>}
@@ -600,16 +627,39 @@ function App() {
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
             <div className="sk-m-head">
               {selected.image && <img src={selected.image} alt={selected.title} />}
-              <div><h2>{selected.title}</h2><p className="sk-muted">{selected.country} · {selected.episodes} ep.</p></div>
+              <div>
+                <h2>{selected.title}</h2>
+                <p className="sk-muted">{selected.country} · {selected.episodes} ep.</p>
+                {selected.trailerKey && (
+                  <a href={"https://" + ["www", "youtube", "com"].join(".") + "/watch?v=" + selected.trailerKey} target="_blank" rel="noreferrer" className="sk-add-pill" style={{ display: "inline-block", marginTop: "6px", textDecoration: "none", fontSize: "0.74rem" }}>
+                    ▶ Guarda Trailer
+                  </a>
+                )}
+              </div>
               <button className="sk-close" onClick={() => setSelected(null)}>✕</button>
             </div>
             <p className="sk-desc">{selected.description}</p>
 
-            <div style={{ background: "#121218", border: "1px solid rgba(255,126,179,0.22)", borderRadius: "14px", padding: "10px 12px", marginBottom: "12px" }}>
+            {selected.cast && selected.cast.length > 0 && (
+              <div style={{ display: "flex", gap: "10px", overflowX: "auto", marginBottom: "12px", paddingBottom: "4px" }}>
+                {selected.cast.map((c) => (
+                  <div key={c.name} style={{ textAlign: "center", width: "64px", flexShrink: 0 }}>
+                    {c.profile_path ? (
+                      <img src={getImg(c.profile_path, "w185")} alt={c.name} style={{ width: "48px", height: "48px", borderRadius: "50%", objectFit: "cover", border: "1.5px solid #ff9ec0", margin: "0 auto 4px" }} />
+                    ) : (
+                      <div style={{ width: "48px", height: "48px", borderRadius: "50%", background: "#ffe0eb", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 4px" }}>🌸</div>
+                    )}
+                    <div style={{ fontSize: "0.68rem", fontWeight: 700, color: "#4a152c", lineHeight: 1.2 }}>{c.name}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div style={{ background: "#ffffff", border: "1.5px solid #ffc2d6", borderRadius: "16px", padding: "10px 12px", marginBottom: "12px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                <strong style={{ fontSize: "0.82rem", color: "#ffb8d2" }}>📺 Dove guardarlo in Italia</strong>
+                <strong style={{ fontSize: "0.82rem", color: "#d6336c" }}>📺 Dove guardarlo in Italia</strong>
                 {selected.watchLink && (
-                  <a href={selected.watchLink} target="_blank" rel="noreferrer" style={{ fontSize: "0.74rem", color: "#ff7eb3", fontWeight: 700, textDecoration: "none" }}>
+                  <a href={selected.watchLink} target="_blank" rel="noreferrer" style={{ fontSize: "0.74rem", color: "#d6336c", fontWeight: 800, textDecoration: "none" }}>
                     Apri link →
                   </a>
                 )}
@@ -617,45 +667,39 @@ function App() {
               {selected.providers && selected.providers.length > 0 ? (
                 <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                   {selected.providers.map((pr) => (
-                    <div key={pr.provider_name} style={{ display: "flex", alignItems: "center", gap: "6px", background: "#24242e", padding: "5px 10px", borderRadius: "10px" }}>
-                      {pr.logo_path && <img src={getImg(pr.logo_path, "w92")} alt={pr.provider_name} style={{ width: "22px", height: "22px", borderRadius: "6px" }} />}
-                      <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#fff" }}>{pr.provider_name}</span>
+                    <div key={pr.provider_name} style={{ display: "flex", alignItems: "center", gap: "6px", background: "#fff0f5", border: "1px solid #ffb3cc", padding: "5px 10px", borderRadius: "99px" }}>
+                      {pr.logo_path && <img src={getImg(pr.logo_path, "w92")} alt={pr.provider_name} style={{ width: "20px", height: "20px", borderRadius: "50%" }} />}
+                      <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#4a152c" }}>{pr.provider_name}</span>
                     </div>
                   ))}
                 </div>
               ) : (
-                <p style={{ fontSize: "0.76rem", color: "#9a9aa6" }}>Controlla su Viki, Netflix o segna qui sotto dove lo stai guardando:</p>
+                <p style={{ fontSize: "0.76rem", color: "#9c4668" }}>Disponibilità streaming non ancora segnalata in Italia.</p>
               )}
             </div>
 
-            <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "10px" }}>
-              {["Netflix", "Viki", "Prime", "Disney+"].map((plat) => (
-                <button key={plat} className="sk-add-pill" style={{ background: getP(selected.id).platform === plat ? "#ff7eb3" : "#24242e", color: getP(selected.id).platform === plat ? "#121216" : "#a1a1aa", fontSize: "0.74rem", padding: "5px 10px" }} onClick={() => setP(selected.id, { platform: getP(selected.id).platform === plat ? "" : plat })}>
-                  {plat}
-                </button>
-              ))}
-            </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "12px" }}>
               {folders.map((f) => {
                 const inF = (getP(selected.id).folders || []).includes(f);
                 return (
-                  <button key={f} className="sk-add-pill" style={{ background: inF ? "#e05288" : "#24242e", color: inF ? "#fff" : "#ffb8d2", border: "1px solid rgba(255,126,179,0.3)" }} onClick={() => toggleFolder(selected.id, f)}>
+                  <button key={f} className="sk-add-pill" style={{ background: inF ? "#d6336c" : "#ffffff", color: inF ? "#ffffff" : "#d6336c", border: "1.5px solid #ff9ec0" }} onClick={() => toggleFolder(selected.id, f)}>
                     {inF ? `✓ ${f}` : `+ ${f}`}
                   </button>
                 );
               })}
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(8, 1fr)", gap: "5px", marginBottom: "12px" }}>
+                       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "7px", marginBottom: "14px" }}>
               {Array.from({ length: selected.episodes }, (_, i) => i + 1).map((ep) => {
                 const p = getP(selected.id);
                 const done = p.watchedList && p.watchedList.length > 0 ? p.watchedList.includes(ep) : ep <= p.watched;
                 return (
-                  <button key={ep} onClick={() => toggleEpisode(selected, ep)} style={{ padding: "6px 0", borderRadius: "8px", border: "none", fontSize: "0.75rem", fontWeight: 700, background: done ? "#ff7eb3" : "#24242e", color: done ? "#121216" : "#a1a1aa", cursor: "pointer" }}>
-                    {ep}
+                  <button key={ep} onClick={() => toggleEpisode(selected, ep)} style={{ padding: "8px 4px", borderRadius: "99px", border: done ? "none" : "1.5px solid #ffb3cc", fontSize: "0.76rem", fontWeight: 800, background: done ? "linear-gradient(135deg, #ff75a0, #d6336c)" : "#ffffff", color: done ? "#ffffff" : "#4a152c", cursor: "pointer" }}>
+                    {done ? `✓ Ep.${ep}` : `Ep. ${ep}`}
                   </button>
                 );
               })}
             </div>
+
             {!myDramas.some((x) => x.id === selected.id) && (
               <button className="sk-btn-main" style={{ marginBottom: "10px" }} onClick={() => { addToCatalog(selected); setSelected(null); }}>
                 + Aggiungi alla mia lista
@@ -672,21 +716,22 @@ function App() {
               ))}
             </div>
             <textarea className="sk-area" style={{ minHeight: "48px" }} placeholder="Note private..." value={getP(selected.id).note} onChange={(e) => setP(selected.id, { note: e.target.value })} />
-                        <div style={{ marginTop: "14px", borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: "12px" }}>
+
+            <div style={{ marginTop: "14px", borderTop: "1px solid #ffc2d6", paddingTop: "12px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                <strong style={{ fontSize: "0.9rem", color: "#ffb8d2" }}>💬 Discussione Fan ({chatMsgs.length})</strong>
-                <button onClick={() => loadChat(selected.id)} style={{ background: "none", border: "none", color: "#9a9aa6", fontSize: "0.75rem", cursor: "pointer" }}>↻ Aggiorna</button>
+                <strong style={{ fontSize: "0.9rem", color: "#d6336c" }}>💬 Discussione Fan ({chatMsgs.length})</strong>
+                <button onClick={() => loadChat(selected.id)} style={{ background: "none", border: "none", color: "#9c4668", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}>↻ Aggiorna</button>
               </div>
               <div style={{ display: "flex", gap: "6px", marginBottom: "6px" }}>
                 <input className="sk-search" style={{ marginBottom: 0, padding: "7px 10px", fontSize: "0.8rem" }} placeholder="Il tuo nickname..." value={user ? user.nick : chatUser} readOnly={!!user} onChange={(e) => setChatUser(e.target.value)} />
-                <select value={chatEp} onChange={(e) => setChatEp(e.target.value)} style={{ background: "#24242e", color: "#fff", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "10px", padding: "0 8px", fontSize: "0.78rem" }}>
+                <select value={chatEp} onChange={(e) => setChatEp(e.target.value)} style={{ background: "#ffffff", color: "#4a152c", border: "1.5px solid #ffb3cc", borderRadius: "12px", padding: "0 8px", fontSize: "0.78rem", fontWeight: 700 }}>
                   <option value="Generale">Generale</option>
                   {Array.from({ length: selected.episodes }, (_, i) => `Ep. ${i + 1}`).map((ep) => <option key={ep} value={ep}>{ep}</option>)}
                 </select>
               </div>
               <div style={{ display: "flex", gap: "6px", marginBottom: "10px" }}>
                 <input className="sk-search" style={{ marginBottom: 0, padding: "8px 12px", fontSize: "0.82rem" }} placeholder="Scrivi un commento..." value={chatText} onChange={(e) => setChatText(e.target.value)} />
-                <button onClick={() => setChatSpoiler(!chatSpoiler)} style={{ padding: "0 10px", borderRadius: "10px", border: "1px solid rgba(255,126,179,0.4)", background: chatSpoiler ? "#e05288" : "#24242e", color: "#fff", fontSize: "0.74rem", fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>
+                <button onClick={() => setChatSpoiler(!chatSpoiler)} style={{ padding: "0 10px", borderRadius: "12px", border: "1.5px solid #ff9ec0", background: chatSpoiler ? "#d6336c" : "#ffffff", color: chatSpoiler ? "#ffffff" : "#d6336c", fontSize: "0.74rem", fontWeight: 800, cursor: "pointer", whiteSpace: "nowrap" }}>
                   {chatSpoiler ? "⚠️ Spoiler ON" : "Spoiler"}
                 </button>
                 <button className="sk-add-pill" onClick={sendChat}>Invia</button>
@@ -697,26 +742,26 @@ function App() {
                   const isMine = m.user === (user?.nick || chatUser.trim() || "Fan K-Drama");
                   const msgAv = m.avatar || "🌸";
                   return (
-                    <div key={m.id} onClick={() => isHidden && setRevealedIds([...revealedIds, m.id])} style={{ background: "#121218", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "12px", padding: "9px 11px", cursor: isHidden ? "pointer" : "default" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.72rem", color: "#ffb8d2", marginBottom: "4px" }}>
+                    <div key={m.id} onClick={() => isHidden && setRevealedIds([...revealedIds, m.id])} style={{ background: "#ffffff", border: "1px solid #ffc2d6", borderRadius: "14px", padding: "9px 11px", cursor: isHidden ? "pointer" : "default" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.72rem", color: "#d6336c", marginBottom: "4px" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                           {msgAv.startsWith("data:") ? <img src={msgAv} alt="" style={{ width: "20px", height: "20px", borderRadius: "50%", objectFit: "cover" }} /> : <span>{msgAv}</span>}
                           <strong>{m.user} · {m.ep}</strong>
                         </div>
                         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                          <span style={{ color: "#8e8e98" }}>{m.time}</span>
+                          <span style={{ color: "#9c4668" }}>{m.time}</span>
                           {isMine && (
                             <>
-                              <button onClick={async (e) => { e.stopPropagation(); const ed = window.prompt("Modifica commento:", m.text)?.trim(); if (ed) { await fetch(getChatDb() + "/chats/" + selected.id + "/" + m.id + ".json", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: ed }) }); loadChat(selected.id); } }} style={{ background: "none", border: "none", color: "#ffb8d2", fontSize: "0.78rem", cursor: "pointer" }}>✎</button>
-                              <button onClick={async (e) => { e.stopPropagation(); await fetch(getChatDb() + "/chats/" + selected.id + "/" + m.id + ".json", { method: "DELETE" }); loadChat(selected.id); }} style={{ background: "none", border: "none", color: "#8e8e98", fontSize: "0.78rem", cursor: "pointer" }}>✕</button>
+                              <button onClick={async (e) => { e.stopPropagation(); const ed = window.prompt("Modifica commento:", m.text)?.trim(); if (ed) { await fetch(getChatDb() + "/chats/" + selected.id + "/" + m.id + ".json", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: ed }) }); loadChat(selected.id); } }} style={{ background: "none", border: "none", color: "#d6336c", fontSize: "0.78rem", cursor: "pointer" }}>✎</button>
+                              <button onClick={async (e) => { e.stopPropagation(); await fetch(getChatDb() + "/chats/" + selected.id + "/" + m.id + ".json", { method: "DELETE" }); loadChat(selected.id); }} style={{ background: "none", border: "none", color: "#9c4668", fontSize: "0.78rem", cursor: "pointer" }}>✕</button>
                             </>
                           )}
                         </div>
                       </div>
                       {isHidden ? (
-                        <div style={{ fontSize: "0.78rem", color: "#ff7eb3", fontWeight: 600 }}>⚠️ Contiene spoiler ({m.ep}) — Tocca per leggere</div>
+                        <div style={{ fontSize: "0.78rem", color: "#d6336c", fontWeight: 700 }}>⚠️ Contiene spoiler ({m.ep}) — Tocca per leggere</div>
                       ) : (
-                        <p style={{ fontSize: "0.82rem", color: "#e4e4e7", lineHeight: 1.4 }}>{m.text}</p>
+                        <p style={{ fontSize: "0.82rem", color: "#4a152c", lineHeight: 1.4 }}>{m.text}</p>
                       )}
                     </div>
                   );
