@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import "./App.css";
 
-type Drama = { id: number; title: string; country: string; episodes: number; image: string; description: string; };
+type Provider = { provider_name: string; logo_path: string; };
+type Drama = { id: number; title: string; country: string; episodes: number; image: string; description: string; providers?: Provider[]; watchLink?: string; };
 type Prog = { watched: number; watchedList?: number[]; rating: number; note: string; favorite: boolean; watchlist: boolean; paused?: boolean; platform?: string; folders?: string[]; };
 type ChatMsg = { id: string; user: string; avatar?: string; ep: string; text: string; spoiler: boolean; time: string; };
 type UserAcc = { uid: string; email: string; nick: string; avatar?: string; token: string; };
@@ -10,7 +11,7 @@ const emptyP: Prog = { watched: 0, watchedList: [], rating: 0, note: "", favorit
 const TMDB_KEY = "aa42ad4e52389dea86cb075582175d0d";
 const FB_KEY = "AIzaSyAHtuJf_D12AycygcMEcoQcKvpYF89nPFA";
 const getTmdb = () => "https://" + ["api", "themoviedb", "org"].join(".") + "/3";
-const getImg = (path: string) => (path ? "https://" + ["image", "tmdb", "org"].join(".") + "/t/p/w342" + path : "");
+const getImg = (path: string, size = "w342") => (path ? "https://" + ["image", "tmdb", "org"].join(".") + "/t/p/" + size + path : "");
 const getChatDb = () => "https://" + ["sakura-drama-chat-default-rtdb", "firebaseio", "com"].join(".");
 const getAuthApi = () => "https://" + ["identitytoolkit", "googleapis", "com"].join(".") + "/v1";
 const countryLabel = (arr: string[]) => {
@@ -245,12 +246,25 @@ function App() {
 
   const enrichDrama = async (d: Drama): Promise<Drama> => {
     try {
-      const url = getTmdb() + "/tv/" + d.id + "?api_key=" + TMDB_KEY + "&language=it-IT";
-      const res = await fetch(url);
-      if (res.ok) {
-        const det = await res.json();
-        return { ...d, episodes: det.number_of_episodes || d.episodes || 16, description: det.overview || d.description };
+      const [detRes, provRes] = await Promise.all([
+        fetch(getTmdb() + "/tv/" + d.id + "?api_key=" + TMDB_KEY + "&language=it-IT"),
+        fetch(getTmdb() + "/tv/" + d.id + "/watch/providers?api_key=" + TMDB_KEY)
+      ]);
+      let next = { ...d };
+      if (detRes.ok) {
+        const det = await detRes.json();
+        next.episodes = det.number_of_episodes || d.episodes || 16;
+        next.description = det.overview || d.description;
       }
+      if (provRes.ok) {
+        const prov = await provRes.json();
+        const it = prov.results?.IT;
+        if (it) {
+          next.providers = it.flatrate || it.free || [];
+          next.watchLink = it.link || "";
+        }
+      }
+      return next;
     } catch {}
     return d;
   };
@@ -419,7 +433,7 @@ function App() {
           )}
         </>
       )}
-           {nav === "Discover" && (
+            {nav === "Discover" && (
         <>
           <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
             <input className="sk-search" style={{ marginBottom: 0 }} placeholder="Cerca K-Drama, C-Drama, BL..." value={query} onChange={(e) => searchOnline(e.target.value)} />
@@ -590,6 +604,30 @@ function App() {
               <button className="sk-close" onClick={() => setSelected(null)}>✕</button>
             </div>
             <p className="sk-desc">{selected.description}</p>
+
+            <div style={{ background: "#121218", border: "1px solid rgba(255,126,179,0.22)", borderRadius: "14px", padding: "10px 12px", marginBottom: "12px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                <strong style={{ fontSize: "0.82rem", color: "#ffb8d2" }}>📺 Dove guardarlo in Italia</strong>
+                {selected.watchLink && (
+                  <a href={selected.watchLink} target="_blank" rel="noreferrer" style={{ fontSize: "0.74rem", color: "#ff7eb3", fontWeight: 700, textDecoration: "none" }}>
+                    Apri link →
+                  </a>
+                )}
+              </div>
+              {selected.providers && selected.providers.length > 0 ? (
+                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                  {selected.providers.map((pr) => (
+                    <div key={pr.provider_name} style={{ display: "flex", alignItems: "center", gap: "6px", background: "#24242e", padding: "5px 10px", borderRadius: "10px" }}>
+                      {pr.logo_path && <img src={getImg(pr.logo_path, "w92")} alt={pr.provider_name} style={{ width: "22px", height: "22px", borderRadius: "6px" }} />}
+                      <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#fff" }}>{pr.provider_name}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p style={{ fontSize: "0.76rem", color: "#9a9aa6" }}>Controlla su Viki, Netflix o segna qui sotto dove lo stai guardando:</p>
+              )}
+            </div>
+
             <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "10px" }}>
               {["Netflix", "Viki", "Prime", "Disney+"].map((plat) => (
                 <button key={plat} className="sk-add-pill" style={{ background: getP(selected.id).platform === plat ? "#ff7eb3" : "#24242e", color: getP(selected.id).platform === plat ? "#121216" : "#a1a1aa", fontSize: "0.74rem", padding: "5px 10px" }} onClick={() => setP(selected.id, { platform: getP(selected.id).platform === plat ? "" : plat })}>
