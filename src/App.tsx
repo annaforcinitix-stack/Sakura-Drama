@@ -234,7 +234,8 @@ function App() {
 
   const searchOnline = async (text: string) => {
     setQuery(text);
-    if (text.trim().length < 2) { loadCategory(cat, 1); return; }
+    if (text.trim().length < 2) { if (!text.trim()) loadCategory(cat, 1); return; }
+    
     setLoading(true); setErrMsg("");
     try {
       const url = getTmdb() + "/search/tv?api_key=" + TMDB_KEY + "&language=it-IT&query=" + encodeURIComponent(text.trim());
