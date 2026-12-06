@@ -655,12 +655,15 @@ function App() {
 
   return (
     <main className="sk-app">
-      <div className="sk-splash" onClick={playIntroSound}>
+            <div className="sk-splash" onClick={playIntroSound}>
         <div className="sk-splash-logo">
-          <div style={{ width: "84px", height: "84px", borderRadius: "24px", background: "linear-gradient(135deg, #ff75a0, #e63973)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 12px 28px rgba(230, 57, 115, 0.35)", marginBottom: "14px" }}>
-            <svg width="44" height="44" viewBox="0 0 24 24" fill="#ffffff"><path d="M12 2c1.2 2.8 3.6 3.2 5.4 1.6-.4 2.8 1.2 4.8 3.8 5.2-2.4 1.6-2.8 4.2-1.2 6.4-2.8-.6-5 .8-5.6 3.6-1.4-2.4-4.2-2.4-5.6 0-.6-2.8-2.8-4.2-5.6-3.6 1.6-2.2 1.2-4.8-1.2-6.4 2.6-.4 4.2-2.4 3.8-5.2 1.8 1.6 4.2 1.2 5.4-1.6z"/></svg>
+          <div style={{ width: "88px", height: "88px", borderRadius: "26px", background: "linear-gradient(135deg, #ff5c97, #9e1147)", border: "1.5px solid #ff9ec2", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 14px 34px rgba(255, 77, 141, 0.45)", marginBottom: "14px" }}>
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2.5C13.5 5.5 16.5 6 18.5 4.2C18 7.2 19.8 9.5 22 10C19.5 11.8 19 14.8 20.5 17C17.5 16.4 15.2 18 14.5 21C13 18.2 11 18.2 9.5 21C8.8 18 6.5 16.4 3.5 17C5 14.8 4.5 11.8 2 10C4.2 9.5 6 7.2 5.5 4.2C7.5 6 10.5 5.5 12 2.5Z" fill="#ffd9e6"/>
+              <polygon points="10.5,9 15.5,12 10.5,15" fill="#9e1147"/>
+            </svg>
           </div>
-          <h1>SAKURA DRAMA</h1>
+          <h1>SAKURA K-DRAMA</h1>
           <div className="sk-splash-bar" />
         </div>
       </div>
@@ -670,10 +673,14 @@ function App() {
           <div className="sk-top-bar">
             <div className="sk-brand-pill">
               <div className="sk-brand-dot">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="#ffffff"><path d="M12 2c1.2 2.8 3.6 3.2 5.4 1.6-.4 2.8 1.2 4.8 3.8 5.2-2.4 1.6-2.8 4.2-1.2 6.4-2.8-.6-5 .8-5.6 3.6-1.4-2.4-4.2-2.4-5.6 0-.6-2.8-2.8-4.2-5.6-3.6 1.6-2.2 1.2-4.8-1.2-6.4 2.6-.4 4.2-2.4 3.8-5.2 1.8 1.6 4.2 1.2 5.4-1.6z"/></svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 2.5C13.5 5.5 16.5 6 18.5 4.2C18 7.2 19.8 9.5 22 10C19.5 11.8 19 14.8 20.5 17C17.5 16.4 15.2 18 14.5 21C13 18.2 11 18.2 9.5 21C8.8 18 6.5 16.4 3.5 17C5 14.8 4.5 11.8 2 10C4.2 9.5 6 7.2 5.5 4.2C7.5 6 10.5 5.5 12 2.5Z" fill="#ffd9e6"/>
+                  <polygon points="10.5,9 15.5,12 10.5,15" fill="#9e1147"/>
+                </svg>
               </div>
-              <strong style={{ fontSize: "1.05rem", letterSpacing: "0.06em" }}>SAKURA</strong>
+              <strong style={{ fontSize: "1.02rem", letterSpacing: "0.05em" }}>SAKURA K-DRAMA</strong>
             </div>
+            
             <div style={{ display: "flex", gap: "8px" }}>
               <button className="sk-icon-btn" onClick={() => setNav("Calendar")} title="Promemoria">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
