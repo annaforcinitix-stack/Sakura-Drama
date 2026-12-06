@@ -16,6 +16,15 @@ const getTmdb = () => "https://" + ["api", "themoviedb", "org"].join(".") + "/3"
 const getImg = (path: string, size = "w342") => (path ? "https://" + ["image", "tmdb", "org"].join(".") + "/t/p/" + size + path : "");
 const getChatDb = () => "https://" + ["sakura-drama-chat-default-rtdb", "firebaseio", "com"].join(".");
 const getAuthApi = () => "https://" + ["identitytoolkit", "googleapis", "com"].join(".") + "/v1";
+
+const TRIVIA_LIST = [
+  "In Corea del Sud molti K-Drama vengono girati mentre vanno già in onda: gli sceneggiatori modificano spesso il finale in base alle reazioni dei fan.",
+  "La scena dell'ombrello condiviso sotto la pioggia è uno dei trope più iconici dei K-Drama sin dagli anni 2000 e simboleggia protezione e destino.",
+  "In 'Crash Landing on You' i due protagonisti Hyun Bin e Son Ye-jin si sono innamorati davvero sul set e si sono sposati nel 2022.",
+  "Nei drama coreani i personaggi mangiano spesso pollo fritto e birra ('Chimaek') oppure ramen direttamente dal coperchio della pentola.",
+  "Le colonne sonore (OST) dei K-Drama vengono incise dai più grandi idol K-Pop e spesso scalano le classifiche musicali mondiali prima ancora del finale.",
+  "In 'Goblin' il cappotto lungo indossato da Gong Yoo è diventato così famoso da registrare il tutto esaurito in tutta l'Asia in 48 ore."
+];
 const countryLabel = (arr: string[]) => {
   if (!arr || !arr.length) return "Asia";
   const c = arr[0];
@@ -32,10 +41,13 @@ function App() {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [trending, setTrending] = useState<Drama[]>([]);
+  const [trailers, setTrailers] = useState<Drama[]>([]);
   const [latest, setLatest] = useState<Drama[]>([]);
   const [romanceRow, setRomanceRow] = useState<Drama[]>([]);
   const [crimeRow, setCrimeRow] = useState<Drama[]>([]);
   const [cardCovers, setCardCovers] = useState<Record<string, string>>({});
+  const [triviaIdx, setTriviaIdx] = useState(() => Math.floor(Math.random() * TRIVIA_LIST.length));
+  const [remindedIds, setRemindedIds] = useState<number[]>(() => JSON.parse(localStorage.getItem("sakura_reminders") || "[]"));
   const [webResults, setWebResults] = useState<Drama[]>([]);
   const [errMsg, setErrMsg] = useState("");
   const [loading, setLoading] = useState(false);
@@ -102,6 +114,7 @@ function App() {
   useEffect(() => { localStorage.setItem("sakura_v3_prog", JSON.stringify(tracker)); }, [tracker]);
   useEffect(() => { localStorage.setItem("sakura_avatar", avatar); }, [avatar]);
   useEffect(() => { localStorage.setItem("sakura_cover", cover); }, [cover]);
+  useEffect(() => { localStorage.setItem("sakura_reminders", JSON.stringify(remindedIds)); }, [remindedIds]);
 
   useEffect(() => {
     if (!user) return;
@@ -194,8 +207,7 @@ function App() {
     } catch {}
     logoutUser();
     alert("Account e dati cloud eliminati con successo.");
-  };
-    const getP = (id: number) => tracker[id] || emptyP;
+  };  const getP = (id: number) => tracker[id] || emptyP;
   const setP = (id: number, ch: Partial<Prog>) => setTracker((prev) => ({ ...prev, [id]: { ...getP(id), ...ch } }));
 
   const toggleEpisode = (d: Drama, epNum: number) => {
@@ -292,6 +304,22 @@ function App() {
     score: s.vote_average ? Number(s.vote_average).toFixed(1) : ""
   }));
 
+  const loadTrailersRow = async (items: Drama[]) => {
+    const picks = items.slice(0, 8);
+    const withVid: Drama[] = [];
+    for (const d of picks) {
+      try {
+        const res = await fetch(getTmdb() + "/tv/" + d.id + "/videos?api_key=" + TMDB_KEY);
+        if (res.ok) {
+          const data = await res.json();
+          const tr = (data.results || []).find((v: any) => v.site === "YouTube" && (v.type === "Trailer" || v.type === "Teaser"));
+          if (tr) withVid.push({ ...d, trailerKey: tr.key });
+        }
+      } catch {}
+    }
+    if (withVid.length > 0) setTrailers(withVid);
+  };
+
   const loadCategoryRows = (countries: string) => {
     const base = getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=en-US&with_origin_country=" + countries + "&without_genres=10764,10767,10763,16";
     fetch(base + "&sort_by=first_air_date.desc&first_air_date.lte=2026-12-31&vote_count.gte=2")
@@ -350,6 +378,7 @@ function App() {
       if (pageNum === 1 && !customGenre && !customStatus && !customProv && !customYear && customSort === "popularity.desc") {
         setTrending(mapped.slice(0, 10));
         loadCategoryRows(countries);
+        loadTrailersRow(mapped);
       }
     } catch { setErrMsg("Errore di rete nel caricamento TMDb."); }
     setLoading(false);
@@ -358,8 +387,7 @@ function App() {
   useEffect(() => {
     applyDiscover(1, "KR", "", "", "", "", "popularity.desc");
   }, []);
-
-  const searchOnline = async (text: string) => {
+    const searchOnline = async (text: string) => {
     setQuery(text);
     if (text.trim().length < 2) { if (!text.trim()) applyDiscover(1); return; }
     setLoading(true); setErrMsg("");
@@ -411,7 +439,8 @@ function App() {
     } catch {}
     return d;
   };
-    const openDrama = async (d: Drama) => {
+
+  const openDrama = async (d: Drama) => {
     setSelected(d);
     setChatEp("Generale");
     setChatSpoiler(false);
@@ -481,7 +510,29 @@ function App() {
       alert("Link copiato! Incollalo su WhatsApp per condividerlo.");
     }
   };
+
+  const shareFolderList = (folderName: string, list: Drama[]) => {
+    if (!list.length) return;
+    const rows = list.map((d, idx) => `${idx + 1}. ${d.title} (${d.country})`).join("\n");
+    const msg = `La mia lista "${folderName}" su Sakura Drama:\n\n${rows}\n\nScoprila su: https://vercel.app`;
+    if (navigator.share) {
+      navigator.share({ title: `Lista ${folderName}`, text: msg });
+    } else {
+      navigator.clipboard?.writeText(msg);
+      alert("Lista copiata negli appunti! Incollala su WhatsApp per condividerla.");
+    }
+  };
+
+  const toggleReminder = (d: Drama) => {
+    if (remindedIds.includes(d.id)) {
+      setRemindedIds(remindedIds.filter((x) => x !== d.id));
+    } else {
+      setRemindedIds([...remindedIds, d.id]);
+      alert(`Promemoria attivato per "${d.title}"!`);
+    }
+  };
     const upNext = myDramas.filter((d) => !getP(d.id).paused && ((getP(d.id).watched > 0 && getP(d.id).watched < d.episodes) || (getP(d.id).watchlist && getP(d.id).watched === 0)));
+  const myUpcoming = myDramas.filter((d) => getP(d.id).watched < d.episodes && !getP(d.id).paused);
   const totEp = myDramas.reduce((s, d) => s + getP(d.id).watched, 0);
   const doneCount = myDramas.filter((d) => getP(d.id).watched === d.episodes).length;
   const hasCustomFilter = !!(query || fGenre || fStatus || fProvider || fYear || fSort !== "popularity.desc");
@@ -555,6 +606,42 @@ function App() {
             </>
           )}
 
+          {!hasCustomFilter && trailers.length > 0 && (
+            <>
+              <div className="sk-sec-bar">
+                <div><h2>Trailer Ufficiali</h2><p>Guarda le anteprime video dei drama</p></div>
+              </div>
+              <div className="sk-wide-row">
+                {trailers.map((d) => (
+                  <a key={d.id} href={"https://" + ["www", "youtube", "com"].join(".") + "/watch?v=" + d.trailerKey} target="_blank" rel="noreferrer" className="sk-wide-card" style={{ textDecoration: "none" }}>
+                    <img src={d.backdrop || d.image} alt={d.title} />
+                    <div className="sk-play-badge">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="#ffffff"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                    </div>
+                    <div className="sk-wide-grad">
+                      <h3>{d.title}</h3>
+                      <span>Guarda il trailer su YouTube</span>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </>
+          )}
+
+          {!hasCustomFilter && (
+            <div className="sk-trivia-box">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span className="sk-trivia-tag">CURIOSITÀ SUI DRAMA</span>
+                <button onClick={() => setTriviaIdx((triviaIdx + 1) % TRIVIA_LIST.length)} style={{ background: "none", border: "none", color: "#ff9ec0", fontSize: "0.74rem", fontWeight: 800, cursor: "pointer" }}>
+                  Altra curiosità →
+                </button>
+              </div>
+              <p style={{ fontSize: "0.84rem", lineHeight: 1.5, color: "#f9eef2", fontWeight: 600 }}>
+                {TRIVIA_LIST[triviaIdx]}
+              </p>
+            </div>
+          )}
+
           {!hasCustomFilter && latest.length > 0 && (
             <>
               <div className="sk-sec-bar">
@@ -569,8 +656,7 @@ function App() {
               </div>
             </>
           )}
-
-          {!hasCustomFilter && romanceRow.length > 0 && (
+                    {!hasCustomFilter && romanceRow.length > 0 && (
             <>
               <div className="sk-sec-bar">
                 <div><h2>Romantico</h2><p>Serie TV popolari in Romantico</p></div>
@@ -601,7 +687,8 @@ function App() {
               </div>
             </>
           )}
-                    {!hasCustomFilter && (
+
+          {!hasCustomFilter && (
             <>
               <div className="sk-sec-bar">
                 <div><h2>Decenni</h2><p>Esplora i drama per decennio</p></div>
@@ -687,18 +774,24 @@ function App() {
           )}
         </>
       )}
-
-      {nav === "Lists" && (
+            {nav === "Lists" && (
         <>
           <header className="sk-header">
             <h1>{activeFolder}</h1>
-            <button className="sk-icon-btn" onClick={() => setEditLists(!editLists)} title="Gestisci liste">
-              {editLists ? (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-              ) : (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            <div style={{ display: "flex", gap: "8px" }}>
+              {folderDramas.length > 0 && (
+                <button className="sk-icon-btn" onClick={() => shareFolderList(activeFolder, folderDramas)} title="Condividi lista">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                </button>
               )}
-            </button>
+              <button className="sk-icon-btn" onClick={() => setEditLists(!editLists)} title="Gestisci liste">
+                {editLists ? (
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                ) : (
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                )}
+              </button>
+            </div>
           </header>
 
           <div className="sk-pills">
@@ -722,13 +815,13 @@ function App() {
           {editLists && (
             <div className="sk-card">
               <div style={{ display: "flex", gap: "8px", marginBottom: !["Watchlist", "Preferiti", "Completati", "In pausa"].includes(activeFolder) ? "12px" : "0" }}>
-                <input style={{ flex: 1, border: "1px solid #eedbe2", borderRadius: "99px", padding: "8px 14px", fontSize: "0.84rem", outline: "none" }} placeholder="Nuova lista personale..." value={newFolder} onChange={(e) => setNewFolder(e.target.value)} />
+                <input style={{ flex: 1, border: "1px solid #e6c6d3", borderRadius: "99px", padding: "8px 14px", fontSize: "0.84rem", outline: "none" }} placeholder="Nuova lista personale..." value={newFolder} onChange={(e) => setNewFolder(e.target.value)} />
                 <button className="sk-add-pill" onClick={createFolder}>+ Crea</button>
               </div>
               {!["Watchlist", "Preferiti", "Completati", "In pausa"].includes(activeFolder) && myDramas.length > 0 && (
                 <>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                    <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#7a6870" }}>Titoli in "{activeFolder}":</span>
+                    <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#6e5661" }}>Titoli in "{activeFolder}":</span>
                     <div style={{ display: "flex", gap: "10px" }}>
                       <button onClick={() => renameFolder(activeFolder)} style={{ background: "none", border: "none", color: "#e63973", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}>Rinomina</button>
                       <button onClick={() => { setFolders((prev) => prev.filter((x) => x !== activeFolder)); setActiveFolder("Watchlist"); }} style={{ background: "none", border: "none", color: "#e11d48", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}>Elimina</button>
@@ -772,17 +865,48 @@ function App() {
           )}
         </>
       )}
-
-      {nav === "Calendar" && (
+            {nav === "Calendar" && (
         <>
           <header className="sk-header">
             <div>
               <h1>Calendario</h1>
-              <span style={{ fontSize: "0.76rem", color: "#7a6870", fontWeight: 600 }}>Europe/Rome · Ultime e prossime uscite</span>
+              <span style={{ fontSize: "0.76rem", color: "#6e5661", fontWeight: 600 }}>Europe/Rome · I tuoi promemoria e le uscite</span>
             </div>
             <button className="sk-pill active" onClick={() => setNav("Discover")}>Oggi</button>
           </header>
 
+          {myUpcoming.length > 0 && (
+            <>
+              <div className="sk-sec-bar">
+                <div><h2>I miei drama in uscita</h2><p>Attiva il promemoria per i titoli nella tua lista</p></div>
+              </div>
+              {myUpcoming.map((d) => {
+                const isReminded = remindedIds.includes(d.id);
+                const p = getP(d.id);
+                return (
+                  <article className="sk-row" key={d.id} onClick={() => openDrama(d)}>
+                    {d.image ? <img className="sk-thumb" src={d.image} alt={d.title} /> : <div className="sk-thumb" style={{ background: "#fcebf1" }} />}
+                    <div className="sk-info">
+                      <span style={{ fontSize: "0.7rem", fontWeight: 800, color: "#e63973" }}>Prossimo: Ep. {p.watched + 1} di {d.episodes}</span>
+                      <h3>{d.title}</h3>
+                      <p>{d.firstAir || d.country}</p>
+                    </div>
+                    <button
+                      className={`sk-pill ${isReminded ? "active" : ""}`}
+                      style={{ padding: "7px 12px", fontSize: "0.74rem" }}
+                      onClick={(e) => { e.stopPropagation(); toggleReminder(d); }}
+                    >
+                      {isReminded ? "Attivo" : "Ricordami"}
+                    </button>
+                  </article>
+                );
+              })}
+            </>
+          )}
+
+          <div className="sk-sec-bar" style={{ marginTop: myUpcoming.length > 0 ? "18px" : "0" }}>
+            <div><h2>Ultime uscite asiatiche</h2><p>Nuovi episodi e debutti dal catalogo</p></div>
+          </div>
           {latest.length === 0 ? (
             <div className="sk-card" style={{ textAlign: "center", padding: "24px" }}>
               <p className="sk-muted">Nessuna uscita recente trovata al momento.</p>
@@ -801,280 +925,6 @@ function App() {
             ))
           )}
         </>
-      )}
-            {nav === "Profile" && (
-        <>
-          <div style={{ position: "relative", marginBottom: "52px" }}>
-            <div style={{ height: "150px", borderRadius: "20px", overflow: "hidden", background: "linear-gradient(135deg, #f472b6, #e63973)", position: "relative" }}>
-              {cover && <img src={cover} alt="Copertina" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
-              <div style={{ position: "absolute", top: "12px", right: "12px", display: "flex", gap: "8px" }}>
-                <button onClick={shareApp} className="sk-icon-btn" style={{ width: "36px", height: "36px", background: "rgba(255,255,255,0.92)" }} title="Condividi">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-                </button>
-                <button onClick={() => setShowSettings(true)} className="sk-icon-btn" style={{ width: "36px", height: "36px", background: "rgba(255,255,255,0.92)" }} title="Impostazioni">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                </button>
-              </div>
-              <label style={{ position: "absolute", top: "12px", left: "12px", background: "rgba(255,255,255,0.92)", color: "#1c191b", borderRadius: "99px", padding: "6px 12px", fontSize: "0.72rem", fontWeight: 800, cursor: "pointer" }}>
-                Cambia copertina
-                <input type="file" accept="image/*" style={{ display: "none" }} onChange={handleCoverUpload} />
-              </label>
-            </div>
-
-            <div style={{ position: "absolute", bottom: "-44px", left: "50%", transform: "translateX(-50%)" }}>
-              <label style={{ cursor: "pointer", display: "block" }}>
-                {avatar.startsWith("data:") ? (
-                  <img src={avatar} alt="Avatar" style={{ width: "88px", height: "88px", borderRadius: "50%", objectFit: "cover", border: "4px solid #f9f6f8", boxShadow: "0 6px 16px rgba(0,0,0,0.14)" }} />
-                ) : (
-                  <div style={{ width: "88px", height: "88px", borderRadius: "50%", background: "#ffffff", border: "4px solid #f9f6f8", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 6px 16px rgba(0,0,0,0.14)" }}>
-                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#e63973" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                  </div>
-                )}
-                <input type="file" accept="image/*" style={{ display: "none" }} onChange={handleAvatarUpload} />
-              </label>
-            </div>
-          </div>
-
-          <div style={{ textAlign: "center", marginBottom: "16px" }}>
-            <h2 style={{ fontSize: "1.28rem", fontWeight: 900, color: "#1c191b" }}>{user ? user.nick : (chatUser || "Fan K-Drama")}</h2>
-            <p style={{ fontSize: "0.78rem", color: "#7a6870", fontWeight: 600 }}>@{user ? user.nick.toLowerCase().replace(/\s+/g, "") : "sakurafan"}</p>
-          </div>
-
-          <div className="sk-card" style={{ padding: "14px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-              <span style={{ fontSize: "0.84rem", fontWeight: 800 }}>Livello {Math.max(1, Math.floor(totEp / 16) + 1)} · Just Arrived</span>
-              <span style={{ fontSize: "0.78rem", fontWeight: 800, color: "#e63973" }}>{totEp % 16}/16 ep.</span>
-            </div>
-            <div style={{ height: "6px", background: "#fcebf1", borderRadius: "99px", overflow: "hidden" }}>
-              <div style={{ height: "100%", width: `${Math.round(((totEp % 16) / 16) * 100)}%`, background: "#e63973" }} />
-            </div>
-          </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px", marginBottom: "18px" }}>
-            <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0 }}>
-              <strong style={{ display: "block", fontSize: "1.25rem", color: "#1c191b" }}>{totEp}</strong>
-              <span style={{ fontSize: "0.72rem", color: "#7a6870", fontWeight: 700 }}>Episodi</span>
-            </div>
-            <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0 }}>
-              <strong style={{ display: "block", fontSize: "1.25rem", color: "#1c191b" }}>{doneCount}</strong>
-              <span style={{ fontSize: "0.72rem", color: "#7a6870", fontWeight: 700 }}>Completati</span>
-            </div>
-            <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0 }}>
-              <strong style={{ display: "block", fontSize: "1.25rem", color: "#1c191b" }}>{totEp}h</strong>
-              <span style={{ fontSize: "0.72rem", color: "#7a6870", fontWeight: 700 }}>Tempo totale</span>
-            </div>
-          </div>
-
-          {myDramas.length > 0 && (
-            <>
-              <div className="sk-sec-bar">
-                <div><h2>Le mie serie</h2></div>
-                <span className="sk-sec-link" onClick={() => setNav("Lists")}>Vedi tutto ({myDramas.length})</span>
-              </div>
-              <div className="sk-carousel">
-                {myDramas.map((d) => (
-                  <div className="sk-poster" key={d.id} onClick={() => openDrama(d)}>
-                    <img src={d.image} alt={d.title} />
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </>
-      )}
-            {showSettings && (
-        <div className="sk-overlay" onClick={() => setShowSettings(false)}>
-          <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h2 style={{ fontSize: "1.3rem", fontWeight: 900 }}>Impostazioni</h2>
-              <button className="sk-close" onClick={() => setShowSettings(false)}>✕</button>
-            </div>
-
-            <div className="sk-card">
-              <strong style={{ display: "block", fontSize: "0.95rem", marginBottom: "8px" }}>Profilo e Account Cloud</strong>
-              {user ? (
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <div>
-                    <div style={{ fontSize: "0.84rem", fontWeight: 700 }}>{user.email}</div>
-                    <div style={{ fontSize: "0.74rem", color: "#16a34a", fontWeight: 700 }}>Sincronizzazione attiva</div>
-                  </div>
-                  <button className="sk-add-pill" onClick={logoutUser}>Esci</button>
-                </div>
-              ) : (
-                <>
-                  <div style={{ display: "flex", gap: "6px", marginBottom: "10px" }}>
-                    <button className={`sk-pill ${authMode === "signup" ? "active" : ""}`} style={{ flex: 1 }} onClick={() => setAuthMode("signup")}>Registrati</button>
-                    <button className={`sk-pill ${authMode === "login" ? "active" : ""}`} style={{ flex: 1 }} onClick={() => setAuthMode("login")}>Accedi</button>
-                  </div>
-                  {authMode === "signup" && <input className="sk-area" placeholder="Nickname..." value={authNick} onChange={(e) => setAuthNick(e.target.value)} />}
-                  <input className="sk-area" type="email" placeholder="Email..." value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} />
-                  <input className="sk-area" type="password" placeholder="Password (min. 6 caratteri)..." value={authPass} onChange={(e) => setAuthPass(e.target.value)} />
-                  {authMsg && <p className="sk-muted" style={{ color: "#e63973" }}>{authMsg}</p>}
-                  <button className="sk-btn-main" onClick={handleAuth}>{authMode === "signup" ? "Crea Account" : "Accedi ora"}</button>
-                </>
-              )}
-            </div>
-
-            <div className="sk-set-row" onClick={() => { setShowSettings(false); setShowImport(true); }}>
-              <div className="sk-set-ico">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              </div>
-              <div>
-                <strong style={{ display: "block", fontSize: "0.92rem" }}>Importa titoli</strong>
-                <span style={{ fontSize: "0.75rem", color: "#7a6870" }}>Aggiungi più drama contemporaneamente</span>
-              </div>
-            </div>
-
-            <div className="sk-card">
-              <strong style={{ display: "block", fontSize: "0.92rem", marginBottom: "6px" }}>Dati e Backup</strong>
-              <button className="sk-add-pill" style={{ width: "100%", padding: "10px", marginBottom: "8px" }} onClick={exportBackup}>Copia Backup Lista</button>
-              <textarea className="sk-area" style={{ minHeight: "52px" }} placeholder="Incolla qui un codice backup..." value={backupText} onChange={(e) => setBackupText(e.target.value)} />
-              {backupText && <button className="sk-add-pill" onClick={restoreBackup}>Ripristina ora</button>}
-            </div>
-
-            <div className="sk-set-row" onClick={() => { setShowSettings(false); setShowPrivacy(true); }}>
-              <div className="sk-set-ico">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-              </div>
-              <div>
-                <strong style={{ display: "block", fontSize: "0.92rem" }}>Informativa sulla privacy</strong>
-                <span style={{ fontSize: "0.75rem", color: "#7a6870" }}>Licenze, privacy, termini e info sull'app</span>
-              </div>
-            </div>
-
-            {user && (
-              <button onClick={deleteAccount} style={{ width: "100%", background: "none", border: "none", color: "#e11d48", fontSize: "0.8rem", fontWeight: 800, padding: "10px", cursor: "pointer" }}>
-                Elimina definitivamente account e dati
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-            {showFilter && (
-        <div className="sk-overlay" onClick={() => setShowFilter(false)}>
-          <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h2 style={{ fontSize: "1.25rem", fontWeight: 800 }}>Filtro</h2>
-              <button className="sk-close" onClick={() => setShowFilter(false)}>✕</button>
-            </div>
-
-            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#7a6870", letterSpacing: "0.06em", marginBottom: "8px" }}>GENERI</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "16px" }}>
-              {[
-                { id: "", label: "Tutti" },
-                { id: "10749", label: "Romantico" },
-                { id: "18", label: "Dramma" },
-                { id: "35", label: "Commedia" },
-                { id: "10759", label: "Action & Adventure" },
-                { id: "9648", label: "Mistero" },
-                { id: "80", label: "Crime" },
-                { id: "10765", label: "Fantasy" }
-              ].map((g) => (
-                <button key={g.label} className={`sk-pill ${fGenre === g.id ? "active" : ""}`} onClick={() => setFGenre(g.id)}>{g.label}</button>
-              ))}
-            </div>
-
-            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#7a6870", letterSpacing: "0.06em", marginBottom: "8px" }}>PAESE DI ORIGINE</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "16px" }}>
-              {[
-                { id: "KR", label: "Corea del Sud" },
-                { id: "CN", label: "Cina" },
-                { id: "TH|TW", label: "Thailandia & Taiwan" },
-                { id: "JP", label: "Giappone" },
-                { id: "", label: "Tutti i paesi" }
-              ].map((c) => (
-                <button key={c.label} className={`sk-pill ${fCountry === c.id ? "active" : ""}`} onClick={() => setFCountry(c.id)}>{c.label}</button>
-              ))}
-            </div>
-
-            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#7a6870", letterSpacing: "0.06em", marginBottom: "8px" }}>ANNO DI USCITA</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "16px" }}>
-              {[
-                { id: "", label: "Tutti" },
-                { id: "2026", label: "2026" },
-                { id: "2025", label: "2025" },
-                { id: "2024", label: "2024" },
-                { id: "2020-2023", label: "2020–2023" },
-                { id: "2010s", label: "2010s" },
-                { id: "2000s", label: "2000s" }
-              ].map((y) => (
-                <button key={y.label} className={`sk-pill ${fYear === y.id ? "active" : ""}`} onClick={() => setFYear(y.id)}>{y.label}</button>
-              ))}
-            </div>
-
-            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#7a6870", letterSpacing: "0.06em", marginBottom: "8px" }}>STATO</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "16px" }}>
-              {[
-                { id: "", label: "Qualsiasi" },
-                { id: "0", label: "Serie in corso" },
-                { id: "3", label: "Terminata" }
-              ].map((s) => (
-                <button key={s.label} className={`sk-pill ${fStatus === s.id ? "active" : ""}`} onClick={() => setFStatus(s.id)}>{s.label}</button>
-              ))}
-            </div>
-
-            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#7a6870", letterSpacing: "0.06em", marginBottom: "8px" }}>STREAMING SERVICES (ITALIA)</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "16px" }}>
-              {[
-                { id: "", label: "Tutte" },
-                { id: "8", label: "Netflix" },
-                { id: "344", label: "Rakuten Viki" },
-                { id: "119", label: "Prime Video" },
-                { id: "337", label: "Disney+" }
-              ].map((p) => (
-                <button key={p.label} className={`sk-pill ${fProvider === p.id ? "active" : ""}`} onClick={() => setFProvider(p.id)}>{p.label}</button>
-              ))}
-            </div>
-
-            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#7a6870", letterSpacing: "0.06em", marginBottom: "8px" }}>ORDINA PER</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "20px" }}>
-              {[
-                { id: "popularity.desc", label: "Popolarità" },
-                { id: "first_air_date.desc", label: "Data di uscita ↓" },
-                { id: "vote_average.desc", label: "Voto medio" }
-              ].map((o) => (
-                <button key={o.label} className={`sk-pill ${fSort === o.id ? "active" : ""}`} onClick={() => setFSort(o.id)}>{o.label}</button>
-              ))}
-            </div>
-
-            <div style={{ display: "flex", gap: "10px" }}>
-              <button className="sk-pill" style={{ flex: 1, padding: "12px" }} onClick={() => { setFGenre(""); setFCountry("KR"); setFStatus(""); setFProvider(""); setFYear(""); setFSort("popularity.desc"); }}>
-                Cancella
-              </button>
-              <button className="sk-btn-main" style={{ flex: 2 }} onClick={() => { applyDiscover(1); setShowFilter(false); }}>
-                Filtra Serie TV
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-            {showImport && (
-        <div className="sk-overlay" onClick={() => setShowImport(false)}>
-          <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
-            <h2 style={{ marginBottom: "6px" }}>Importa Lista con Locandine</h2>
-            <p className="sk-muted">Scrivi un titolo per riga: scarico locandina, trama italiana ed episodi.</p>
-            <textarea className="sk-area" placeholder={"Goblin\nVincenzo\nCrash Landing on You"} value={bulkText} onChange={(e) => setBulkText(e.target.value)} />
-            <button className="sk-btn-main" onClick={handleBulkImport}>{loading ? "Scarico catalogo..." : "Importa tutti"}</button>
-          </div>
-        </div>
-      )}
-
-      {showPrivacy && (
-        <div className="sk-overlay" onClick={() => setShowPrivacy(false)}>
-          <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
-              <h2 style={{ fontSize: "1.15rem" }}>Informativa sulla Privacy</h2>
-              <button className="sk-close" onClick={() => setShowPrivacy(false)}>✕</button>
-            </div>
-            <p className="sk-muted" style={{ lineHeight: 1.55 }}>
-              <strong>1. Dati raccolti:</strong> Sakura Drama raccoglie esclusivamente l'indirizzo email, il nickname e l'immagine profilo scelti volontariamente dall'utente per sincronizzare le liste di visione su Google Firebase.<br /><br />
-              <strong>2. Contenuti e Chat:</strong> I commenti pubblicati nelle discussioni sono visibili agli altri utenti. È vietato pubblicare contenuti offensivi o spoiler non segnalati.<br /><br />
-              <strong>3. Cancellazione dati:</strong> L'utente può eliminare in qualsiasi momento il proprio account e tutti i dati associati tramite il pulsante "Elimina definitivamente account e dati" nelle Impostazioni.<br /><br />
-              <strong>4. Fonte Catalogo:</strong> I dati e le locandine delle serie TV sono forniti tramite API ufficiale TMDb (The Movie Database).
-            </p>
-            <button className="sk-btn-main" onClick={() => setShowPrivacy(false)}>Ho capito</button>
-          </div>
-        </div>
       )}
             {selected && (
         <div className="sk-overlay" onClick={() => setSelected(null)}>
@@ -1099,7 +949,7 @@ function App() {
                 {selected.cast.map((c) => (
                   <div key={c.name} style={{ textAlign: "center", width: "64px", flexShrink: 0 }}>
                     {c.profile_path ? (
-                      <img src={getImg(c.profile_path, "w185")} alt={c.name} style={{ width: "48px", height: "48px", borderRadius: "50%", objectFit: "cover", border: "1.5px solid #eedbe2", margin: "0 auto 4px" }} />
+                      <img src={getImg(c.profile_path, "w185")} alt={c.name} style={{ width: "48px", height: "48px", borderRadius: "50%", objectFit: "cover", border: "1.5px solid #e6c6d3", margin: "0 auto 4px" }} />
                     ) : (
                       <div style={{ width: "48px", height: "48px", borderRadius: "50%", background: "#fcebf1", margin: "0 auto 4px" }} />
                     )}
@@ -1121,14 +971,14 @@ function App() {
               {selected.providers && selected.providers.length > 0 ? (
                 <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                   {selected.providers.map((pr) => (
-                    <div key={pr.provider_name} style={{ display: "flex", alignItems: "center", gap: "6px", background: "#f9f6f8", border: "1px solid #eedbe2", padding: "5px 10px", borderRadius: "99px" }}>
+                    <div key={pr.provider_name} style={{ display: "flex", alignItems: "center", gap: "6px", background: "#f5e6ec", border: "1px solid #e6c6d3", padding: "5px 10px", borderRadius: "99px" }}>
                       {pr.logo_path && <img src={getImg(pr.logo_path, "w92")} alt={pr.provider_name} style={{ width: "20px", height: "20px", borderRadius: "50%" }} />}
                       <span style={{ fontSize: "0.78rem", fontWeight: 700 }}>{pr.provider_name}</span>
                     </div>
                   ))}
                 </div>
               ) : (
-                <p style={{ fontSize: "0.76rem", color: "#7a6870" }}>Disponibilità su Netflix/Prime non segnalata in Italia.</p>
+                <p style={{ fontSize: "0.76rem", color: "#6e5661" }}>Disponibilità su Netflix/Prime non segnalata in Italia.</p>
               )}
               <a
                 href={"https://" + ["www", "viki", "com"].join(".") + "/search?q=" + encodeURIComponent(selected.title)}
@@ -1151,7 +1001,7 @@ function App() {
             </div>
 
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-              <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#7a6870" }}>Episodi ({getP(selected.id).watched}/{selected.episodes})</span>
+              <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#6e5661" }}>Episodi ({getP(selected.id).watched}/{selected.episodes})</span>
               <button className="sk-add-pill" style={{ fontSize: "0.72rem", padding: "4px 10px" }} onClick={() => {
                 const allDone = getP(selected.id).watched === selected.episodes;
                 const nextList = allDone ? [] : Array.from({ length: selected.episodes }, (_, i) => i + 1);
@@ -1166,7 +1016,7 @@ function App() {
                 const p = getP(selected.id);
                 const done = p.watchedList && p.watchedList.length > 0 ? p.watchedList.includes(ep) : ep <= p.watched;
                 return (
-                  <button key={ep} onClick={() => toggleEpisode(selected, ep)} style={{ padding: "8px 4px", borderRadius: "99px", border: done ? "none" : "1px solid #eedbe2", fontSize: "0.76rem", fontWeight: 800, background: done ? "#e63973" : "#ffffff", color: done ? "#ffffff" : "#1c191b", cursor: "pointer" }}>
+                  <button key={ep} onClick={() => toggleEpisode(selected, ep)} style={{ padding: "8px 4px", borderRadius: "99px", border: done ? "none" : "1px solid #e6c6d3", fontSize: "0.76rem", fontWeight: 800, background: done ? "#e63973" : "#ffffff", color: done ? "#ffffff" : "#1c191b", cursor: "pointer" }}>
                     {done ? `✓ Ep.${ep}` : `Ep. ${ep}`}
                   </button>
                 );
@@ -1186,7 +1036,7 @@ function App() {
             <textarea className="sk-area" style={{ minHeight: "48px" }} placeholder="Note private..." value={getP(selected.id).note} onChange={(e) => setP(selected.id, { note: e.target.value })} />
 
             {selected.reviews && selected.reviews.length > 0 && (
-              <div style={{ marginTop: "12px", borderTop: "1px solid #eedbe2", paddingTop: "12px" }}>
+              <div style={{ marginTop: "12px", borderTop: "1px solid #e6c6d3", paddingTop: "12px" }}>
                 <strong style={{ display: "block", fontSize: "0.88rem", color: "#e63973", marginBottom: "8px" }}>Recensioni del pubblico</strong>
                 <div style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "150px", overflowY: "auto" }}>
                   {selected.reviews.map((r, idx) => (
@@ -1200,14 +1050,14 @@ function App() {
                 </div>
               </div>
             )}
-                        <div style={{ marginTop: "14px", borderTop: "1px solid #eedbe2", paddingTop: "12px" }}>
+                        <div style={{ marginTop: "14px", borderTop: "1px solid #e6c6d3", paddingTop: "12px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
                 <strong style={{ fontSize: "0.9rem", color: "#e63973" }}>Discussione Fan ({chatMsgs.length})</strong>
-                <button onClick={() => loadChat(selected.id)} style={{ background: "none", border: "none", color: "#7a6870", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}>Aggiorna</button>
+                <button onClick={() => loadChat(selected.id)} style={{ background: "none", border: "none", color: "#6e5661", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}>Aggiorna</button>
               </div>
               <div style={{ display: "flex", gap: "6px", marginBottom: "6px" }}>
                 <input className="sk-area" style={{ marginBottom: 0, padding: "7px 10px", fontSize: "0.8rem" }} placeholder="Il tuo nickname..." value={user ? user.nick : chatUser} readOnly={!!user} onChange={(e) => setChatUser(e.target.value)} />
-                <select value={chatEp} onChange={(e) => setChatEp(e.target.value)} style={{ background: "#ffffff", color: "#1c191b", border: "1px solid #eedbe2", borderRadius: "12px", padding: "0 8px", fontSize: "0.78rem", fontWeight: 700 }}>
+                <select value={chatEp} onChange={(e) => setChatEp(e.target.value)} style={{ background: "#ffffff", color: "#1c191b", border: "1px solid #e6c6d3", borderRadius: "12px", padding: "0 8px", fontSize: "0.78rem", fontWeight: 700 }}>
                   <option value="Generale">Generale</option>
                   {Array.from({ length: selected.episodes }, (_, i) => `Ep. ${i + 1}`).map((ep) => <option key={ep} value={ep}>{ep}</option>)}
                 </select>
@@ -1232,14 +1082,14 @@ function App() {
                           <strong>{m.user} · {m.ep}</strong>
                         </div>
                         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                          <span style={{ color: "#7a6870" }}>{m.time}</span>
+                          <span style={{ color: "#6e5661" }}>{m.time}</span>
                           {isMine ? (
                             <>
                               <button onClick={async (e) => { e.stopPropagation(); const ed = window.prompt("Modifica commento:", m.text)?.trim(); if (ed) { await fetch(getChatDb() + "/chats/" + selected.id + "/" + m.id + ".json", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: ed }) }); loadChat(selected.id); } }} style={{ background: "none", border: "none", color: "#e63973", fontSize: "0.78rem", cursor: "pointer" }}>Modifica</button>
-                              <button onClick={async (e) => { e.stopPropagation(); await fetch(getChatDb() + "/chats/" + selected.id + "/" + m.id + ".json", { method: "DELETE" }); loadChat(selected.id); }} style={{ background: "none", border: "none", color: "#7a6870", fontSize: "0.78rem", cursor: "pointer" }}>Elimina</button>
+                              <button onClick={async (e) => { e.stopPropagation(); await fetch(getChatDb() + "/chats/" + selected.id + "/" + m.id + ".json", { method: "DELETE" }); loadChat(selected.id); }} style={{ background: "none", border: "none", color: "#6e5661", fontSize: "0.78rem", cursor: "pointer" }}>Elimina</button>
                             </>
                           ) : (
-                            <button onClick={async (e) => { e.stopPropagation(); if (window.confirm("Segnalare questo commento come inappropriato o spoiler?")) { await fetch(getChatDb() + "/reports.json", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dramaId: selected.id, msgId: m.id, text: m.text, user: m.user, date: new Date().toISOString() }) }); alert("Segnalazione inviata."); } }} style={{ background: "none", border: "none", color: "#7a6870", fontSize: "0.75rem", cursor: "pointer" }}>Segnala</button>
+                            <button onClick={async (e) => { e.stopPropagation(); if (window.confirm("Segnalare questo commento come inappropriato o spoiler?")) { await fetch(getChatDb() + "/reports.json", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dramaId: selected.id, msgId: m.id, text: m.text, user: m.user, date: new Date().toISOString() }) }); alert("Segnalazione inviata."); } }} style={{ background: "none", border: "none", color: "#6e5661", fontSize: "0.75rem", cursor: "pointer" }}>Segnala</button>
                           )}
                         </div>
                       </div>
@@ -1287,3 +1137,5 @@ function App() {
   );
 }
 export default App;
+
+  
