@@ -1,25 +1,30 @@
 import { useState, useEffect } from "react";
 import "./App.css";
 
-type Drama = { id: number; title: string; country: string; episodes: number; image: string; description: string; isIt?: boolean; };
+type Drama = { id: number; title: string; country: string; episodes: number; image: string; description: string; };
 type Prog = { watched: number; watchedList?: number[]; rating: number; note: string; favorite: boolean; watchlist: boolean; paused?: boolean; platform?: string; folders?: string[]; };
 
 const emptyP: Prog = { watched: 0, watchedList: [], rating: 0, note: "", favorite: false, watchlist: false, paused: false, platform: "", folders: [] };
-const getApi = () => "https://" + ["api", "tvmaze", "com"].join(".");
-const getTransApi = () => "https://" + ["api", "mymemory", "translated", "net"].join(".");
+const TMDB_KEY = "aa42ad4e52389dea86cb075582175d0d";
+const TMDB_API = "https://" + ["api", "themoviedb", "org", "3"].join("/");
+const TMDB_IMG = "https://" + ["image", "tmdb", "org", "t", "p", "w342"].join("/");
 
-const formatCountry = (c: string) => {
-  if (c.includes("Korea")) return "Corea del Sud";
-  if (c === "China") return "Cina";
-  if (c === "Japan") return "Giappone";
-  if (c === "Thailand") return "Thailandia";
+const countryLabel = (arr: string[]) => {
+  if (!arr || !arr.length) return "Asia";
+  const c = arr[0];
+  if (c === "KR") return "Corea del Sud";
+  if (c === "CN") return "Cina";
+  if (c === "JP") return "Giappone";
+  if (c === "TH") return "Thailandia";
+  if (c === "TW") return "Taiwan";
   return c;
 };
 function App() {
   const [nav, setNav] = useState("Watch");
   const [query, setQuery] = useState("");
+  const [cat, setCat] = useState("KR_POP");
+  const [page, setPage] = useState(1);
   const [webResults, setWebResults] = useState<Drama[]>([]);
-  const [statusMsg, setStatusMsg] = useState("");
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<Drama | null>(null);
   const [showImport, setShowImport] = useState(false);
@@ -70,50 +75,73 @@ function App() {
     setFolders((prev) => prev.map((f) => (f === oldName ? nextName : f)));
     if (activeFolder === oldName) setActiveFolder(nextName);
   };
-    const openDrama = async (d: Drama) => {
-    setSelected(d);
-    if (d.isIt || !d.description || d.description.length < 10) return;
-    try {
-      const txt = d.description.slice(0, 480);
-      const res = await fetch(getTransApi() + "/get?q=" + encodeURIComponent(txt) + "&langpair=en|it");
-      const data = await res.json();
-      const itText = data?.responseData?.translatedText;
-      if (itText) {
-        const updated = { ...d, description: itText, isIt: true };
-        setSelected((curr) => (curr?.id === d.id ? updated : curr));
-        setMyDramas((prev) => prev.map((x) => (x.id === d.id ? updated : x)));
-      }
-    } catch {}
-  };
+    const mapTmdb = (items: any[]): Drama[] => items.map((s: any) => ({
+    id: s.id,
+    title: s.name || s.original_name,
+    country: countryLabel(s.origin_country),
+    episodes: 16,
+    image: s.poster_path ? TMDB_IMG + s.poster_path : "",
+    description: s.overview || "Trama non ancora disponibile in italiano."
+  }));
 
-  const searchOnline = async (text: string) => {
-    setQuery(text);
-    if (text.trim().length < 2) { setWebResults([]); setStatusMsg(""); return; }
-    setLoading(true); setStatusMsg("Ricerca locandine...");
+  const loadCategory = async (category: string, pageNum = 1) => {
+    setCat(category); setQuery(""); setPage(pageNum); setLoading(true);
+    let params = "sort_by=popularity.desc&with_origin_country=KR";
+    if (category === "KR_NEW") params = "sort_by=first_air_date.desc&vote_count.gte=15&with_origin_country=KR";
+    if (category === "KR_ROM") params = "sort_by=popularity.desc&with_origin_country=KR&with_genres=10749|18";
+    if (category === "CN_POP") params = "sort_by=popularity.desc&with_origin_country=CN";
+    if (category === "JP_POP") params = "sort_by=popularity.desc&with_origin_country=JP";
+    if (category === "BL_TH") params = "sort_by=popularity.desc&with_origin_country=TH|TW";
     try {
-      const res = await fetch(getApi() + "/search/shows?q=" + encodeURIComponent(text.trim()));
+      const res = await fetch(`${TMDB_API}/discover/tv?api_key=${TMDB_KEY}&language=it-IT&page=${pageNum}&${params}`);
       const data = await res.json();
-      const mapped: Drama[] = data.slice(0, 8).map((item: any) => ({
-        id: item.show.id, title: item.show.name,
-        country: formatCountry(item.show.network?.country?.name || item.show.webChannel?.country?.name || "Asia"),
-        episodes: 16, image: item.show.image?.medium || "",
-        description: item.show.summary ? item.show.summary.replace(/<[^>]+>/g, "") : "Drama aggiunto."
-      }));
-      setWebResults(mapped);
-      setStatusMsg(mapped.length === 0 ? "Nessun risultato trovato." : "");
-    } catch { setWebResults([]); setStatusMsg("Errore di connessione."); }
+      const mapped = mapTmdb(data.results || []);
+      setWebResults((prev) => (pageNum === 1 ? mapped : [...prev, ...mapped]));
+    } catch {}
     setLoading(false);
   };
 
-  const addToCatalog = async (d: Drama) => {
-    let finalDrama = { ...d };
+  useEffect(() => { loadCategory("KR_POP", 1); }, []);
+
+  const searchOnline = async (text: string) => {
+    setQuery(text);
+    if (text.trim().length < 2) { loadCategory(cat, 1); return; }
+    setLoading(true);
     try {
-      const epRes = await fetch(getApi() + "/shows/" + d.id + "/episodes");
-      if (epRes.ok) { const eps = await epRes.json(); if (eps.length > 0) finalDrama.episodes = eps.length; }
+      const res = await fetch(`${TMDB_API}/search/tv?api_key=${TMDB_KEY}&language=it-IT&query=${encodeURIComponent(text.trim())}`);
+      const data = await res.json();
+      setWebResults(mapTmdb(data.results || []));
     } catch {}
-    if (!myDramas.some((x) => x.id === finalDrama.id)) setMyDramas((prev) => [finalDrama, ...prev]);
-    setP(finalDrama.id, { watchlist: true });
-    setQuery(""); setWebResults([]); setStatusMsg(""); setNav("Watch");
+    setLoading(false);
+  };
+
+  const enrichDrama = async (d: Drama): Promise<Drama> => {
+    try {
+      const res = await fetch(`${TMDB_API}/tv/${d.id}?api_key=${TMDB_KEY}&language=it-IT`);
+      if (res.ok) {
+        const det = await res.json();
+        return {
+          ...d,
+          episodes: det.number_of_episodes || d.episodes || 16,
+          description: det.overview || d.description
+        };
+      }
+    } catch {}
+    return d;
+  };
+
+  const openDrama = async (d: Drama) => {
+    setSelected(d);
+    const full = await enrichDrama(d);
+    setSelected((curr) => (curr?.id === d.id ? full : curr));
+    setMyDramas((prev) => prev.map((x) => (x.id === d.id ? full : x)));
+  };
+
+  const addToCatalog = async (d: Drama) => {
+    const full = await enrichDrama(d);
+    if (!myDramas.some((x) => x.id === full.id)) setMyDramas((prev) => [full, ...prev]);
+    setP(full.id, { watchlist: true });
+    setNav("Watch");
   };
 
   const handleBulkImport = async () => {
@@ -124,15 +152,13 @@ function App() {
     for (let i = 0; i < lines.length; i++) {
       const [rawTitle, rawCountry, rawEp] = lines[i].split("|").map((s) => s.trim());
       try {
-        const res = await fetch(getApi() + "/singlesearch/shows?q=" + encodeURIComponent(rawTitle));
-        if (res.ok) {
-          const s = await res.json();
-          let epCount = Number(rawEp) || 16;
-          if (!rawEp) {
-            const epRes = await fetch(getApi() + "/shows/" + s.id + "/episodes");
-            if (epRes.ok) { const eps = await epRes.json(); if (eps.length > 0) epCount = eps.length; }
-          }
-          fetched.push({ id: s.id, title: s.name, country: formatCountry(rawCountry || s.network?.country?.name || "Asia"), episodes: epCount, image: s.image?.medium || "", description: s.summary ? s.summary.replace(/<[^>]+>/g, "") : "" });
+        const res = await fetch(`${TMDB_API}/search/tv?api_key=${TMDB_KEY}&language=it-IT&query=${encodeURIComponent(rawTitle)}`);
+        const data = await res.json();
+        if (data.results && data.results.length > 0) {
+          const base = mapTmdb([data.results[0]])[0];
+          const full = await enrichDrama(base);
+          if (rawEp) full.episodes = Number(rawEp);
+          fetched.push(full);
           continue;
         }
       } catch {}
@@ -141,12 +167,11 @@ function App() {
     setMyDramas((prev) => [...fetched, ...prev]);
     setBulkText(""); setShowImport(false); setLoading(false); setNav("Watch");
   };
-
-  const exportBackup = () => {
+    const exportBackup = () => {
     const payload = JSON.stringify({ myDramas, tracker, folders });
     setBackupText(payload);
     navigator.clipboard?.writeText(payload);
-    alert("Backup copiato negli appunti! Salvalo nelle note del telefono.");
+    alert("Backup copiato negli appunti!");
   };
 
   const restoreBackup = () => {
@@ -155,7 +180,7 @@ function App() {
       if (data.myDramas) setMyDramas(data.myDramas);
       if (data.tracker) setTracker(data.tracker);
       if (data.folders) setFolders(data.folders);
-      alert("Lista ripristinata con successo!");
+      alert("Lista ripristinata!");
       setBackupText("");
     } catch { alert("Codice backup non valido."); }
   };
@@ -170,7 +195,8 @@ function App() {
     if (activeFolder === "In pausa") return p.paused;
     return (p.folders || []).includes(activeFolder);
   });
-    return (
+
+  return (
     <main className="sk-app">
       <header className="sk-header">
         <div><span className="sk-badge">🌸 K-DRAMA TRACKER</span><h1>Sakura Drama</h1></div>
@@ -180,7 +206,7 @@ function App() {
       {nav === "Watch" && (
         <>
           <div className="sk-sec"><h2>In corso & Da vedere</h2><span>{upNext.length} serie</span></div>
-          {upNext.length === 0 ? <div className="sk-empty">Vai su <strong>Cerca</strong> in basso per scoprire nuovi drama con locandina!</div> : (
+          {upNext.length === 0 ? <div className="sk-empty">Vai su <strong>Cerca</strong> in basso per sfogliare le classifiche K-Drama aggiornate!</div> : (
             <div className="sk-list">
               {upNext.map((d) => {
                 const p = getP(d.id);
@@ -189,7 +215,7 @@ function App() {
                     {d.image ? <img className="sk-thumb" src={d.image} alt={d.title} /> : <div className="sk-thumb-alt">🌸</div>}
                     <div className="sk-info">
                       <h3>{d.title}</h3>
-                      <p>Ep. {p.watched + 1}/{d.episodes} · {p.platform || formatCountry(d.country)}</p>
+                      <p>Ep. {p.watched + 1}/{d.episodes} · {p.platform || d.country}</p>
                       <div className="sk-bar"><div className="sk-fill" style={{ width: `${Math.round((p.watched / d.episodes) * 100)}%` }} /></div>
                     </div>
                     <button className="sk-check" onClick={(e) => { e.stopPropagation(); addEp(d); }}>✓</button>
@@ -215,17 +241,23 @@ function App() {
       {nav === "Discover" && (
         <>
           <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
-            <input className="sk-search" style={{ marginBottom: 0 }} placeholder="Cerca titolo (es. Goblin, Vincenzo)..." value={query} onChange={(e) => searchOnline(e.target.value)} />
-            <button className="sk-add-pill" onClick={() => searchOnline(query)}>Cerca</button>
+            <input className="sk-search" style={{ marginBottom: 0 }} placeholder="Cerca K-Drama, C-Drama, BL..." value={query} onChange={(e) => searchOnline(e.target.value)} />
           </div>
           <div style={{ display: "flex", gap: "6px", overflowX: "auto", paddingBottom: "12px" }}>
-            {["Love", "Seoul", "Boys", "Queen", "King", "Secret"].map((tag) => (
-              <button key={tag} className="sk-add-pill" style={{ whiteSpace: "nowrap" }} onClick={() => searchOnline(tag)}>
-                {tag === "Love" ? "Romantici" : tag === "Seoul" ? "K-Drama" : tag === "Boys" ? "BL & Youth" : tag === "Queen" ? "Storici" : tag === "King" ? "Fantasy" : "Thriller"}
+            {[
+              { id: "KR_POP", label: "K-Drama Top" },
+              { id: "KR_NEW", label: "Nuove Uscite" },
+              { id: "BL_TH", label: "BL & Thai" },
+              { id: "CN_POP", label: "C-Drama" },
+              { id: "JP_POP", label: "J-Drama" },
+              { id: "KR_ROM", label: "Romantici" }
+            ].map((t) => (
+              <button key={t.id} className="sk-add-pill" style={{ whiteSpace: "nowrap", background: !query && cat === t.id ? "#ff7eb3" : "rgba(255,126,179,0.15)", color: !query && cat === t.id ? "#121216" : "#ffb8d2" }} onClick={() => loadCategory(t.id, 1)}>
+                {t.label}
               </button>
             ))}
           </div>
-          {statusMsg && <p className="sk-muted">{statusMsg}</p>}
+          {loading && <p className="sk-muted">Caricamento catalogo in corso...</p>}
           <div className="sk-list">
             {webResults.map((d) => (
               <article className="sk-row" key={d.id} onClick={() => openDrama(d)}>
@@ -235,10 +267,14 @@ function App() {
               </article>
             ))}
           </div>
+          {!query && webResults.length > 0 && (
+            <button className="sk-btn-main" style={{ marginTop: "14px" }} onClick={() => loadCategory(cat, page + 1)}>
+              {loading ? "Carico..." : "Carica altri drama"}
+            </button>
+          )}
         </>
       )}
-
-      {nav === "Lists" && (
+            {nav === "Lists" && (
         <>
           <div style={{ display: "flex", gap: "8px", marginBottom: "16px" }}>
             <input className="sk-search" style={{ marginBottom: 0 }} placeholder="Nuova collezione (es. BL, Top Drama)..." value={newFolder} onChange={(e) => setNewFolder(e.target.value)} />
@@ -282,7 +318,7 @@ function App() {
           </div>
         </>
       )}
-            {nav === "Profile" && (
+           {nav === "Profile" && (
         <>
           <div className="sk-stats" style={{ marginBottom: "18px" }}>
             <div className="sk-stat"><strong>{totEp}</strong><span>Episodi visti</span></div>
@@ -304,23 +340,21 @@ function App() {
         <div className="sk-overlay" onClick={() => setShowImport(false)}>
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
             <h2>Importa Lista con Locandine</h2>
-            <p className="sk-muted">Scrivi un titolo per riga: scarico locandina ed episodi da solo!</p>
+            <p className="sk-muted">Scrivi un titolo per riga: scarico locandina, trama italiana ed episodi!</p>
             <textarea className="sk-area" placeholder={"Goblin\nVincenzo\nCrash Landing on You"} value={bulkText} onChange={(e) => setBulkText(e.target.value)} />
-            <button className="sk-btn-main" onClick={handleBulkImport}>{loading ? "Scarico locandine..." : "Importa tutti"}</button>
+            <button className="sk-btn-main" onClick={handleBulkImport}>{loading ? "Scarico catalogo..." : "Importa tutti"}</button>
           </div>
         </div>
       )}
-
-      {selected && (
+            {selected && (
         <div className="sk-overlay" onClick={() => setSelected(null)}>
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
             <div className="sk-m-head">
               {selected.image && <img src={selected.image} alt={selected.title} />}
-              <div><h2>{selected.title}</h2><p className="sk-muted">{formatCountry(selected.country)} · {selected.episodes} ep.</p></div>
+              <div><h2>{selected.title}</h2><p className="sk-muted">{selected.country} · {selected.episodes} ep.</p></div>
               <button className="sk-close" onClick={() => setSelected(null)}>✕</button>
             </div>
             <p className="sk-desc">{selected.description}</p>
-
             <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "10px" }}>
               {["Netflix", "Viki", "Prime", "Disney+"].map((plat) => (
                 <button key={plat} className="sk-add-pill" style={{ background: getP(selected.id).platform === plat ? "#ff7eb3" : "#24242e", color: getP(selected.id).platform === plat ? "#121216" : "#a1a1aa", fontSize: "0.74rem", padding: "5px 10px" }} onClick={() => setP(selected.id, { platform: getP(selected.id).platform === plat ? "" : plat })}>
@@ -328,7 +362,6 @@ function App() {
                 </button>
               ))}
             </div>
-
             <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "12px" }}>
               {folders.map((f) => {
                 const inF = (getP(selected.id).folders || []).includes(f);
@@ -339,7 +372,6 @@ function App() {
                 );
               })}
             </div>
-
             <div style={{ display: "grid", gridTemplateColumns: "repeat(8, 1fr)", gap: "5px", marginBottom: "12px" }}>
               {Array.from({ length: selected.episodes }, (_, i) => i + 1).map((ep) => {
                 const p = getP(selected.id);
@@ -351,7 +383,6 @@ function App() {
                 );
               })}
             </div>
-
             <div className="sk-m-btns">
               <button onClick={() => setP(selected.id, { favorite: !getP(selected.id).favorite })}>{getP(selected.id).favorite ? "❤️" : "♡"}</button>
               <button onClick={() => setP(selected.id, { paused: !getP(selected.id).paused })}>{getP(selected.id).paused ? "▶️ Riprendi" : "⏸️ Pausa"}</button>
