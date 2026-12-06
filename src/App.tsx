@@ -42,6 +42,7 @@ function App() {
   const [fCountry, setFCountry] = useState("KR");
   const [fStatus, setFStatus] = useState("");
   const [fProvider, setFProvider] = useState("");
+  const [fYear, setFYear] = useState("");
   const [fSort, setFSort] = useState("popularity.desc");
 
   const [selected, setSelected] = useState<Drama | null>(null);
@@ -226,13 +227,18 @@ function App() {
     score: s.vote_average ? Number(s.vote_average).toFixed(1) : ""
   }));
 
-  const applyDiscover = async (pageNum = 1, customCountry = fCountry, customGenre = fGenre, customStatus = fStatus, customProv = fProvider, customSort = fSort) => {
+  const applyDiscover = async (pageNum = 1, customCountry = fCountry, customGenre = fGenre, customStatus = fStatus, customProv = fProvider, customYear = fYear, customSort = fSort) => {
     setQuery(""); setPage(pageNum); setLoading(true); setErrMsg("");
     let params = `sort_by=${customSort}&without_genres=10764,10767,10763,16,10751&vote_count.gte=15`;
     if (customCountry) params += `&with_origin_country=${customCountry}`;
     if (customGenre) params += `&with_genres=${customGenre}`;
     if (customStatus) params += `&with_status=${customStatus}`;
     if (customProv) params += `&with_watch_providers=${customProv}&watch_region=IT`;
+    if (customYear === "2026") params += `&first_air_date_year=2026`;
+    if (customYear === "2025") params += `&first_air_date_year=2025`;
+    if (customYear === "2024") params += `&first_air_date_year=2024`;
+    if (customYear === "2020-2023") params += `&first_air_date.gte=2020-01-01&first_air_date.lte=2023-12-31`;
+    if (customYear === "CLASSIC") params += `&first_air_date.lte=2019-12-31`;
     try {
       const url = getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=it-IT&page=" + pageNum + "&" + params;
       const res = await fetch(url);
@@ -240,7 +246,7 @@ function App() {
       if (data.status_message) { setErrMsg(data.status_message); setLoading(false); return; }
       const mapped = mapTmdb(data.results || []);
       setWebResults((prev) => (pageNum === 1 ? mapped : [...prev, ...mapped]));
-      if (pageNum === 1 && !customGenre && !customStatus && !customProv && customCountry === "KR" && customSort === "popularity.desc") {
+      if (pageNum === 1 && !customGenre && !customStatus && !customProv && !customYear && customCountry === "KR" && customSort === "popularity.desc") {
         setTrending(mapped.slice(0, 10));
       }
     } catch { setErrMsg("Errore di rete nel caricamento TMDb."); }
@@ -248,7 +254,7 @@ function App() {
   };
 
   useEffect(() => {
-    applyDiscover(1, "KR", "", "", "", "popularity.desc");
+    applyDiscover(1, "KR", "", "", "", "", "popularity.desc");
     fetch(getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=it-IT&sort_by=first_air_date.desc&vote_count.gte=10&with_origin_country=KR|CN|TH&without_genres=10764,10767,10763,16")
       .then((r) => r.json())
       .then((d) => setLatest(mapTmdb((d.results || []).slice(0, 12))))
@@ -380,7 +386,7 @@ function App() {
     const upNext = myDramas.filter((d) => !getP(d.id).paused && ((getP(d.id).watched > 0 && getP(d.id).watched < d.episodes) || (getP(d.id).watchlist && getP(d.id).watched === 0)));
   const totEp = myDramas.reduce((s, d) => s + getP(d.id).watched, 0);
   const doneCount = myDramas.filter((d) => getP(d.id).watched === d.episodes).length;
-  const hasCustomFilter = !!(query || fGenre || fStatus || fProvider || fCountry !== "KR" || fSort !== "popularity.desc");
+  const hasCustomFilter = !!(query || fGenre || fStatus || fProvider || fYear || fCountry !== "KR" || fSort !== "popularity.desc");
 
   const folderDramas = myDramas.filter((d) => {
     const p = getP(d.id);
@@ -393,6 +399,13 @@ function App() {
 
   return (
     <main className="sk-app">
+      <div className="sk-splash">
+        <div className="sk-splash-logo">
+          <span>🌸</span>
+          <h1>SAKURA DRAMA</h1>
+        </div>
+      </div>
+
       {nav === "Discover" && (
         <>
           <header className="sk-header">
@@ -408,7 +421,7 @@ function App() {
               { id: "JP", label: "🇯🇵 J-Drama" },
               { id: "", label: "🌏 Tutti" }
             ].map((c) => (
-              <button key={c.label} className={`sk-pill ${fCountry === c.id && !query ? "active" : ""}`} onClick={() => { setFCountry(c.id); applyDiscover(1, c.id, fGenre, fStatus, fProvider, fSort); }}>
+              <button key={c.label} className={`sk-pill ${fCountry === c.id && !query ? "active" : ""}`} onClick={() => { setFCountry(c.id); applyDiscover(1, c.id, fGenre, fStatus, fProvider, fYear, fSort); }}>
                 {c.label}
               </button>
             ))}
@@ -458,7 +471,7 @@ function App() {
 
           <div className="sk-sec-bar">
             <div><h2>{query ? `Risultati per "${query}"` : "Catalogo Consigliato"}</h2><p>{webResults.length} titoli trovati</p></div>
-            {hasCustomFilter && <span className="sk-sec-link" onClick={() => { setFGenre(""); setFCountry("KR"); setFStatus(""); setFProvider(""); setFSort("popularity.desc"); applyDiscover(1, "KR", "", "", "", "popularity.desc"); }}>Azzera filtri</span>}
+            {hasCustomFilter && <span className="sk-sec-link" onClick={() => { setFGenre(""); setFCountry("KR"); setFStatus(""); setFProvider(""); setFYear(""); setFSort("popularity.desc"); applyDiscover(1, "KR", "", "", "", "", "popularity.desc"); }}>Azzera filtri</span>}
           </div>
 
           {errMsg && <p className="sk-muted" style={{ color: "#d6336c" }}>{errMsg}</p>}
@@ -523,11 +536,29 @@ function App() {
       {nav === "Lists" && (
         <>
           <header className="sk-header">
-            <h1>Liste</h1>
+            <h1>{activeFolder}</h1>
             <button className="sk-icon-btn" onClick={() => setEditLists(!editLists)} title="Gestisci liste">
               {editLists ? "✓" : "✎"}
             </button>
           </header>
+
+          <div className="sk-pills">
+            {["Watchlist", "Preferiti", "Completati", "In pausa", ...folders].map((f) => {
+              const cnt = myDramas.filter((d) => {
+                const p = getP(d.id);
+                if (f === "Watchlist") return true;
+                if (f === "Preferiti") return p.favorite;
+                if (f === "Completati") return p.watched === d.episodes;
+                if (f === "In pausa") return p.paused;
+                return (p.folders || []).includes(f);
+              }).length;
+              return (
+                <button key={f} className={`sk-pill ${activeFolder === f ? "active" : ""}`} onClick={() => setActiveFolder(f)}>
+                  {f} ({cnt})
+                </button>
+              );
+            })}
+          </div>
 
           {editLists && (
             <div className="sk-card">
@@ -559,40 +590,27 @@ function App() {
             </div>
           )}
 
-          <div className="sk-sec-bar"><div><h2>Watchlist & Raccolte</h2><p>Tocca una scheda per filtrare i tuoi titoli</p></div></div>
-          <div className="sk-grid2">
-            {["Watchlist", "Preferiti", "Completati", "In pausa", ...folders].map((f) => {
-              const cnt = myDramas.filter((d) => {
+          {folderDramas.length === 0 ? (
+            <div className="sk-card" style={{ textAlign: "center", padding: "28px 16px" }}>
+              <p className="sk-muted">Nessun drama in questa raccolta.</p>
+            </div>
+          ) : (
+            <div className="sk-grid3">
+              {folderDramas.map((d) => {
                 const p = getP(d.id);
-                if (f === "Watchlist") return true;
-                if (f === "Preferiti") return p.favorite;
-                if (f === "Completati") return p.watched === d.episodes;
-                if (f === "In pausa") return p.paused;
-                return (p.folders || []).includes(f);
-              }).length;
-              return (
-                <div key={f} className={`sk-list-box ${activeFolder === f ? "active" : ""}`} onClick={() => setActiveFolder(f)}>
-                  <div style={{ fontSize: "1.2rem" }}>{f === "Watchlist" ? "📺" : f === "Preferiti" ? "❤️" : f === "Completati" ? "✅" : f === "In pausa" ? "⏸️" : "🌸"}</div>
-                  <h3>{f}</h3>
-                  <span>{cnt} {cnt === 1 ? "titolo" : "titoli"}</span>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="sk-sec-bar"><div><h2>{activeFolder}</h2><p>{folderDramas.length} serie in questa raccolta</p></div></div>
-          <div className="sk-grid3">
-            {folderDramas.map((d) => {
-              const p = getP(d.id);
-              const badge = p.watched === d.episodes ? "Finale" : p.watched > 0 ? `Ep. ${p.watched}` : "Nuovo";
-              return (
-                <div className="sk-grid-item" key={d.id} onClick={() => openDrama(d)}>
-                  {d.image ? <img src={d.image} alt={d.title} /> : <div style={{ aspectRatio: "2/3", background: "#ffe3ed", borderRadius: "12px", display: "flex", alignItems: "center", justifyContent: "center", padding: "8px", textAlign: "center", fontSize: "0.75rem" }}>{d.title}</div>}
-                  <span className="sk-grid-badge">{badge}</span>
-                </div>
-              );
-            })}
-          </div>
+                const badge = p.watched === d.episodes ? "Finale" : p.watched > 0 ? `Ep. ${p.watched}` : "Nuovo";
+                return (
+                  <div key={d.id} onClick={() => openDrama(d)}>
+                    <div className="sk-grid-item">
+                      {d.image ? <img src={d.image} alt={d.title} /> : <div style={{ aspectRatio: "2/3", background: "#ffe3ed", borderRadius: "14px", display: "flex", alignItems: "center", justifyContent: "center", padding: "8px", textAlign: "center", fontSize: "0.75rem" }}>{d.title}</div>}
+                      <span className="sk-grid-badge">{badge}</span>
+                    </div>
+                    <div className="sk-grid-title">{d.title}</div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </>
       )}
 
@@ -750,6 +768,20 @@ function App() {
               ))}
             </div>
 
+            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#8c5871", letterSpacing: "0.06em", marginBottom: "8px" }}>ANNO DI USCITA</div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "16px" }}>
+              {[
+                { id: "", label: "Tutti" },
+                { id: "2026", label: "2026" },
+                { id: "2025", label: "2025" },
+                { id: "2024", label: "2024" },
+                { id: "2020-2023", label: "2020–2023" },
+                { id: "CLASSIC", label: "Classici" }
+              ].map((y) => (
+                <button key={y.label} className={`sk-pill ${fYear === y.id ? "active" : ""}`} onClick={() => setFYear(y.id)}>{y.label}</button>
+              ))}
+            </div>
+
             <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#8c5871", letterSpacing: "0.06em", marginBottom: "8px" }}>STATO</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "16px" }}>
               {[
@@ -786,7 +818,7 @@ function App() {
             </div>
 
             <div style={{ display: "flex", gap: "10px" }}>
-              <button className="sk-pill" style={{ flex: 1, padding: "12px" }} onClick={() => { setFGenre(""); setFCountry("KR"); setFStatus(""); setFProvider(""); setFSort("popularity.desc"); }}>
+              <button className="sk-pill" style={{ flex: 1, padding: "12px" }} onClick={() => { setFGenre(""); setFCountry("KR"); setFStatus(""); setFProvider(""); setFYear(""); setFSort("popularity.desc"); }}>
                 ✕ Cancella
               </button>
               <button className="sk-btn-main" style={{ flex: 2 }} onClick={() => { applyDiscover(1); setShowFilter(false); }}>
@@ -862,7 +894,7 @@ function App() {
                 <p style={{ fontSize: "0.76rem", color: "#8c5871" }}>Disponibilità streaming non ancora segnalata in Italia.</p>
               )}
             </div>
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "12px" }}>
+                       <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "12px" }}>
               {folders.map((f) => {
                 const inF = (getP(selected.id).folders || []).includes(f);
                 return (
