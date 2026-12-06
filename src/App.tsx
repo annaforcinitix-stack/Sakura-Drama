@@ -73,6 +73,26 @@ function App() {
   const [editLists, setEditLists] = useState(false);
   const [myDramas, setMyDramas] = useState<Drama[]>(() => JSON.parse(localStorage.getItem("sakura_v3_dramas") || "[]"));
   const [tracker, setTracker] = useState<Record<number, Prog>>(() => JSON.parse(localStorage.getItem("sakura_v3_prog") || "{}"));
+
+  const playIntroSound = () => {
+    try {
+      const Ctx = window.AudioContext || (window as any).webkitAudioContext;
+      const ctx = new Ctx();
+      [261.63, 329.63, 392.00, 523.25].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.09);
+        gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.09);
+        gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + i * 0.09 + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.09 + 1.1);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.09);
+        osc.stop(ctx.currentTime + i * 0.09 + 1.15);
+      });
+    } catch {}
+  };
     useEffect(() => { localStorage.setItem("sakura_v3_folders", JSON.stringify(folders)); }, [folders]);
   useEffect(() => { localStorage.setItem("sakura_v3_dramas", JSON.stringify(myDramas)); }, [myDramas]);
   useEffect(() => { localStorage.setItem("sakura_v3_prog", JSON.stringify(tracker)); }, [tracker]);
@@ -415,10 +435,11 @@ function App() {
 
   return (
     <main className="sk-app">
-      <div className="sk-splash">
+      <div className="sk-splash" onClick={playIntroSound}>
         <div className="sk-splash-logo">
-          <span>🌸</span>
+          <img src="/icon-192.png" alt="Sakura Drama" />
           <h1>SAKURA DRAMA</h1>
+          <div className="sk-splash-bar" />
         </div>
       </div>
 
@@ -938,8 +959,16 @@ function App() {
                   ))}
                 </div>
               ) : (
-                <p style={{ fontSize: "0.76rem", color: "#8c5871" }}>Disponibilità streaming non ancora segnalata in Italia.</p>
+                <p style={{ fontSize: "0.76rem", color: "#8c5871" }}>Disponibilità su Netflix/Prime non segnalata in Italia.</p>
               )}
+              <a
+                href={"https://" + ["www", "viki", "com"].join(".") + "/search?q=" + encodeURIComponent(selected.title)}
+                target="_blank"
+                rel="noreferrer"
+                style={{ display: "inline-flex", alignItems: "center", gap: "6px", marginTop: "8px", background: "#0080ff", color: "#ffffff", padding: "6px 12px", borderRadius: "99px", fontSize: "0.76rem", fontWeight: 800, textDecoration: "none" }}
+              >
+                ▶ Cerca su Rakuten Viki
+              </a>
             </div>
                         <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "12px" }}>
               {folders.map((f) => {
