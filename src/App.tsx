@@ -471,23 +471,37 @@ function App() {
     setLoading(true);
     const fetched: Drama[] = [];
     for (let i = 0; i < lines.length; i++) {
-      const [rawTitle, rawCountry, rawEp] = lines[i].split("|").map((s) => s.trim());
+      const line = lines[i];
+      const idMatch = line.match(/[?&]id=(\d+)/);
       try {
-        const url = getTmdb() + "/search/tv?api_key=" + TMDB_KEY + "&language=en-US&query=" + encodeURIComponent(rawTitle);
+        if (idMatch) {
+          const tmdbId = Number(idMatch[1]);
+          if (myDramas.some((x) => x.id === tmdbId) || fetched.some((x) => x.id === tmdbId)) continue;
+          const detRes = await fetch(getTmdb() + "/tv/" + tmdbId + "?api_key=" + TMDB_KEY + "&language=en-US");
+          if (detRes.ok) {
+            const det = await detRes.json();
+            const base = mapTmdb([det])[0];
+            const full = await enrichDrama(base);
+            fetched.push(full);
+            continue;
+          }
+        }
+        if (line.startsWith("http")) continue;
+        const cleanTitle = line.replace(/^\d+[\.\)\-\s]+/, "").split("|")[0].trim();
+        if (cleanTitle.length < 2) continue;
+        const url = getTmdb() + "/search/tv?api_key=" + TMDB_KEY + "&language=en-US&query=" + encodeURIComponent(cleanTitle);
         const res = await fetch(url);
         const data = await res.json();
         if (data.results && data.results.length > 0) {
           const base = mapTmdb([data.results[0]])[0];
+          if (myDramas.some((x) => x.id === base.id) || fetched.some((x) => x.id === base.id)) continue;
           const full = await enrichDrama(base);
-          if (rawEp) full.episodes = Number(rawEp);
           fetched.push(full);
-          continue;
         }
       } catch {}
-      fetched.push({ id: Date.now() + i, title: rawTitle, country: rawCountry || "Corea del Sud", episodes: Number(rawEp) || 16, image: "", description: "" });
     }
     setMyDramas((prev) => [...fetched, ...prev]);
-    setBulkText(""); setShowImport(false); setLoading(false); setNav("Watch");
+    setBulkText(""); setShowImport(false); setLoading(false); setNav("Lists");
   };
 
   const exportBackup = () => {
@@ -1183,7 +1197,7 @@ function App() {
         <div className="sk-overlay" onClick={() => setShowImport(false)}>
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
             <h2 style={{ marginBottom: "6px" }}>Importa Lista con Locandine</h2>
-            <p className="sk-muted">Scrivi un titolo per riga: scarico locandina, trama italiana ed episodi.</p>
+            <p className="sk-muted">Incolla titoli (uno per riga) o il testo condiviso da Sofa Time: scarico locandina, trama ed episodi.</p>
             <textarea className="sk-area" placeholder={"Goblin\nVincenzo\nCrash Landing on You"} value={bulkText} onChange={(e) => setBulkText(e.target.value)} />
             <button className="sk-btn-main" onClick={handleBulkImport}>{loading ? "Scarico catalogo..." : "Importa tutti"}</button>
           </div>
@@ -1207,7 +1221,7 @@ function App() {
           </div>
         </div>
       )}
-           {selected && (
+            {selected && (
         <div className="sk-overlay" onClick={() => setSelected(null)}>
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
             <div className="sk-m-head">
