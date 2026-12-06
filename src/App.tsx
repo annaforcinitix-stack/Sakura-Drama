@@ -3,7 +3,8 @@ import "./App.css";
 
 type Provider = { provider_name: string; logo_path: string; };
 type CastMember = { name: string; profile_path: string; };
-type Drama = { id: number; title: string; country: string; episodes: number; image: string; description: string; providers?: Provider[]; watchLink?: string; trailerKey?: string; cast?: CastMember[]; };
+type ReviewItem = { author: string; content: string; rating?: number; };
+type Drama = { id: number; title: string; country: string; episodes: number; image: string; description: string; score?: string; providers?: Provider[]; watchLink?: string; trailerKey?: string; cast?: CastMember[]; reviews?: ReviewItem[]; };
 type Prog = { watched: number; watchedList?: number[]; rating: number; note: string; favorite: boolean; watchlist: boolean; paused?: boolean; folders?: string[]; };
 type ChatMsg = { id: string; user: string; avatar?: string; ep: string; text: string; spoiler: boolean; time: string; };
 type UserAcc = { uid: string; email: string; nick: string; avatar?: string; token: string; };
@@ -235,7 +236,6 @@ function App() {
   const searchOnline = async (text: string) => {
     setQuery(text);
     if (text.trim().length < 2) { if (!text.trim()) loadCategory(cat, 1); return; }
-    
     setLoading(true); setErrMsg("");
     try {
       const url = getTmdb() + "/search/tv?api_key=" + TMDB_KEY + "&language=it-IT&query=" + encodeURIComponent(text.trim());
@@ -248,17 +248,19 @@ function App() {
 
   const enrichDrama = async (d: Drama): Promise<Drama> => {
     try {
-      const [detRes, provRes, vidRes, credRes] = await Promise.all([
+      const [detRes, provRes, vidRes, credRes, revRes] = await Promise.all([
         fetch(getTmdb() + "/tv/" + d.id + "?api_key=" + TMDB_KEY + "&language=it-IT"),
         fetch(getTmdb() + "/tv/" + d.id + "/watch/providers?api_key=" + TMDB_KEY),
         fetch(getTmdb() + "/tv/" + d.id + "/videos?api_key=" + TMDB_KEY),
-        fetch(getTmdb() + "/tv/" + d.id + "/credits?api_key=" + TMDB_KEY)
+        fetch(getTmdb() + "/tv/" + d.id + "/credits?api_key=" + TMDB_KEY),
+        fetch(getTmdb() + "/tv/" + d.id + "/reviews?api_key=" + TMDB_KEY)
       ]);
-      let next = { ...d };
+      let next: any = { ...d };
       if (detRes.ok) {
         const det = await detRes.json();
         next.episodes = det.number_of_episodes || d.episodes || 16;
         next.description = det.overview || d.description;
+        if (det.vote_average) next.score = Number(det.vote_average).toFixed(1);
       }
       if (provRes.ok) {
         const prov = await provRes.json();
@@ -273,6 +275,10 @@ function App() {
       if (credRes.ok) {
         const cred = await credRes.json();
         next.cast = (cred.cast || []).slice(0, 4).map((c: any) => ({ name: c.name, profile_path: c.profile_path }));
+      }
+      if (revRes.ok) {
+        const rev = await revRes.json();
+        next.reviews = (rev.results || []).slice(0, 3).map((r: any) => ({ author: r.author, content: r.content, rating: r.author_details?.rating }));
       }
       return next;
     } catch {}
@@ -445,7 +451,7 @@ function App() {
           )}
         </>
       )}
-           {nav === "Discover" && (
+            {nav === "Discover" && (
         <>
           <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
             <input className="sk-search" style={{ marginBottom: 0 }} placeholder="Cerca K-Drama, C-Drama, BL..." value={query} onChange={(e) => searchOnline(e.target.value)} />
@@ -517,6 +523,23 @@ function App() {
             })}
           </div>
           <div className="sk-sec"><h2>{activeFolder}</h2><span>{folderDramas.length} serie</span></div>
+          {!["Preferiti", "Completati", "In pausa"].includes(activeFolder) && myDramas.length > 0 && (
+            <div style={{ background: "#ffffff", border: "1.5px solid #ffc2d6", borderRadius: "16px", padding: "10px 12px", marginBottom: "14px" }}>
+              <div style={{ fontSize: "0.76rem", fontWeight: 800, color: "#d6336c", marginBottom: "8px" }}>
+                + Tocca un titolo dalla tua libreria per aggiungerlo a "{activeFolder}":
+              </div>
+              <div style={{ display: "flex", gap: "6px", overflowX: "auto", paddingBottom: "4px" }}>
+                {myDramas.map((d) => {
+                  const inF = (getP(d.id).folders || []).includes(activeFolder);
+                  return (
+                    <button key={d.id} onClick={() => toggleFolder(d.id, activeFolder)} className="sk-add-pill" style={{ whiteSpace: "nowrap", fontSize: "0.74rem", background: inF ? "#d6336c" : "#fff0f5", color: inF ? "#ffffff" : "#4a152c", border: "1px solid #ff9ec0" }}>
+                      {inF ? `✓ ${d.title}` : `+ ${d.title}`}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "10px" }}>
             {folderDramas.map((d) => (
               <div key={d.id} onClick={() => openDrama(d)} style={{ cursor: "pointer" }}>
@@ -630,7 +653,7 @@ function App() {
               {selected.image && <img src={selected.image} alt={selected.title} />}
               <div>
                 <h2>{selected.title}</h2>
-                <p className="sk-muted">{selected.country} · {selected.episodes} ep.</p>
+                <p className="sk-muted">{selected.country} · {selected.episodes} ep. {selected.score ? `· ★ ${selected.score}/10` : ""}</p>
                 {selected.trailerKey && (
                   <a href={"https://" + ["www", "youtube", "com"].join(".") + "/watch?v=" + selected.trailerKey} target="_blank" rel="noreferrer" className="sk-add-pill" style={{ display: "inline-block", marginTop: "6px", textDecoration: "none", fontSize: "0.74rem" }}>
                     ▶ Guarda Trailer
@@ -689,7 +712,18 @@ function App() {
                 );
               })}
             </div>
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "7px", marginBottom: "14px" }}>
+
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+              <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#9c4668" }}>Episodi ({getP(selected.id).watched}/{selected.episodes})</span>
+              <button className="sk-add-pill" style={{ fontSize: "0.72rem", padding: "4px 10px" }} onClick={() => {
+                const allDone = getP(selected.id).watched === selected.episodes;
+                const nextList = allDone ? [] : Array.from({ length: selected.episodes }, (_, i) => i + 1);
+                setP(selected.id, { watchedList: nextList, watched: nextList.length, watchlist: false });
+              }}>
+                {getP(selected.id).watched === selected.episodes ? "↺ Azzera tutti" : "✓ Segna tutti visti"}
+              </button>
+            </div>
+                       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "7px", marginBottom: "14px" }}>
               {Array.from({ length: selected.episodes }, (_, i) => i + 1).map((ep) => {
                 const p = getP(selected.id);
                 const done = p.watchedList && p.watchedList.length > 0 ? p.watchedList.includes(ep) : ep <= p.watched;
@@ -717,6 +751,24 @@ function App() {
               ))}
             </div>
             <textarea className="sk-area" style={{ minHeight: "48px" }} placeholder="Note private..." value={getP(selected.id).note} onChange={(e) => setP(selected.id, { note: e.target.value })} />
+
+            {selected.reviews && selected.reviews.length > 0 && (
+              <div style={{ marginTop: "12px", borderTop: "1px solid #ffc2d6", paddingTop: "12px" }}>
+                <strong style={{ display: "block", fontSize: "0.88rem", color: "#d6336c", marginBottom: "8px" }}>⭐ Recensioni del pubblico</strong>
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "160px", overflowY: "auto" }}>
+                  {selected.reviews.map((r, idx) => (
+                    <div key={idx} style={{ background: "#ffffff", border: "1px solid #ffc2d6", borderRadius: "14px", padding: "9px 11px" }}>
+                      <div style={{ fontSize: "0.74rem", fontWeight: 800, color: "#d6336c", marginBottom: "3px" }}>
+                        {r.author} {r.rating ? `· ★ ${r.rating}/10` : ""}
+                      </div>
+                      <p style={{ fontSize: "0.78rem", color: "#4a152c", lineHeight: 1.4 }}>
+                        {r.content.length > 220 ? r.content.slice(0, 220) + "..." : r.content}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div style={{ marginTop: "14px", borderTop: "1px solid #ffc2d6", paddingTop: "12px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
@@ -787,7 +839,7 @@ function App() {
           <small>Liste</small>
         </button>
         <button className={nav === "Profile" ? "active" : ""} onClick={() => setNav("Profile")}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           <small>Profilo</small>
         </button>
       </nav>
