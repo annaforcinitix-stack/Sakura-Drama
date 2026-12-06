@@ -1,12 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://w3.org" viewBox="0 0 512 512" width="512" height="512">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#ff5c97"/>
-      <stop offset="100%" stop-color="#5e092b"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="116" fill="#9e1147"/>
+  <rect x="16" y="16" width="480" height="480" rx="104" fill="#d61f62"/>
   <path d="M256 68C284 126 342 135 382 100C372 158 406 200 448 210C400 245 390 302 418 345C360 334 318 364 305 422C275 368 237 368 207 422C194 364 152 334 94 345C122 302 112 245 64 210C106 200 140 158 130 100C170 135 228 126 256 68Z" fill="#ffe3ee"/>
   <polygon points="232,186 322,238 232,290" fill="#7a0c36"/>
-  <text x="256" y="472" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="900" font-size="38" letter-spacing="4">SAKURA K-DRAMA</text>
+  <text x="256" y="472" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-weight="bold" font-size="36" letter-spacing="3">SAKURA K-DRAMA</text>
 </svg>
