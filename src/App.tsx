@@ -48,11 +48,30 @@ function App() {
 
   const createFolder = () => {
     const name = newFolder.trim();
-    if (name && !folders.includes(name)) {
-      setFolders([...folders, name]);
-      setActiveFolder(name);
-    }
+    if (name && !folders.includes(name)) { setFolders([...folders, name]); setActiveFolder(name); }
     setNewFolder("");
+  };
+
+  const renameFolder = (oldName: string) => {
+    const nextName = window.prompt("Nuovo nome per la collezione:", oldName)?.trim();
+    if (!nextName || nextName === oldName || folders.includes(nextName)) return;
+    setFolders((prev) => prev.map((f) => (f === oldName ? nextName : f)));
+    setTracker((prev) => {
+      const copy = { ...prev };
+      Object.keys(copy).forEach((k) => {
+        const id = Number(k);
+        if (copy[id]?.folders?.includes(oldName)) {
+          copy[id] = { ...copy[id], folders: copy[id].folders!.map((f) => (f === oldName ? nextName : f)) };
+        }
+      });
+      return copy;
+    });
+    if (activeFolder === oldName) setActiveFolder(nextName);
+  };
+
+  const deleteFolder = (name: string) => {
+    setFolders((prev) => prev.filter((f) => f !== name));
+    if (activeFolder === name) setActiveFolder("Preferiti");
   };
     const openDrama = async (d: Drama) => {
     setSelected(d);
@@ -73,17 +92,14 @@ function App() {
   const searchOnline = async (text: string) => {
     setQuery(text);
     if (text.trim().length < 2) { setWebResults([]); setStatusMsg(""); return; }
-    setLoading(true);
-    setStatusMsg("Ricerca locandine in corso...");
+    setLoading(true); setStatusMsg("Ricerca locandine in corso...");
     try {
       const res = await fetch(getApi() + "/search/shows?q=" + encodeURIComponent(text.trim()));
       const data = await res.json();
       const mapped: Drama[] = data.slice(0, 8).map((item: any) => ({
-        id: item.show.id,
-        title: item.show.name,
+        id: item.show.id, title: item.show.name,
         country: formatCountry(item.show.network?.country?.name || item.show.webChannel?.country?.name || "Asia"),
-        episodes: 16,
-        image: item.show.image?.medium || "",
+        episodes: 16, image: item.show.image?.medium || "",
         description: item.show.summary ? item.show.summary.replace(/<[^>]+>/g, "") : "Drama aggiunto."
       }));
       setWebResults(mapped);
@@ -183,7 +199,7 @@ function App() {
       {nav === "Discover" && (
         <>
           <div style={{ display: "flex", gap: "8px", marginBottom: "14px" }}>
-            <input className="sk-search" style={{ marginBottom: 0 }} placeholder="🔎 Cerca drama (es. Goblin, Vincenzo)..." value={query} onChange={(e) => searchOnline(e.target.value)} />
+            <input className="sk-search" style={{ marginBottom: 0 }} placeholder="Cerca drama (es. Goblin, Vincenzo)..." value={query} onChange={(e) => searchOnline(e.target.value)} />
             <button className="sk-add-pill" onClick={() => searchOnline(query)}>Cerca</button>
           </div>
           {statusMsg && <p className="sk-muted">{statusMsg}</p>}
@@ -198,8 +214,7 @@ function App() {
           </div>
         </>
       )}
-
-      {nav === "Lists" && (
+            {nav === "Lists" && (
         <>
           <div style={{ display: "flex", gap: "8px", marginBottom: "18px" }}>
             <input className="sk-search" style={{ marginBottom: 0 }} placeholder="Nuova collezione (es. BL, Top Drama)..." value={newFolder} onChange={(e) => setNewFolder(e.target.value)} />
@@ -208,6 +223,7 @@ function App() {
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "10px", marginBottom: "20px" }}>
             {["Preferiti", "Completati", ...folders].map((f) => {
+              const isCustom = f !== "Preferiti" && f !== "Completati";
               const count = myDramas.filter((d) => {
                 const p = getP(d.id);
                 if (f === "Preferiti") return p.favorite;
@@ -216,18 +232,16 @@ function App() {
               }).length;
               const isSel = activeFolder === f;
               return (
-                <div
-                  key={f}
-                  onClick={() => setActiveFolder(f)}
-                  style={{
-                    background: isSel ? "linear-gradient(135deg, rgba(255,117,140,0.25), rgba(255,126,179,0.12))" : "#1c1c24",
-                    border: isSel ? "1.5px solid #ff7eb3" : "1px solid rgba(255,255,255,0.06)",
-                    borderRadius: "16px",
-                    padding: "14px",
-                    cursor: "pointer"
-                  }}
-                >
-                  <div style={{ fontSize: "0.95rem", fontWeight: 700, color: "#fff", marginBottom: "4px" }}>{f}</div>
+                <div key={f} onClick={() => setActiveFolder(f)} style={{ background: isSel ? "linear-gradient(135deg, rgba(255,117,140,0.25), rgba(255,126,179,0.12))" : "#1c1c24", border: isSel ? "1.5px solid #ff7eb3" : "1px solid rgba(255,255,255,0.06)", borderRadius: "16px", padding: "14px", cursor: "pointer", position: "relative" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
+                    <span style={{ fontSize: "0.95rem", fontWeight: 700, color: "#fff" }}>{f}</span>
+                    {isCustom && (
+                      <div style={{ display: "flex", gap: "6px" }} onClick={(e) => e.stopPropagation()}>
+                        <button onClick={() => renameFolder(f)} style={{ background: "none", border: "none", color: "#ffb8d2", fontSize: "0.85rem", cursor: "pointer" }}>✎</button>
+                        <button onClick={() => deleteFolder(f)} style={{ background: "none", border: "none", color: "#8e8e98", fontSize: "0.85rem", cursor: "pointer" }}>✕</button>
+                      </div>
+                    )}
+                  </div>
                   <div style={{ fontSize: "0.78rem", color: isSel ? "#ffb8d2" : "#8e8e98" }}>{count} {count === 1 ? "titolo" : "titoli"}</div>
                 </div>
               );
@@ -236,16 +250,12 @@ function App() {
 
           <div className="sk-sec"><h2>{activeFolder}</h2><span>{folderDramas.length} serie</span></div>
           {folderDramas.length === 0 ? (
-            <div className="sk-empty">Collezione vuota. Apri un drama e seleziona <strong>+ {activeFolder}</strong> per aggiungerlo qui.</div>
+            <div className="sk-empty">Collezione vuota. Apri un drama e tocca <strong>+ {activeFolder}</strong>.</div>
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "10px" }}>
               {folderDramas.map((d) => (
                 <div key={d.id} onClick={() => openDrama(d)} style={{ cursor: "pointer" }}>
-                  {d.image ? (
-                    <img src={d.image} alt={d.title} style={{ width: "100%", aspectRatio: "2/3", objectFit: "cover", borderRadius: "12px", marginBottom: "5px" }} />
-                  ) : (
-                    <div className="sk-poster-alt" style={{ width: "100%", height: "145px" }}><span>{d.title}</span></div>
-                  )}
+                  {d.image ? <img src={d.image} alt={d.title} style={{ width: "100%", aspectRatio: "2/3", objectFit: "cover", borderRadius: "12px", marginBottom: "5px" }} /> : <div className="sk-poster-alt" style={{ width: "100%", height: "145px" }}><span>{d.title}</span></div>}
                   <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "#f5f5f7", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{d.title}</div>
                 </div>
               ))}
@@ -253,8 +263,7 @@ function App() {
           )}
         </>
       )}
-
-      {nav === "Profile" && (
+           {nav === "Profile" && (
         <div className="sk-stats">
           <div className="sk-stat"><strong>{totEp}</strong><span>Episodi visti</span></div>
           <div className="sk-stat"><strong>{doneCount}</strong><span>Completati</span></div>
@@ -266,10 +275,10 @@ function App() {
       {showImport && (
         <div className="sk-overlay" onClick={() => setShowImport(false)}>
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
-            <h2>📥 Importa Lista con Locandine</h2>
+            <h2>Importa Lista con Locandine</h2>
             <p className="sk-muted">Scrivi un titolo per riga: scarico locandina ed episodi da solo!</p>
             <textarea className="sk-area" placeholder={"Goblin\nVincenzo\nCrash Landing on You"} value={bulkText} onChange={(e) => setBulkText(e.target.value)} />
-            <button className="sk-btn-main" onClick={handleBulkImport}>{loading ? "Scarico locandine..." : "✨ Importa tutti"}</button>
+            <button className="sk-btn-main" onClick={handleBulkImport}>{loading ? "Scarico locandine..." : "Importa tutti"}</button>
           </div>
         </div>
       )}
@@ -307,14 +316,25 @@ function App() {
             <textarea className="sk-area" style={{ minHeight: "60px" }} placeholder="Note personali..." value={getP(selected.id).note} onChange={(e) => setP(selected.id, { note: e.target.value })} />
           </div>
         </div>
-            )}
+      )}
 
       <nav className="sk-nav">
-        {[{ id: "Watch", label: "Home", ico: "🌸" }, { id: "Discover", label: "Cerca", ico: "🔎" }, { id: "Lists", label: "Liste", ico: "📁" }, { id: "Profile", label: "Profilo", ico: "👤" }].map((t) => (
-          <button key={t.id} className={nav === t.id ? "active" : ""} onClick={() => setNav(t.id)}>
-            <span>{t.ico}</span><small>{t.label}</small>
-          </button>
-        ))}
+        <button className={nav === "Watch" ? "active" : ""} onClick={() => setNav("Watch")}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <small>Home</small>
+        </button>
+        <button className={nav === "Discover" ? "active" : ""} onClick={() => setNav("Discover")}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <small>Cerca</small>
+        </button>
+        <button className={nav === "Lists" ? "active" : ""} onClick={() => setNav("Lists")}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <small>Liste</small>
+        </button>
+        <button className={nav === "Profile" ? "active" : ""} onClick={() => setNav("Profile")}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <small>Profilo</small>
+        </button>
       </nav>
     </main>
   );
