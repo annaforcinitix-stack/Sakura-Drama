@@ -33,11 +33,14 @@ function App() {
   const [page, setPage] = useState(1);
   const [trending, setTrending] = useState<Drama[]>([]);
   const [latest, setLatest] = useState<Drama[]>([]);
+  const [romanceRow, setRomanceRow] = useState<Drama[]>([]);
+  const [crimeRow, setCrimeRow] = useState<Drama[]>([]);
   const [webResults, setWebResults] = useState<Drama[]>([]);
   const [errMsg, setErrMsg] = useState("");
   const [loading, setLoading] = useState(false);
 
   const [showFilter, setShowFilter] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const [fGenre, setFGenre] = useState("");
   const [fCountry, setFCountry] = useState("KR");
   const [fStatus, setFStatus] = useState("");
@@ -52,7 +55,7 @@ function App() {
   const [backupText, setBackupText] = useState("");
 
   const [user, setUser] = useState<UserAcc | null>(() => JSON.parse(localStorage.getItem("sakura_user_acc") || "null"));
-  const [avatar, setAvatar] = useState<string>(() => localStorage.getItem("sakura_avatar") || "🌸");
+  const [avatar, setAvatar] = useState<string>(() => localStorage.getItem("sakura_avatar") || "");
   const [cover, setCover] = useState<string>(() => localStorage.getItem("sakura_cover") || "");
   const [authMode, setAuthMode] = useState<"login" | "signup">("signup");
   const [authEmail, setAuthEmail] = useState("");
@@ -240,7 +243,7 @@ function App() {
     const nick = user?.nick || chatUser.trim() || "Fan K-Drama";
     localStorage.setItem("sakura_chat_user", nick);
     const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    const msg = { user: nick, avatar, ep: chatEp, text: chatText.trim(), spoiler: chatSpoiler, time: now };
+    const msg = { user: nick, avatar: avatar || "S", ep: chatEp, text: chatText.trim(), spoiler: chatSpoiler, time: now };
     setChatText(""); setChatSpoiler(false);
     try {
       await fetch(getChatDb() + "/chats/" + selected.id + ".json", {
@@ -274,7 +277,8 @@ function App() {
     if (customYear === "2025") params += `&first_air_date_year=2025`;
     if (customYear === "2024") params += `&first_air_date_year=2024`;
     if (customYear === "2020-2023") params += `&first_air_date.gte=2020-01-01&first_air_date.lte=2023-12-31`;
-    if (customYear === "CLASSIC") params += `&first_air_date.lte=2019-12-31`;
+    if (customYear === "2010s") params += `&first_air_date.gte=2010-01-01&first_air_date.lte=2019-12-31`;
+    if (customYear === "2000s") params += `&first_air_date.gte=2000-01-01&first_air_date.lte=2009-12-31`;
     try {
       const url = getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=it-IT&page=" + pageNum + "&" + params;
       const res = await fetch(url);
@@ -294,6 +298,14 @@ function App() {
     fetch(getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=it-IT&sort_by=first_air_date.desc&vote_count.gte=10&with_origin_country=KR|CN|TH&without_genres=10764,10767,10763,16")
       .then((r) => r.json())
       .then((d) => setLatest(mapTmdb((d.results || []).slice(0, 12))))
+      .catch(() => {});
+    fetch(getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=it-IT&sort_by=popularity.desc&with_origin_country=KR&with_genres=10749&without_genres=10764,10767,10763,16")
+      .then((r) => r.json())
+      .then((d) => setRomanceRow(mapTmdb((d.results || []).slice(0, 10))))
+      .catch(() => {});
+    fetch(getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=it-IT&sort_by=popularity.desc&with_origin_country=KR&with_genres=80,9648&without_genres=10764,10767,10763,16")
+      .then((r) => r.json())
+      .then((d) => setCrimeRow(mapTmdb((d.results || []).slice(0, 10))))
       .catch(() => {});
   }, []);
 
@@ -437,7 +449,9 @@ function App() {
     <main className="sk-app">
       <div className="sk-splash" onClick={playIntroSound}>
         <div className="sk-splash-logo">
-          <img src="/icon-192.png" alt="Sakura Drama" />
+          <div style={{ width: "84px", height: "84px", borderRadius: "24px", background: "linear-gradient(135deg, #ff75a0, #e63973)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 12px 28px rgba(230, 57, 115, 0.25)", marginBottom: "14px" }}>
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="#ffffff"><path d="M12 2c1.2 2.8 3.6 3.2 5.4 1.6-.4 2.8 1.2 4.8 3.8 5.2-2.4 1.6-2.8 4.2-1.2 6.4-2.8-.6-5 .8-5.6 3.6-1.4-2.4-4.2-2.4-5.6 0-.6-2.8-2.8-4.2-5.6-3.6 1.6-2.2 1.2-4.8-1.2-6.4 2.6-.4 4.2-2.4 3.8-5.2 1.8 1.6 4.2 1.2 5.4-1.6z"/></svg>
+          </div>
           <h1>SAKURA DRAMA</h1>
           <div className="sk-splash-bar" />
         </div>
@@ -445,18 +459,13 @@ function App() {
 
       {nav === "Discover" && (
         <>
-          <header className="sk-header">
-            <h1>Scopri</h1>
-            <button className="sk-add-pill" onClick={() => setShowImport(true)}>+ Importa</button>
-          </header>
-
           <div className="sk-pills">
             {[
-              { id: "KR", label: "🇰🇷 K-Drama" },
-              { id: "TH|TW", label: "💞 BL & Thai" },
-              { id: "CN", label: "🇨🇳 C-Drama" },
-              { id: "JP", label: "🇯🇵 J-Drama" },
-              { id: "", label: "🌏 Tutti" }
+              { id: "KR", label: "K-DRAMA" },
+              { id: "TH|TW", label: "BL & THAI" },
+              { id: "CN", label: "C-DRAMA" },
+              { id: "JP", label: "J-DRAMA" },
+              { id: "", label: "TUTTI" }
             ].map((c) => (
               <button key={c.label} className={`sk-pill ${fCountry === c.id && !query ? "active" : ""}`} onClick={() => { setFCountry(c.id); applyDiscover(1, c.id, fGenre, fStatus, fProvider, fYear, fSort); }}>
                 {c.label}
@@ -465,15 +474,17 @@ function App() {
           </div>
 
           <div className="sk-search-bar">
-            <span style={{ color: "#8c5871" }}>🔍</span>
-            <input placeholder="Cerca drama, serie o titoli..." value={query} onChange={(e) => searchOnline(e.target.value)} />
-            <button className="sk-filter-btn" onClick={() => setShowFilter(true)} title="Filtri avanzati">☰</button>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7a6870" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input placeholder="Serie TV, drama o titoli..." value={query} onChange={(e) => searchOnline(e.target.value)} />
+            <button className="sk-filter-btn" onClick={() => setShowFilter(true)} title="Filtri">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+            </button>
           </div>
 
           {!hasCustomFilter && trending.length > 0 && (
             <>
               <div className="sk-sec-bar">
-                <div><h2>Trending</h2><p>I drama più visti e commentati del momento</p></div>
+                <div><h2>Trending</h2><p>Most watched and talked-about picks right now</p></div>
               </div>
               <div className="sk-wide-row">
                 {trending.slice(0, 6).map((d) => (
@@ -481,7 +492,7 @@ function App() {
                     <img src={d.backdrop || d.image} alt={d.title} />
                     <div className="sk-wide-grad">
                       <h3>{d.title}</h3>
-                      <span>{d.firstAir ? d.firstAir.slice(0, 4) : "Serie"} · {d.country} {d.score ? `· ★ ${d.score}` : ""}</span>
+                      <span>{d.firstAir ? d.firstAir.slice(0, 4) : "Serie"} · {d.country} {d.score ? `· ${d.score}/10` : ""}</span>
                     </div>
                   </div>
                 ))}
@@ -498,43 +509,95 @@ function App() {
                 {latest.map((d) => (
                   <div className="sk-poster" key={d.id} onClick={() => openDrama(d)}>
                     <img src={d.image} alt={d.title} />
-                    <strong>{d.title}</strong>
-                    <span>{d.country}</span>
                   </div>
                 ))}
               </div>
             </>
           )}
 
-          <div className="sk-sec-bar">
-            <div><h2>{query ? `Risultati per "${query}"` : "Catalogo Consigliato"}</h2><p>{webResults.length} titoli trovati</p></div>
-            {hasCustomFilter && <span className="sk-sec-link" onClick={() => { setFGenre(""); setFCountry("KR"); setFStatus(""); setFProvider(""); setFYear(""); setFSort("popularity.desc"); applyDiscover(1, "KR", "", "", "", "", "popularity.desc"); }}>Azzera filtri</span>}
-          </div>
-
-          {errMsg && <p className="sk-muted" style={{ color: "#d6336c" }}>{errMsg}</p>}
-          {loading && <p className="sk-muted">Caricamento in corso...</p>}
-
-          <div>
-            {webResults.map((d) => (
-              <article className="sk-row" key={d.id} onClick={() => openDrama(d)}>
-                {d.image ? <img className="sk-thumb" src={d.image} alt={d.title} /> : <div className="sk-thumb" style={{ background: "#ffe3ed", display: "flex", alignItems: "center", justifyContent: "center" }}>🌸</div>}
-                <div className="sk-info">
-                  <h3>{d.title}</h3>
-                  <p>{d.country} {d.firstAir ? `· ${d.firstAir.slice(0, 4)}` : ""} {d.score ? `· ★ ${d.score}` : ""}</p>
-                </div>
-                <button className="sk-add-pill" onClick={(e) => { e.stopPropagation(); addToCatalog(d); }}>+ Lista</button>
-              </article>
-            ))}
-          </div>
-
-          {!query && webResults.length > 0 && (
-            <button className="sk-btn-main" style={{ marginTop: "10px" }} onClick={() => applyDiscover(page + 1)}>
-              {loading ? "Carico..." : "Carica altri titoli"}
-            </button>
+          {!hasCustomFilter && romanceRow.length > 0 && (
+            <>
+              <div className="sk-sec-bar">
+                <div><h2>Romantico</h2><p>Serie TV popolari in Romantico</p></div>
+                <span className="sk-sec-link" onClick={() => { setFGenre("10749"); applyDiscover(1, fCountry, "10749", fStatus, fProvider, fYear, fSort); }}>Vedi tutto</span>
+              </div>
+              <div className="sk-carousel">
+                {romanceRow.map((d) => (
+                  <div className="sk-poster" key={d.id} onClick={() => openDrama(d)}>
+                    <img src={d.image} alt={d.title} />
+                  </div>
+                ))}
+              </div>
+            </>
           )}
-        </>
-      )}
-            {nav === "Watch" && (
+
+          {!hasCustomFilter && crimeRow.length > 0 && (
+            <>
+              <div className="sk-sec-bar">
+                <div><h2>Crime & Mistero</h2><p>Serie TV popolari in Crime e Mistero</p></div>
+                <span className="sk-sec-link" onClick={() => { setFGenre("80"); applyDiscover(1, fCountry, "80", fStatus, fProvider, fYear, fSort); }}>Vedi tutto</span>
+              </div>
+              <div className="sk-carousel">
+                {crimeRow.map((d) => (
+                  <div className="sk-poster" key={d.id} onClick={() => openDrama(d)}>
+                    <img src={d.image} alt={d.title} />
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
+          {!hasCustomFilter && (
+            <>
+              <div className="sk-sec-bar">
+                <div><h2>Decenni</h2><p>Esplora i drama per decennio</p></div>
+              </div>
+              <div className="sk-carousel">
+                <div className="sk-decade-card" style={{ background: "linear-gradient(135deg, #e63973, #ff85a1)" }} onClick={() => { setFYear("2020-2023"); applyDiscover(1, fCountry, fGenre, fStatus, fProvider, "2020-2023", fSort); }}>2020s</div>
+                <div className="sk-decade-card" style={{ background: "linear-gradient(135deg, #3b82f6, #14b8a6)" }} onClick={() => { setFYear("2010s"); applyDiscover(1, fCountry, fGenre, fStatus, fProvider, "2010s", fSort); }}>2010s</div>
+                <div className="sk-decade-card" style={{ background: "linear-gradient(135deg, #8b5cf6, #ec4899)" }} onClick={() => { setFYear("2000s"); applyDiscover(1, fCountry, fGenre, fStatus, fProvider, "2000s", fSort); }}>2000s</div>
+              </div>
+
+              <div className="sk-sec-bar">
+                <div><h2>Piattaforme</h2><p>Esplora per servizio streaming</p></div>
+              </div>
+              <div className="sk-carousel">
+                <div className="sk-decade-card" style={{ background: "linear-gradient(135deg, #b91c1c, #7f1d1d)" }} onClick={() => { setFProvider("8"); applyDiscover(1, fCountry, fGenre, fStatus, "8", fYear, fSort); }}>Netflix</div>
+                <div className="sk-decade-card" style={{ background: "linear-gradient(135deg, #0284c7, #0369a1)" }} onClick={() => { setFProvider("344"); applyDiscover(1, fCountry, fGenre, fStatus, "344", fYear, fSort); }}>Rakuten Viki</div>
+                <div className="sk-decade-card" style={{ background: "linear-gradient(135deg, #1d4ed8, #1e3a8a)" }} onClick={() => { setFProvider("119"); applyDiscover(1, fCountry, fGenre, fStatus, "119", fYear, fSort); }}>Prime Video</div>
+                <div className="sk-decade-card" style={{ background: "linear-gradient(135deg, #0f766e, #115e59)" }} onClick={() => { setFProvider("337"); applyDiscover(1, fCountry, fGenre, fStatus, "337", fYear, fSort); }}>Disney+</div>
+              </div>
+            </>
+          )}
+
+          {hasCustomFilter && (
+            <>
+              <div className="sk-sec-bar">
+                <div><h2>{query ? `Risultati per "${query}"` : "Risultati Filtro"}</h2><p>{webResults.length} titoli trovati</p></div>
+                <span className="sk-sec-link" onClick={() => { setFGenre(""); setFCountry("KR"); setFStatus(""); setFProvider(""); setFYear(""); setFSort("popularity.desc"); applyDiscover(1, "KR", "", "", "", "", "popularity.desc"); }}>Azzera filtri</span>
+              </div>
+              {errMsg && <p className="sk-muted" style={{ color: "#e63973" }}>{errMsg}</p>}
+              {loading && <p className="sk-muted">Caricamento in corso...</p>}
+              <div>
+                {webResults.map((d) => (
+                  <article className="sk-row" key={d.id} onClick={() => openDrama(d)}>
+                    {d.image ? <img className="sk-thumb" src={d.image} alt={d.title} /> : <div className="sk-thumb" style={{ background: "#fcebf1" }} />}
+                    <div className="sk-info">
+                      <h3>{d.title}</h3>
+                      <p>{d.country} {d.firstAir ? `· ${d.firstAir.slice(0, 4)}` : ""} {d.score ? `· ${d.score}/10` : ""}</p>
+                    </div>
+                    <button className="sk-add-pill" onClick={(e) => { e.stopPropagation(); addToCatalog(d); }}>+ Lista</button>
+                  </article>
+                ))}
+              </div>
+              {!query && webResults.length > 0 && (
+                <button className="sk-btn-main" style={{ marginTop: "10px" }} onClick={() => applyDiscover(page + 1)}>
+                  {loading ? "Carico..." : "Carica altri titoli"}
+                </button>
+              )}
+            </>
+          )}
+                {nav === "Watch" && (
         <>
           <header className="sk-header">
             <h1>Vedere</h1>
@@ -543,7 +606,6 @@ function App() {
 
           {upNext.length === 0 ? (
             <div className="sk-card" style={{ textAlign: "center", padding: "28px 18px" }}>
-              <div style={{ fontSize: "2rem", marginBottom: "8px" }}>🌸</div>
               <h3 style={{ fontSize: "1rem", marginBottom: "6px" }}>Nessuna serie in visione</h3>
               <p className="sk-muted">Aggiungi un drama da Scopri per tenere traccia degli episodi visti.</p>
               <button className="sk-add-pill" onClick={() => setNav("Discover")}>Cerca drama da vedere</button>
@@ -554,15 +616,15 @@ function App() {
               const pct = Math.round((p.watched / d.episodes) * 100);
               return (
                 <article className="sk-row" key={d.id} onClick={() => openDrama(d)}>
-                  {d.image ? <img className="sk-thumb" src={d.image} alt={d.title} /> : <div className="sk-thumb" style={{ background: "#ffe3ed", display: "flex", alignItems: "center", justifyContent: "center" }}>🌸</div>}
+                  {d.image ? <img className="sk-thumb" src={d.image} alt={d.title} /> : <div className="sk-thumb" style={{ background: "#fcebf1" }} />}
                   <div className="sk-info">
                     <h3>{d.title}</h3>
                     <p style={{ marginBottom: "6px" }}>Ep. {p.watched + 1} di {d.episodes} · {d.episodes - p.watched} rimasti</p>
-                    <div style={{ height: "6px", background: "#ffe3ed", borderRadius: "99px", overflow: "hidden" }}>
-                      <div style={{ height: "100%", width: `${pct}%`, background: "#ff5c93" }} />
+                    <div style={{ height: "5px", background: "#fcebf1", borderRadius: "99px", overflow: "hidden" }}>
+                      <div style={{ height: "100%", width: `${pct}%`, background: "#e63973" }} />
                     </div>
                   </div>
-                  <button className="sk-add-pill" style={{ padding: "8px 12px" }} onClick={(e) => { e.stopPropagation(); addEp(d); }}>✓ +1</button>
+                  <button className="sk-add-pill" style={{ padding: "8px 12px" }} onClick={(e) => { e.stopPropagation(); addEp(d); }}>+1</button>
                 </article>
               );
             })
@@ -575,7 +637,11 @@ function App() {
           <header className="sk-header">
             <h1>{activeFolder}</h1>
             <button className="sk-icon-btn" onClick={() => setEditLists(!editLists)} title="Gestisci liste">
-              {editLists ? "✓" : "✎"}
+              {editLists ? (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              ) : (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+              )}
             </button>
           </header>
 
@@ -600,16 +666,16 @@ function App() {
           {editLists && (
             <div className="sk-card">
               <div style={{ display: "flex", gap: "8px", marginBottom: !["Watchlist", "Preferiti", "Completati", "In pausa"].includes(activeFolder) ? "12px" : "0" }}>
-                <input style={{ flex: 1, border: "1.5px solid #f5d0df", borderRadius: "99px", padding: "8px 14px", fontSize: "0.84rem", outline: "none" }} placeholder="Nuova lista personale..." value={newFolder} onChange={(e) => setNewFolder(e.target.value)} />
+                <input style={{ flex: 1, border: "1px solid #eedbe2", borderRadius: "99px", padding: "8px 14px", fontSize: "0.84rem", outline: "none" }} placeholder="Nuova lista personale..." value={newFolder} onChange={(e) => setNewFolder(e.target.value)} />
                 <button className="sk-add-pill" onClick={createFolder}>+ Crea</button>
               </div>
               {!["Watchlist", "Preferiti", "Completati", "In pausa"].includes(activeFolder) && myDramas.length > 0 && (
                 <>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                    <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#8c5871" }}>Titoli in "{activeFolder}":</span>
+                    <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#7a6870" }}>Titoli in "{activeFolder}":</span>
                     <div style={{ display: "flex", gap: "10px" }}>
-                      <button onClick={() => renameFolder(activeFolder)} style={{ background: "none", border: "none", color: "#d6336c", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}>✎ Rinomina</button>
-                      <button onClick={() => { setFolders((prev) => prev.filter((x) => x !== activeFolder)); setActiveFolder("Watchlist"); }} style={{ background: "none", border: "none", color: "#e11d48", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}>✕ Elimina</button>
+                      <button onClick={() => renameFolder(activeFolder)} style={{ background: "none", border: "none", color: "#e63973", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}>Rinomina</button>
+                      <button onClick={() => { setFolders((prev) => prev.filter((x) => x !== activeFolder)); setActiveFolder("Watchlist"); }} style={{ background: "none", border: "none", color: "#e11d48", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}>Elimina</button>
                     </div>
                   </div>
                   <div style={{ display: "flex", gap: "6px", overflowX: "auto", paddingBottom: "4px" }}>
@@ -639,7 +705,7 @@ function App() {
                 return (
                   <div key={d.id} onClick={() => openDrama(d)}>
                     <div className="sk-grid-item">
-                      {d.image ? <img src={d.image} alt={d.title} /> : <div style={{ aspectRatio: "2/3", background: "#ffe3ed", borderRadius: "14px", display: "flex", alignItems: "center", justifyContent: "center", padding: "8px", textAlign: "center", fontSize: "0.75rem" }}>{d.title}</div>}
+                      {d.image ? <img src={d.image} alt={d.title} /> : <div style={{ aspectRatio: "2/3", background: "#fcebf1", borderRadius: "12px", display: "flex", alignItems: "center", justifyContent: "center", padding: "8px", textAlign: "center", fontSize: "0.75rem" }}>{d.title}</div>}
                       <span className="sk-grid-badge">{badge}</span>
                     </div>
                     <div className="sk-grid-title">{d.title}</div>
@@ -656,7 +722,7 @@ function App() {
           <header className="sk-header">
             <div>
               <h1>Calendario</h1>
-              <span style={{ fontSize: "0.76rem", color: "#8c5871", fontWeight: 600 }}>Europe/Rome · Ultime & Prossime uscite</span>
+              <span style={{ fontSize: "0.76rem", color: "#7a6870", fontWeight: 600 }}>Europe/Rome · Ultime e prossime uscite</span>
             </div>
             <button className="sk-pill active" onClick={() => setNav("Discover")}>Oggi</button>
           </header>
@@ -668,11 +734,11 @@ function App() {
           ) : (
             latest.map((d) => (
               <article className="sk-row" key={d.id} onClick={() => openDrama(d)}>
-                {d.image ? <img className="sk-thumb" src={d.image} alt={d.title} /> : <div className="sk-thumb" style={{ background: "#ffe3ed", display: "flex", alignItems: "center", justifyContent: "center" }}>📅</div>}
+                {d.image ? <img className="sk-thumb" src={d.image} alt={d.title} /> : <div className="sk-thumb" style={{ background: "#fcebf1" }} />}
                 <div className="sk-info">
-                  <span style={{ fontSize: "0.7rem", fontWeight: 800, color: "#d6336c" }}>{d.firstAir || "In uscita"}</span>
+                  <span style={{ fontSize: "0.7rem", fontWeight: 800, color: "#e63973" }}>{d.firstAir || "In uscita"}</span>
                   <h3>{d.title}</h3>
-                  <p>{d.country} {d.score ? `· ★ ${d.score}` : ""}</p>
+                  <p>{d.country} {d.score ? `· ${d.score}/10` : ""}</p>
                 </div>
                 <button className="sk-add-pill" onClick={(e) => { e.stopPropagation(); addToCatalog(d); }}>+ Segui</button>
               </article>
@@ -680,106 +746,153 @@ function App() {
           )}
         </>
       )}
-            {nav === "Profile" && (
+           {nav === "Profile" && (
         <>
           <div style={{ position: "relative", marginBottom: "52px" }}>
-            <div style={{ height: "145px", borderRadius: "20px", overflow: "hidden", background: "linear-gradient(135deg, #ff75a0, #ffb3cc)", position: "relative" }}>
+            <div style={{ height: "150px", borderRadius: "20px", overflow: "hidden", background: "linear-gradient(135deg, #f472b6, #e63973)", position: "relative" }}>
               {cover && <img src={cover} alt="Copertina" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
-              <label style={{ position: "absolute", top: "10px", right: "10px", background: "rgba(255,255,255,0.92)", color: "#2d1422", borderRadius: "99px", padding: "5px 11px", fontSize: "0.72rem", fontWeight: 800, cursor: "pointer" }}>
-                📷 Copertina
+              <div style={{ position: "absolute", top: "12px", right: "12px", display: "flex", gap: "8px" }}>
+                <button onClick={shareApp} className="sk-icon-btn" style={{ width: "36px", height: "36px", background: "rgba(255,255,255,0.92)" }} title="Condividi">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                </button>
+                <button onClick={() => setShowSettings(true)} className="sk-icon-btn" style={{ width: "36px", height: "36px", background: "rgba(255,255,255,0.92)" }} title="Impostazioni">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                </button>
+              </div>
+              <label style={{ position: "absolute", top: "12px", left: "12px", background: "rgba(255,255,255,0.92)", color: "#1c191b", borderRadius: "99px", padding: "6px 12px", fontSize: "0.72rem", fontWeight: 800, cursor: "pointer" }}>
+                Cambia copertina
                 <input type="file" accept="image/*" style={{ display: "none" }} onChange={handleCoverUpload} />
               </label>
-              <button onClick={shareApp} style={{ position: "absolute", top: "10px", left: "10px", background: "rgba(255,255,255,0.92)", border: "none", color: "#2d1422", borderRadius: "99px", padding: "5px 11px", fontSize: "0.72rem", fontWeight: 800, cursor: "pointer" }}>
-                ↗ Condividi
-              </button>
             </div>
 
-            <div style={{ position: "absolute", bottom: "-42px", left: "50%", transform: "translateX(-50%)", textAlign: "center" }}>
-              {avatar.startsWith("data:") ? (
-                <img src={avatar} alt="Avatar" style={{ width: "86px", height: "86px", borderRadius: "50%", objectFit: "cover", border: "4px solid #fdf6f9", boxShadow: "0 6px 16px rgba(45,20,34,0.16)" }} />
-              ) : (
-                <div style={{ width: "86px", height: "86px", borderRadius: "50%", background: "#ffffff", border: "4px solid #fdf6f9", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "2.3rem", boxShadow: "0 6px 16px rgba(45,20,34,0.16)" }}>{avatar}</div>
-              )}
+            <div style={{ position: "absolute", bottom: "-44px", left: "50%", transform: "translateX(-50%)" }}>
+              <label style={{ cursor: "pointer", display: "block" }}>
+                {avatar ? (
+                  <img src={avatar} alt="Avatar" style={{ width: "88px", height: "88px", borderRadius: "50%", objectFit: "cover", border: "4px solid #f9f6f8", boxShadow: "0 6px 16px rgba(0,0,0,0.14)" }} />
+                ) : (
+                  <div style={{ width: "88px", height: "88px", borderRadius: "50%", background: "#ffffff", border: "4px solid #f9f6f8", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 6px 16px rgba(0,0,0,0.14)" }}>
+                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#e63973" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                  </div>
+                )}
+                <input type="file" accept="image/*" style={{ display: "none" }} onChange={handleAvatarUpload} />
+              </label>
             </div>
           </div>
 
           <div style={{ textAlign: "center", marginBottom: "16px" }}>
-            <h2 style={{ fontSize: "1.2rem", fontWeight: 800, color: "#2d1422" }}>{user ? user.nick : (chatUser || "Fan K-Drama")}</h2>
-            <p style={{ fontSize: "0.76rem", color: "#8c5871", fontWeight: 700, marginBottom: "8px" }}>
-              Livello {Math.max(1, Math.floor(totEp / 16) + 1)} · Sakura Fan 🌸
-            </p>
-            <div style={{ display: "flex", justifyContent: "center", gap: "6px", alignItems: "center" }}>
-              <label className="sk-pill" style={{ padding: "5px 12px", fontSize: "0.72rem" }}>
-                Cambia Foto
-                <input type="file" accept="image/*" style={{ display: "none" }} onChange={handleAvatarUpload} />
-              </label>
-              {["🌸", "🫰", "🎬", "🦊"].map((ico) => (
-                <button key={ico} onClick={() => setAvatar(ico)} style={{ width: "30px", height: "30px", borderRadius: "50%", border: avatar === ico ? "2px solid #ff5c93" : "1px solid #f5d0df", background: "#ffffff", cursor: "pointer" }}>{ico}</button>
-              ))}
+            <h2 style={{ fontSize: "1.28rem", fontWeight: 900, color: "#1c191b" }}>{user ? user.nick : (chatUser || "Fan K-Drama")}</h2>
+            <p style={{ fontSize: "0.78rem", color: "#7a6870", fontWeight: 600 }}>@{user ? user.nick.toLowerCase().replace(/\s+/g, "") : "sakurafan"}</p>
+          </div>
+
+          <div className="sk-card" style={{ padding: "14px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+              <span style={{ fontSize: "0.84rem", fontWeight: 800 }}>Livello {Math.max(1, Math.floor(totEp / 16) + 1)} · Just Arrived</span>
+              <span style={{ fontSize: "0.78rem", fontWeight: 800, color: "#e63973" }}>{totEp % 16}/16 ep.</span>
+            </div>
+            <div style={{ height: "6px", background: "#fcebf1", borderRadius: "99px", overflow: "hidden" }}>
+              <div style={{ height: "100%", width: `${Math.round(((totEp % 16) / 16) * 100)}%`, background: "#e63973" }} />
             </div>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px", marginBottom: "16px" }}>
-            <div className="sk-card" style={{ textAlign: "center", padding: "12px 6px", marginBottom: 0 }}>
-              <strong style={{ display: "block", fontSize: "1.2rem", color: "#d6336c" }}>{totEp}</strong>
-              <span style={{ fontSize: "0.72rem", color: "#8c5871", fontWeight: 700 }}>Episodi</span>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px", marginBottom: "18px" }}>
+            <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0 }}>
+              <strong style={{ display: "block", fontSize: "1.25rem", color: "#1c191b" }}>{totEp}</strong>
+              <span style={{ fontSize: "0.72rem", color: "#7a6870", fontWeight: 700 }}>Episodi</span>
             </div>
-            <div className="sk-card" style={{ textAlign: "center", padding: "12px 6px", marginBottom: 0 }}>
-              <strong style={{ display: "block", fontSize: "1.2rem", color: "#d6336c" }}>{doneCount}</strong>
-              <span style={{ fontSize: "0.72rem", color: "#8c5871", fontWeight: 700 }}>Completati</span>
+            <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0 }}>
+              <strong style={{ display: "block", fontSize: "1.25rem", color: "#1c191b" }}>{doneCount}</strong>
+              <span style={{ fontSize: "0.72rem", color: "#7a6870", fontWeight: 700 }}>Completati</span>
             </div>
-            <div className="sk-card" style={{ textAlign: "center", padding: "12px 6px", marginBottom: 0 }}>
-              <strong style={{ display: "block", fontSize: "1.2rem", color: "#d6336c" }}>{totEp}h</strong>
-              <span style={{ fontSize: "0.72rem", color: "#8c5871", fontWeight: 700 }}>Tempo totale</span>
+            <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0 }}>
+              <strong style={{ display: "block", fontSize: "1.25rem", color: "#1c191b" }}>{totEp}h</strong>
+              <span style={{ fontSize: "0.72rem", color: "#7a6870", fontWeight: 700 }}>Tempo totale</span>
             </div>
           </div>
 
-          <div className="sk-card">
-            {user ? (
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <div>
-                  <strong style={{ display: "block", fontSize: "0.86rem" }}>{user.email}</strong>
-                  <span style={{ fontSize: "0.74rem", color: "#16a34a", fontWeight: 700 }}>● Cloud Sync Attivo</span>
-                </div>
-                <button className="sk-add-pill" onClick={logoutUser}>Esci</button>
+          {myDramas.length > 0 && (
+            <>
+              <div className="sk-sec-bar">
+                <div><h2>Le mie serie</h2></div>
+                <span className="sk-sec-link" onClick={() => setNav("Lists")}>Vedi tutto ({myDramas.length})</span>
               </div>
-            ) : (
-              <>
-                <h3 style={{ fontSize: "1rem", marginBottom: "4px" }}>Unisciti alla community!</h3>
-                <p className="sk-muted">Salva le tue liste nel cloud e partecipa alle discussioni sui drama.</p>
-                <div style={{ display: "flex", gap: "6px", marginBottom: "10px" }}>
-                  <button className={`sk-pill ${authMode === "signup" ? "active" : ""}`} style={{ flex: 1 }} onClick={() => setAuthMode("signup")}>Registrati</button>
-                  <button className={`sk-pill ${authMode === "login" ? "active" : ""}`} style={{ flex: 1 }} onClick={() => setAuthMode("login")}>Accedi</button>
-                </div>
-                {authMode === "signup" && <input className="sk-area" placeholder="Scegli il tuo Nickname..." value={authNick} onChange={(e) => setAuthNick(e.target.value)} />}
-                <input className="sk-area" type="email" placeholder="La tua Email..." value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} />
-                <input className="sk-area" type="password" placeholder="Password (min. 6 caratteri)..." value={authPass} onChange={(e) => setAuthPass(e.target.value)} />
-                {authMsg && <p className="sk-muted" style={{ color: "#d6336c" }}>{authMsg}</p>}
-                <button className="sk-btn-main" onClick={handleAuth}>{authMode === "signup" ? "Unisciti a Sakura Drama" : "Entra ora"}</button>
-              </>
-            )}
-          </div>
-
-          <div className="sk-card">
-            <h3 style={{ fontSize: "0.95rem", marginBottom: "8px" }}>Backup Manuale</h3>
-            <button className="sk-add-pill" style={{ width: "100%", padding: "10px", marginBottom: "10px" }} onClick={exportBackup}>Copia Backup Lista</button>
-            <textarea className="sk-area" style={{ minHeight: "56px" }} placeholder="Incolla qui un codice backup..." value={backupText} onChange={(e) => setBackupText(e.target.value)} />
-            {backupText && <button className="sk-add-pill" onClick={restoreBackup}>Ripristina ora</button>}
-          </div>
-
-          <div className="sk-card" style={{ textAlign: "center" }}>
-            <button onClick={() => setShowPrivacy(true)} style={{ background: "none", border: "none", color: "#d6336c", fontSize: "0.82rem", fontWeight: 800, textDecoration: "underline", cursor: "pointer" }}>
-              📄 Informativa sulla Privacy & Termini d'Uso
-            </button>
-            {user && (
-              <div style={{ marginTop: "10px" }}>
-                <button onClick={deleteAccount} style={{ background: "none", border: "none", color: "#e11d48", fontSize: "0.78rem", fontWeight: 700, cursor: "pointer" }}>
-                  🗑️ Elimina definitivamente account e dati
-                </button>
+              <div className="sk-carousel">
+                {myDramas.map((d) => (
+                  <div className="sk-poster" key={d.id} onClick={() => openDrama(d)}>
+                    <img src={d.image} alt={d.title} />
+                  </div>
+                ))}
               </div>
-            )}
-          </div>
+            </>
+          )}
         </>
+      )}
+          {showSettings && (
+        <div className="sk-overlay" onClick={() => setShowSettings(false)}>
+          <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+              <h2 style={{ fontSize: "1.3rem", fontWeight: 900 }}>Impostazioni</h2>
+              <button className="sk-close" onClick={() => setShowSettings(false)}>✕</button>
+            </div>
+
+            <div className="sk-card">
+              <strong style={{ display: "block", fontSize: "0.95rem", marginBottom: "8px" }}>Profilo e Account Cloud</strong>
+              {user ? (
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <div>
+                    <div style={{ fontSize: "0.84rem", fontWeight: 700 }}>{user.email}</div>
+                    <div style={{ fontSize: "0.74rem", color: "#16a34a", fontWeight: 700 }}>Sincronizzazione attiva</div>
+                  </div>
+                  <button className="sk-add-pill" onClick={logoutUser}>Esci</button>
+                </div>
+              ) : (
+                <>
+                  <div style={{ display: "flex", gap: "6px", marginBottom: "10px" }}>
+                    <button className={`sk-pill ${authMode === "signup" ? "active" : ""}`} style={{ flex: 1 }} onClick={() => setAuthMode("signup")}>Registrati</button>
+                    <button className={`sk-pill ${authMode === "login" ? "active" : ""}`} style={{ flex: 1 }} onClick={() => setAuthMode("login")}>Accedi</button>
+                  </div>
+                  {authMode === "signup" && <input className="sk-area" placeholder="Nickname..." value={authNick} onChange={(e) => setAuthNick(e.target.value)} />}
+                  <input className="sk-area" type="email" placeholder="Email..." value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} />
+                  <input className="sk-area" type="password" placeholder="Password (min. 6 caratteri)..." value={authPass} onChange={(e) => setAuthPass(e.target.value)} />
+                  {authMsg && <p className="sk-muted" style={{ color: "#e63973" }}>{authMsg}</p>}
+                  <button className="sk-btn-main" onClick={handleAuth}>{authMode === "signup" ? "Crea Account" : "Accedi ora"}</button>
+                </>
+              )}
+            </div>
+
+            <div className="sk-set-row" onClick={() => { setShowSettings(false); setShowImport(true); }}>
+              <div className="sk-set-ico">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </div>
+              <div>
+                <strong style={{ display: "block", fontSize: "0.92rem" }}>Importa titoli</strong>
+                <span style={{ fontSize: "0.75rem", color: "#7a6870" }}>Aggiungi più drama contemporaneamente</span>
+              </div>
+            </div>
+
+            <div className="sk-card">
+              <strong style={{ display: "block", fontSize: "0.92rem", marginBottom: "6px" }}>Dati e Backup</strong>
+              <button className="sk-add-pill" style={{ width: "100%", padding: "10px", marginBottom: "8px" }} onClick={exportBackup}>Copia Backup Lista</button>
+              <textarea className="sk-area" style={{ minHeight: "52px" }} placeholder="Incolla qui un codice backup..." value={backupText} onChange={(e) => setBackupText(e.target.value)} />
+              {backupText && <button className="sk-add-pill" onClick={restoreBackup}>Ripristina ora</button>}
+            </div>
+
+            <div className="sk-set-row" onClick={() => { setShowSettings(false); setShowPrivacy(true); }}>
+              <div className="sk-set-ico">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </div>
+              <div>
+                <strong style={{ display: "block", fontSize: "0.92rem" }}>Informativa sulla privacy</strong>
+                <span style={{ fontSize: "0.75rem", color: "#7a6870" }}>Licenze, privacy, termini e info sull'app</span>
+              </div>
+            </div>
+
+            {user && (
+              <button onClick={deleteAccount} style={{ width: "100%", background: "none", border: "none", color: "#e11d48", fontSize: "0.8rem", fontWeight: 800, padding: "10px", cursor: "pointer" }}>
+                Elimina definitivamente account e dati
+              </button>
+            )}
+          </div>
+        </div>
       )}
             {showFilter && (
         <div className="sk-overlay" onClick={() => setShowFilter(false)}>
@@ -789,7 +902,7 @@ function App() {
               <button className="sk-close" onClick={() => setShowFilter(false)}>✕</button>
             </div>
 
-            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#8c5871", letterSpacing: "0.06em", marginBottom: "8px" }}>GENERI</div>
+            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#7a6870", letterSpacing: "0.06em", marginBottom: "8px" }}>GENERI</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "16px" }}>
               {[
                 { id: "", label: "Tutti" },
@@ -805,7 +918,7 @@ function App() {
               ))}
             </div>
 
-            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#8c5871", letterSpacing: "0.06em", marginBottom: "8px" }}>PAESE DI ORIGINE</div>
+            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#7a6870", letterSpacing: "0.06em", marginBottom: "8px" }}>PAESE DI ORIGINE</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "16px" }}>
               {[
                 { id: "KR", label: "Corea del Sud" },
@@ -818,7 +931,7 @@ function App() {
               ))}
             </div>
 
-            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#8c5871", letterSpacing: "0.06em", marginBottom: "8px" }}>ANNO DI USCITA</div>
+            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#7a6870", letterSpacing: "0.06em", marginBottom: "8px" }}>ANNO DI USCITA</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "16px" }}>
               {[
                 { id: "", label: "Tutti" },
@@ -826,13 +939,14 @@ function App() {
                 { id: "2025", label: "2025" },
                 { id: "2024", label: "2024" },
                 { id: "2020-2023", label: "2020–2023" },
-                { id: "CLASSIC", label: "Classici" }
+                { id: "2010s", label: "2010s" },
+                { id: "2000s", label: "2000s" }
               ].map((y) => (
                 <button key={y.label} className={`sk-pill ${fYear === y.id ? "active" : ""}`} onClick={() => setFYear(y.id)}>{y.label}</button>
               ))}
             </div>
 
-            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#8c5871", letterSpacing: "0.06em", marginBottom: "8px" }}>STATO</div>
+            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#7a6870", letterSpacing: "0.06em", marginBottom: "8px" }}>STATO</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "16px" }}>
               {[
                 { id: "", label: "Qualsiasi" },
@@ -843,7 +957,7 @@ function App() {
               ))}
             </div>
 
-            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#8c5871", letterSpacing: "0.06em", marginBottom: "8px" }}>STREAMING SERVICES (ITALIA)</div>
+            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#7a6870", letterSpacing: "0.06em", marginBottom: "8px" }}>STREAMING SERVICES (ITALIA)</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "16px" }}>
               {[
                 { id: "", label: "Tutte" },
@@ -856,7 +970,7 @@ function App() {
               ))}
             </div>
 
-            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#8c5871", letterSpacing: "0.06em", marginBottom: "8px" }}>ORDINA PER</div>
+            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#7a6870", letterSpacing: "0.06em", marginBottom: "8px" }}>ORDINA PER</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "20px" }}>
               {[
                 { id: "popularity.desc", label: "Popolarità" },
@@ -869,7 +983,7 @@ function App() {
 
             <div style={{ display: "flex", gap: "10px" }}>
               <button className="sk-pill" style={{ flex: 1, padding: "12px" }} onClick={() => { setFGenre(""); setFCountry("KR"); setFStatus(""); setFProvider(""); setFYear(""); setFSort("popularity.desc"); }}>
-                ✕ Cancella
+                Cancella
               </button>
               <button className="sk-btn-main" style={{ flex: 2 }} onClick={() => { applyDiscover(1); setShowFilter(false); }}>
                 Filtra Serie TV
@@ -878,12 +992,11 @@ function App() {
           </div>
         </div>
       )}
-
-      {showImport && (
+             {showImport && (
         <div className="sk-overlay" onClick={() => setShowImport(false)}>
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
             <h2 style={{ marginBottom: "6px" }}>Importa Lista con Locandine</h2>
-            <p className="sk-muted">Scrivi un titolo per riga: scarico locandina, trama italiana ed episodi!</p>
+            <p className="sk-muted">Scrivi un titolo per riga: scarico locandina, trama italiana ed episodi.</p>
             <textarea className="sk-area" placeholder={"Goblin\nVincenzo\nCrash Landing on You"} value={bulkText} onChange={(e) => setBulkText(e.target.value)} />
             <button className="sk-btn-main" onClick={handleBulkImport}>{loading ? "Scarico catalogo..." : "Importa tutti"}</button>
           </div>
@@ -900,217 +1013,11 @@ function App() {
             <p className="sk-muted" style={{ lineHeight: 1.55 }}>
               <strong>1. Dati raccolti:</strong> Sakura Drama raccoglie esclusivamente l'indirizzo email, il nickname e l'immagine profilo scelti volontariamente dall'utente per sincronizzare le liste di visione su Google Firebase.<br /><br />
               <strong>2. Contenuti e Chat:</strong> I commenti pubblicati nelle discussioni sono visibili agli altri utenti. È vietato pubblicare contenuti offensivi o spoiler non segnalati.<br /><br />
-              <strong>3. Cancellazione dati:</strong> L'utente può eliminare in qualsiasi momento il proprio account e tutti i dati associati tramite il pulsante "Elimina definitivamente account e dati" nella sezione Profilo.<br /><br />
+              <strong>3. Cancellazione dati:</strong> L'utente può eliminare in qualsiasi momento il proprio account e tutti i dati associati tramite il pulsante "Elimina definitivamente account e dati" nelle Impostazioni.<br /><br />
               <strong>4. Fonte Catalogo:</strong> I dati e le locandine delle serie TV sono forniti tramite API ufficiale TMDb (The Movie Database).
             </p>
             <button className="sk-btn-main" onClick={() => setShowPrivacy(false)}>Ho capito</button>
           </div>
         </div>
       )}
-            {selected && (
-        <div className="sk-overlay" onClick={() => setSelected(null)}>
-          <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="sk-m-head">
-              {selected.image && <img src={selected.image} alt={selected.title} />}
-              <div>
-                <h2 style={{ fontSize: "1.12rem", marginBottom: "3px" }}>{selected.title}</h2>
-                <p className="sk-muted">{selected.country} · {selected.episodes} ep. {selected.score ? `· ★ ${selected.score}/10` : ""}</p>
-                {selected.trailerKey && (
-                  <a href={"https://" + ["www", "youtube", "com"].join(".") + "/watch?v=" + selected.trailerKey} target="_blank" rel="noreferrer" className="sk-add-pill" style={{ display: "inline-block", marginTop: "4px", textDecoration: "none", fontSize: "0.74rem" }}>
-                    ▶ Guarda Trailer
-                  </a>
-                )}
-              </div>
-              <button className="sk-close" onClick={() => setSelected(null)}>✕</button>
-            </div>
-            <p style={{ fontSize: "0.82rem", color: "#5c3346", lineHeight: 1.5, marginBottom: "12px" }}>{selected.description}</p>
-
-            {selected.cast && selected.cast.length > 0 && (
-              <div style={{ display: "flex", gap: "10px", overflowX: "auto", marginBottom: "12px", paddingBottom: "4px" }}>
-                {selected.cast.map((c) => (
-                  <div key={c.name} style={{ textAlign: "center", width: "64px", flexShrink: 0 }}>
-                    {c.profile_path ? (
-                      <img src={getImg(c.profile_path, "w185")} alt={c.name} style={{ width: "48px", height: "48px", borderRadius: "50%", objectFit: "cover", border: "1.5px solid #ff9ec0", margin: "0 auto 4px" }} />
-                    ) : (
-                      <div style={{ width: "48px", height: "48px", borderRadius: "50%", background: "#ffe3ed", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 4px" }}>🌸</div>
-                    )}
-                    <div style={{ fontSize: "0.68rem", fontWeight: 700, lineHeight: 1.2 }}>{c.name}</div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="sk-card" style={{ padding: "10px 12px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                <strong style={{ fontSize: "0.82rem", color: "#d6336c" }}>📺 Dove guardarlo in Italia</strong>
-                {selected.watchLink && (
-                  <a href={selected.watchLink} target="_blank" rel="noreferrer" style={{ fontSize: "0.74rem", color: "#d6336c", fontWeight: 800, textDecoration: "none" }}>
-                    Apri link →
-                  </a>
-                )}
-              </div>
-              {selected.providers && selected.providers.length > 0 ? (
-                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                  {selected.providers.map((pr) => (
-                    <div key={pr.provider_name} style={{ display: "flex", alignItems: "center", gap: "6px", background: "#fff0f6", border: "1px solid #f5d0df", padding: "5px 10px", borderRadius: "99px" }}>
-                      {pr.logo_path && <img src={getImg(pr.logo_path, "w92")} alt={pr.provider_name} style={{ width: "20px", height: "20px", borderRadius: "50%" }} />}
-                      <span style={{ fontSize: "0.78rem", fontWeight: 700 }}>{pr.provider_name}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p style={{ fontSize: "0.76rem", color: "#8c5871" }}>Disponibilità su Netflix/Prime non segnalata in Italia.</p>
-              )}
-              <a
-                href={"https://" + ["www", "viki", "com"].join(".") + "/search?q=" + encodeURIComponent(selected.title)}
-                target="_blank"
-                rel="noreferrer"
-                style={{ display: "inline-flex", alignItems: "center", gap: "6px", marginTop: "8px", background: "#0080ff", color: "#ffffff", padding: "6px 12px", borderRadius: "99px", fontSize: "0.76rem", fontWeight: 800, textDecoration: "none" }}
-              >
-                ▶ Cerca su Rakuten Viki
-              </a>
-            </div>
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "12px" }}>
-              {folders.map((f) => {
-                const inF = (getP(selected.id).folders || []).includes(f);
-                return (
-                  <button key={f} className={`sk-pill ${inF ? "active" : ""}`} style={{ padding: "6px 12px", fontSize: "0.76rem" }} onClick={() => toggleFolder(selected.id, f)}>
-                    {inF ? `✓ ${f}` : `+ ${f}`}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-              <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#8c5871" }}>Episodi ({getP(selected.id).watched}/{selected.episodes})</span>
-              <button className="sk-add-pill" style={{ fontSize: "0.72rem", padding: "4px 10px" }} onClick={() => {
-                const allDone = getP(selected.id).watched === selected.episodes;
-                const nextList = allDone ? [] : Array.from({ length: selected.episodes }, (_, i) => i + 1);
-                setP(selected.id, { watchedList: nextList, watched: nextList.length, watchlist: false });
-              }}>
-                {getP(selected.id).watched === selected.episodes ? "↺ Azzera tutti" : "✓ Segna tutti visti"}
-              </button>
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "7px", marginBottom: "14px" }}>
-              {Array.from({ length: selected.episodes }, (_, i) => i + 1).map((ep) => {
-                const p = getP(selected.id);
-                const done = p.watchedList && p.watchedList.length > 0 ? p.watchedList.includes(ep) : ep <= p.watched;
-                return (
-                  <button key={ep} onClick={() => toggleEpisode(selected, ep)} style={{ padding: "8px 4px", borderRadius: "99px", border: done ? "none" : "1.5px solid #f5d0df", fontSize: "0.76rem", fontWeight: 800, background: done ? "#ff5c93" : "#ffffff", color: done ? "#ffffff" : "#2d1422", cursor: "pointer" }}>
-                    {done ? `✓ Ep.${ep}` : `Ep. ${ep}`}
-                  </button>
-                );
-              })}
-            </div>
-
-            {!myDramas.some((x) => x.id === selected.id) && (
-              <button className="sk-btn-main" style={{ marginBottom: "10px" }} onClick={() => { addToCatalog(selected); setSelected(null); }}>
-                + Aggiungi alla Watchlist
-              </button>
-            )}
-            <div style={{ display: "flex", gap: "8px", marginBottom: "10px" }}>
-              <button className="sk-pill" style={{ flex: 1 }} onClick={() => setP(selected.id, { favorite: !getP(selected.id).favorite })}>{getP(selected.id).favorite ? "❤️ Preferito" : "♡ Preferito"}</button>
-              <button className="sk-pill" style={{ flex: 1 }} onClick={() => setP(selected.id, { paused: !getP(selected.id).paused })}>{getP(selected.id).paused ? "▶️ Riprendi" : "⏸️ Pausa"}</button>
-              <button className="sk-pill" onClick={() => { setMyDramas((p) => p.filter((x) => x.id !== selected.id)); setSelected(null); }}>🗑️</button>
-            </div>
-            <textarea className="sk-area" style={{ minHeight: "48px" }} placeholder="Note private..." value={getP(selected.id).note} onChange={(e) => setP(selected.id, { note: e.target.value })} />
-
-            {selected.reviews && selected.reviews.length > 0 && (
-              <div style={{ marginTop: "12px", borderTop: "1px solid #f5d0df", paddingTop: "12px" }}>
-                <strong style={{ display: "block", fontSize: "0.88rem", color: "#d6336c", marginBottom: "8px" }}>⭐ Recensioni del pubblico</strong>
-                <div style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "150px", overflowY: "auto" }}>
-                  {selected.reviews.map((r, idx) => (
-                    <div key={idx} className="sk-card" style={{ padding: "9px 11px", marginBottom: 0 }}>
-                      <div style={{ fontSize: "0.74rem", fontWeight: 800, color: "#d6336c", marginBottom: "3px" }}>
-                        {r.author} {r.rating ? `· ★ ${r.rating}/10` : ""}
-                      </div>
-                      <p style={{ fontSize: "0.78rem", lineHeight: 1.4 }}>{r.content.length > 220 ? r.content.slice(0, 220) + "..." : r.content}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-                        <div style={{ marginTop: "14px", borderTop: "1px solid #f5d0df", paddingTop: "12px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                <strong style={{ fontSize: "0.9rem", color: "#d6336c" }}>💬 Discussione Fan ({chatMsgs.length})</strong>
-                <button onClick={() => loadChat(selected.id)} style={{ background: "none", border: "none", color: "#8c5871", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}>↻ Aggiorna</button>
-              </div>
-              <div style={{ display: "flex", gap: "6px", marginBottom: "6px" }}>
-                <input className="sk-area" style={{ marginBottom: 0, padding: "7px 10px", fontSize: "0.8rem" }} placeholder="Il tuo nickname..." value={user ? user.nick : chatUser} readOnly={!!user} onChange={(e) => setChatUser(e.target.value)} />
-                <select value={chatEp} onChange={(e) => setChatEp(e.target.value)} style={{ background: "#ffffff", color: "#2d1422", border: "1.5px solid #f5d0df", borderRadius: "12px", padding: "0 8px", fontSize: "0.78rem", fontWeight: 700 }}>
-                  <option value="Generale">Generale</option>
-                  {Array.from({ length: selected.episodes }, (_, i) => `Ep. ${i + 1}`).map((ep) => <option key={ep} value={ep}>{ep}</option>)}
-                </select>
-              </div>
-              <div style={{ display: "flex", gap: "6px", marginBottom: "10px" }}>
-                <input className="sk-area" style={{ marginBottom: 0, padding: "8px 12px", fontSize: "0.82rem" }} placeholder="Scrivi un commento..." value={chatText} onChange={(e) => setChatText(e.target.value)} />
-                <button onClick={() => setChatSpoiler(!chatSpoiler)} className={`sk-pill ${chatSpoiler ? "active" : ""}`} style={{ padding: "0 10px" }}>
-                  {chatSpoiler ? "⚠️ ON" : "Spoiler"}
-                </button>
-                <button className="sk-add-pill" onClick={sendChat}>Invia</button>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "180px", overflowY: "auto" }}>
-                {chatMsgs.length === 0 ? <p className="sk-muted" style={{ fontSize: "0.78rem" }}>Nessun commento ancora. Scrivi il primo!</p> : chatMsgs.map((m) => {
-                  const isHidden = m.spoiler && !revealedIds.includes(m.id);
-                  const isMine = m.user === (user?.nick || chatUser.trim() || "Fan K-Drama");
-                  const msgAv = m.avatar || "🌸";
-                  return (
-                    <div key={m.id} onClick={() => isHidden && setRevealedIds([...revealedIds, m.id])} className="sk-card" style={{ padding: "9px 11px", marginBottom: 0, cursor: isHidden ? "pointer" : "default" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.72rem", color: "#d6336c", marginBottom: "4px" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                          {msgAv.startsWith("data:") ? <img src={msgAv} alt="" style={{ width: "20px", height: "20px", borderRadius: "50%", objectFit: "cover" }} /> : <span>{msgAv}</span>}
-                          <strong>{m.user} · {m.ep}</strong>
-                        </div>
-                        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                          <span style={{ color: "#8c5871" }}>{m.time}</span>
-                          {isMine ? (
-                            <>
-                              <button onClick={async (e) => { e.stopPropagation(); const ed = window.prompt("Modifica commento:", m.text)?.trim(); if (ed) { await fetch(getChatDb() + "/chats/" + selected.id + "/" + m.id + ".json", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: ed }) }); loadChat(selected.id); } }} style={{ background: "none", border: "none", color: "#d6336c", fontSize: "0.78rem", cursor: "pointer" }}>✎</button>
-                              <button onClick={async (e) => { e.stopPropagation(); await fetch(getChatDb() + "/chats/" + selected.id + "/" + m.id + ".json", { method: "DELETE" }); loadChat(selected.id); }} style={{ background: "none", border: "none", color: "#8c5871", fontSize: "0.78rem", cursor: "pointer" }}>✕</button>
-                            </>
-                          ) : (
-                            <button onClick={async (e) => { e.stopPropagation(); if (window.confirm("Segnalare questo commento come inappropriato o spoiler?")) { await fetch(getChatDb() + "/reports.json", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dramaId: selected.id, msgId: m.id, text: m.text, user: m.user, date: new Date().toISOString() }) }); alert("Segnalazione inviata. Grazie per aiutarci a mantenere sicura la community!"); } }} style={{ background: "none", border: "none", color: "#8c5871", fontSize: "0.75rem", cursor: "pointer" }} title="Segnala">⚑</button>
-                          )}
-                        </div>
-                      </div>
-                      {isHidden ? (
-                        <div style={{ fontSize: "0.78rem", color: "#d6336c", fontWeight: 700 }}>⚠️ Contiene spoiler ({m.ep}) — Tocca per leggere</div>
-                      ) : (
-                        <p style={{ fontSize: "0.82rem", lineHeight: 1.4 }}>{m.text}</p>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <nav className="sk-nav-float">
-        <button className={nav === "Discover" ? "active" : ""} onClick={() => setNav("Discover")}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <span>Scopri</span>
-        </button>
-        <button className={nav === "Watch" ? "active" : ""} onClick={() => setNav("Watch")}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-          <span>Vedere</span>
-        </button>
-        <button className={nav === "Lists" ? "active" : ""} onClick={() => setNav("Lists")}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-          <span>Liste</span>
-        </button>
-        <button className={nav === "Calendar" ? "active" : ""} onClick={() => setNav("Calendar")}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          <span>Calendario</span>
-        </button>
-        <button className={nav === "Profile" ? "active" : ""} onClick={() => setNav("Profile")}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          <span>Profilo</span>
-        </button>
-      </nav>
-    </main>
-  );
-}
-export default App;
+          
