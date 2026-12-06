@@ -3,8 +3,8 @@ import "./App.css";
 
 type Drama = { id: number; title: string; country: string; episodes: number; image: string; description: string; };
 type Prog = { watched: number; watchedList?: number[]; rating: number; note: string; favorite: boolean; watchlist: boolean; paused?: boolean; platform?: string; folders?: string[]; };
-type ChatMsg = { id: string; user: string; ep: string; text: string; spoiler: boolean; time: string; };
-type UserAcc = { uid: string; email: string; nick: string; token: string; };
+type ChatMsg = { id: string; user: string; avatar?: string; ep: string; text: string; spoiler: boolean; time: string; };
+type UserAcc = { uid: string; email: string; nick: string; avatar?: string; token: string; };
 
 const emptyP: Prog = { watched: 0, watchedList: [], rating: 0, note: "", favorite: false, watchlist: false, paused: false, platform: "", folders: [] };
 const TMDB_KEY = "aa42ad4e52389dea86cb075582175d0d";
@@ -39,6 +39,7 @@ function App() {
   const [backupText, setBackupText] = useState("");
 
   const [user, setUser] = useState<UserAcc | null>(() => JSON.parse(localStorage.getItem("sakura_user_acc") || "null"));
+  const [avatar, setAvatar] = useState<string>(() => localStorage.getItem("sakura_avatar") || "🌸");
   const [authMode, setAuthMode] = useState<"login" | "signup">("signup");
   const [authEmail, setAuthEmail] = useState("");
   const [authPass, setAuthPass] = useState("");
@@ -61,6 +62,7 @@ function App() {
   useEffect(() => { localStorage.setItem("sakura_v3_folders", JSON.stringify(folders)); }, [folders]);
   useEffect(() => { localStorage.setItem("sakura_v3_dramas", JSON.stringify(myDramas)); }, [myDramas]);
   useEffect(() => { localStorage.setItem("sakura_v3_prog", JSON.stringify(tracker)); }, [tracker]);
+  useEffect(() => { localStorage.setItem("sakura_avatar", avatar); }, [avatar]);
 
   useEffect(() => {
     if (!user) return;
@@ -68,11 +70,29 @@ function App() {
       fetch(getChatDb() + "/users/" + user.uid + ".json", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nick: user.nick, myDramas, tracker, folders })
+        body: JSON.stringify({ nick: user.nick, avatar, myDramas, tracker, folders })
       }).catch(() => {});
     }, 1000);
     return () => clearTimeout(t);
-  }, [myDramas, tracker, folders, user]);
+  }, [myDramas, tracker, folders, avatar, user]);
+
+  const handleAvatarUpload = (e: any) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 110; canvas.height = 110;
+        const ctx = canvas.getContext("2d");
+        ctx?.drawImage(img, 0, 0, 110, 110);
+        setAvatar(canvas.toDataURL("image/jpeg", 0.72));
+      };
+      img.src = ev.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleAuth = async () => {
     if (!authEmail.trim() || authPass.length < 6) {
@@ -96,12 +116,13 @@ function App() {
         return;
       }
       const nick = authNick.trim() || chatUser.trim() || authEmail.split("@")[0];
-      const acc: UserAcc = { uid: data.localId, email: data.email, nick, token: data.idToken };
+      const acc: UserAcc = { uid: data.localId, email: data.email, nick, avatar, token: data.idToken };
       if (authMode === "login") {
         const cloudRes = await fetch(getChatDb() + "/users/" + acc.uid + ".json");
         const cloud = await cloudRes.json();
         if (cloud) {
           if (cloud.nick) acc.nick = cloud.nick;
+          if (cloud.avatar) setAvatar(cloud.avatar);
           if (cloud.myDramas) setMyDramas(cloud.myDramas);
           if (cloud.tracker) setTracker(cloud.tracker);
           if (cloud.folders) setFolders(cloud.folders);
@@ -118,8 +139,7 @@ function App() {
   const logoutUser = () => {
     setUser(null);
     localStorage.removeItem("sakura_user_acc");
-  };
-    const getP = (id: number) => tracker[id] || emptyP;
+  };  const getP = (id: number) => tracker[id] || emptyP;
   const setP = (id: number, ch: Partial<Prog>) => setTracker((prev) => ({ ...prev, [id]: { ...getP(id), ...ch } }));
 
   const toggleEpisode = (d: Drama, epNum: number) => {
@@ -168,7 +188,7 @@ function App() {
     const nick = user?.nick || chatUser.trim() || "Fan K-Drama";
     localStorage.setItem("sakura_chat_user", nick);
     const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    const msg = { user: nick, ep: chatEp, text: chatText.trim(), spoiler: chatSpoiler, time: now };
+    const msg = { user: nick, avatar, ep: chatEp, text: chatText.trim(), spoiler: chatSpoiler, time: now };
     setChatText(""); setChatSpoiler(false);
     try {
       await fetch(getChatDb() + "/chats/" + selected.id + ".json", {
@@ -252,7 +272,8 @@ function App() {
     if (!myDramas.some((x) => x.id === full.id)) setMyDramas((prev) => [full, ...prev]);
     setP(full.id, { watchlist: true });
     setNav("Watch");
-  };  const handleBulkImport = async () => {
+  };
+    const handleBulkImport = async () => {
     const lines = bulkText.split("\n").map((l) => l.trim()).filter(Boolean);
     if (!lines.length) return;
     setLoading(true);
@@ -481,23 +502,39 @@ function App() {
           </div>
         </>
       )}
-      
-        {nav === "Profile" && (
+            {nav === "Profile" && (
         <>
           <div className="sk-empty" style={{ textAlign: "left", marginBottom: "14px", border: "1px solid rgba(255,126,179,0.3)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "14px", marginBottom: "12px" }}>
+              {avatar.startsWith("data:") ? (
+                <img src={avatar} alt="Avatar" style={{ width: "62px", height: "62px", borderRadius: "50%", objectFit: "cover", border: "2px solid #ff7eb3" }} />
+              ) : (
+                <div style={{ width: "62px", height: "62px", borderRadius: "50%", background: "#24242e", border: "2px solid #ff7eb3", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.8rem" }}>{avatar}</div>
+              )}
+              <div>
+                <h3 style={{ color: "#fff", marginBottom: "4px" }}>{user ? user.nick : (chatUser || "Fan K-Drama")}</h3>
+                <label className="sk-add-pill" style={{ display: "inline-block", fontSize: "0.74rem", padding: "5px 12px" }}>
+                  Cambia Foto
+                  <input type="file" accept="image/*" style={{ display: "none" }} onChange={handleAvatarUpload} />
+                </label>
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: "6px", marginBottom: "14px" }}>
+              {["🌸", "🫰", "🎬", "🦊", "🌙"].map((ico) => (
+                <button key={ico} onClick={() => setAvatar(ico)} style={{ width: "36px", height: "36px", borderRadius: "50%", border: avatar === ico ? "2px solid #ff7eb3" : "1px solid rgba(255,255,255,0.1)", background: "#24242e", fontSize: "1.1rem", cursor: "pointer" }}>{ico}</button>
+              ))}
+            </div>
+
             {user ? (
               <>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
-                  <h3 style={{ color: "#ff7eb3" }}>🌸 {user.nick}</h3>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                  <span style={{ fontSize: "0.78rem", color: "#a1a1aa" }}>{user.email}</span>
                   <span style={{ fontSize: "0.72rem", color: "#4ade80" }}>● Cloud Sync Attivo</span>
                 </div>
-                <p className="sk-muted" style={{ marginBottom: "10px" }}>{user.email}</p>
                 <button className="sk-add-pill" onClick={logoutUser}>Esci dall'account</button>
               </>
             ) : (
               <>
-                <h3 style={{ color: "#fff", marginBottom: "4px" }}>Account & Salvataggio Cloud</h3>
-                <p className="sk-muted" style={{ marginBottom: "10px" }}>Registrati gratis per salvare i tuoi drama sul cloud e avere il tuo nickname fisso nella chat!</p>
                 <div style={{ display: "flex", gap: "6px", marginBottom: "10px" }}>
                   <button className="sk-add-pill" style={{ flex: 1, background: authMode === "signup" ? "#ff7eb3" : "#24242e", color: authMode === "signup" ? "#121216" : "#a1a1aa" }} onClick={() => setAuthMode("signup")}>Registrati</button>
                   <button className="sk-add-pill" style={{ flex: 1, background: authMode === "login" ? "#ff7eb3" : "#24242e", color: authMode === "login" ? "#121216" : "#a1a1aa" }} onClick={() => setAuthMode("login")}>Accedi</button>
@@ -544,7 +581,6 @@ function App() {
             <button className="sk-btn-main" onClick={handleBulkImport}>{loading ? "Scarico catalogo..." : "Importa tutti"}</button>
           </div>
         </div>
-      )}
             {selected && (
         <div className="sk-overlay" onClick={() => setSelected(null)}>
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
@@ -598,7 +634,8 @@ function App() {
               ))}
             </div>
             <textarea className="sk-area" style={{ minHeight: "48px" }} placeholder="Note private..." value={getP(selected.id).note} onChange={(e) => setP(selected.id, { note: e.target.value })} />
-                       <div style={{ marginTop: "14px", borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: "12px" }}>
+            )}
+                  <div style={{ marginTop: "14px", borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: "12px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
                 <strong style={{ fontSize: "0.9rem", color: "#ffb8d2" }}>💬 Discussione Fan ({chatMsgs.length})</strong>
                 <button onClick={() => loadChat(selected.id)} style={{ background: "none", border: "none", color: "#9a9aa6", fontSize: "0.75rem", cursor: "pointer" }}>↻ Aggiorna</button>
@@ -621,10 +658,14 @@ function App() {
                 {chatMsgs.length === 0 ? <p className="sk-muted" style={{ fontSize: "0.78rem" }}>Nessun commento ancora. Scrivi il primo!</p> : chatMsgs.map((m) => {
                   const isHidden = m.spoiler && !revealedIds.includes(m.id);
                   const isMine = m.user === (user?.nick || chatUser.trim() || "Fan K-Drama");
+                  const msgAv = m.avatar || "🌸";
                   return (
                     <div key={m.id} onClick={() => isHidden && setRevealedIds([...revealedIds, m.id])} style={{ background: "#121218", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "12px", padding: "9px 11px", cursor: isHidden ? "pointer" : "default" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.72rem", color: "#ffb8d2", marginBottom: "3px" }}>
-                        <strong>{m.user} · {m.ep}</strong>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.72rem", color: "#ffb8d2", marginBottom: "4px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                          {msgAv.startsWith("data:") ? <img src={msgAv} alt="" style={{ width: "20px", height: "20px", borderRadius: "50%", objectFit: "cover" }} /> : <span>{msgAv}</span>}
+                          <strong>{m.user} · {m.ep}</strong>
+                        </div>
                         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                           <span style={{ color: "#8e8e98" }}>{m.time}</span>
                           {isMine && (
@@ -671,3 +712,5 @@ function App() {
   );
 }
 export default App;
+
+  
