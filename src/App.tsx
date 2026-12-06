@@ -243,7 +243,7 @@ function App() {
     const nick = user?.nick || chatUser.trim() || "Fan K-Drama";
     localStorage.setItem("sakura_chat_user", nick);
     const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    const msg = { user: nick, avatar: avatar || "S", ep: chatEp, text: chatText.trim(), spoiler: chatSpoiler, time: now };
+    const msg = { user: nick, avatar: avatar || "", ep: chatEp, text: chatText.trim(), spoiler: chatSpoiler, time: now };
     setChatText(""); setChatSpoiler(false);
     try {
       await fetch(getChatDb() + "/chats/" + selected.id + ".json", {
@@ -484,7 +484,7 @@ function App() {
           {!hasCustomFilter && trending.length > 0 && (
             <>
               <div className="sk-sec-bar">
-                <div><h2>Trending</h2><p>Most watched and talked-about picks right now</p></div>
+                <div><h2>Trending</h2><p>I drama più visti e commentati del momento</p></div>
               </div>
               <div className="sk-wide-row">
                 {trending.slice(0, 6).map((d) => (
@@ -597,7 +597,9 @@ function App() {
               )}
             </>
           )}
-                {nav === "Watch" && (
+        </>
+      )}
+            {nav === "Watch" && (
         <>
           <header className="sk-header">
             <h1>Vedere</h1>
@@ -746,7 +748,7 @@ function App() {
           )}
         </>
       )}
-           {nav === "Profile" && (
+            {nav === "Profile" && (
         <>
           <div style={{ position: "relative", marginBottom: "52px" }}>
             <div style={{ height: "150px", borderRadius: "20px", overflow: "hidden", background: "linear-gradient(135deg, #f472b6, #e63973)", position: "relative" }}>
@@ -826,7 +828,7 @@ function App() {
           )}
         </>
       )}
-          {showSettings && (
+            {showSettings && (
         <div className="sk-overlay" onClick={() => setShowSettings(false)}>
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
@@ -992,7 +994,7 @@ function App() {
           </div>
         </div>
       )}
-             {showImport && (
+            {showImport && (
         <div className="sk-overlay" onClick={() => setShowImport(false)}>
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
             <h2 style={{ marginBottom: "6px" }}>Importa Lista con Locandine</h2>
@@ -1020,4 +1022,214 @@ function App() {
           </div>
         </div>
       )}
-          
+            {selected && (
+        <div className="sk-overlay" onClick={() => setSelected(null)}>
+          <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="sk-m-head">
+              {selected.image && <img src={selected.image} alt={selected.title} />}
+              <div>
+                <h2 style={{ fontSize: "1.12rem", marginBottom: "3px" }}>{selected.title}</h2>
+                <p className="sk-muted">{selected.country} · {selected.episodes} ep. {selected.score ? `· ${selected.score}/10` : ""}</p>
+                {selected.trailerKey && (
+                  <a href={"https://" + ["www", "youtube", "com"].join(".") + "/watch?v=" + selected.trailerKey} target="_blank" rel="noreferrer" className="sk-add-pill" style={{ display: "inline-block", marginTop: "4px", textDecoration: "none", fontSize: "0.74rem" }}>
+                    Guarda Trailer
+                  </a>
+                )}
+              </div>
+              <button className="sk-close" onClick={() => setSelected(null)}>✕</button>
+            </div>
+            <p style={{ fontSize: "0.82rem", color: "#574950", lineHeight: 1.5, marginBottom: "12px" }}>{selected.description}</p>
+
+            {selected.cast && selected.cast.length > 0 && (
+              <div style={{ display: "flex", gap: "10px", overflowX: "auto", marginBottom: "12px", paddingBottom: "4px" }}>
+                {selected.cast.map((c) => (
+                  <div key={c.name} style={{ textAlign: "center", width: "64px", flexShrink: 0 }}>
+                    {c.profile_path ? (
+                      <img src={getImg(c.profile_path, "w185")} alt={c.name} style={{ width: "48px", height: "48px", borderRadius: "50%", objectFit: "cover", border: "1.5px solid #eedbe2", margin: "0 auto 4px" }} />
+                    ) : (
+                      <div style={{ width: "48px", height: "48px", borderRadius: "50%", background: "#fcebf1", margin: "0 auto 4px" }} />
+                    )}
+                    <div style={{ fontSize: "0.68rem", fontWeight: 700, lineHeight: 1.2 }}>{c.name}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="sk-card" style={{ padding: "10px 12px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                <strong style={{ fontSize: "0.82rem", color: "#e63973" }}>Dove guardarlo in Italia</strong>
+                {selected.watchLink && (
+                  <a href={selected.watchLink} target="_blank" rel="noreferrer" style={{ fontSize: "0.74rem", color: "#e63973", fontWeight: 800, textDecoration: "none" }}>
+                    Apri link →
+                  </a>
+                )}
+              </div>
+              {selected.providers && selected.providers.length > 0 ? (
+                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                  {selected.providers.map((pr) => (
+                    <div key={pr.provider_name} style={{ display: "flex", alignItems: "center", gap: "6px", background: "#f9f6f8", border: "1px solid #eedbe2", padding: "5px 10px", borderRadius: "99px" }}>
+                      {pr.logo_path && <img src={getImg(pr.logo_path, "w92")} alt={pr.provider_name} style={{ width: "20px", height: "20px", borderRadius: "50%" }} />}
+                      <span style={{ fontSize: "0.78rem", fontWeight: 700 }}>{pr.provider_name}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p style={{ fontSize: "0.76rem", color: "#7a6870" }}>Disponibilità su Netflix/Prime non segnalata in Italia.</p>
+              )}
+              <a
+                href={"https://" + ["www", "viki", "com"].join(".") + "/search?q=" + encodeURIComponent(selected.title)}
+                target="_blank"
+                rel="noreferrer"
+                style={{ display: "inline-flex", alignItems: "center", gap: "6px", marginTop: "8px", background: "#0284c7", color: "#ffffff", padding: "6px 12px", borderRadius: "99px", fontSize: "0.76rem", fontWeight: 800, textDecoration: "none" }}
+              >
+                Cerca su Rakuten Viki
+              </a>
+            </div>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "12px" }}>
+              {folders.map((f) => {
+                const inF = (getP(selected.id).folders || []).includes(f);
+                return (
+                  <button key={f} className={`sk-pill ${inF ? "active" : ""}`} style={{ padding: "6px 12px", fontSize: "0.76rem" }} onClick={() => toggleFolder(selected.id, f)}>
+                    {inF ? `✓ ${f}` : `+ ${f}`}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+              <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#7a6870" }}>Episodi ({getP(selected.id).watched}/{selected.episodes})</span>
+              <button className="sk-add-pill" style={{ fontSize: "0.72rem", padding: "4px 10px" }} onClick={() => {
+                const allDone = getP(selected.id).watched === selected.episodes;
+                const nextList = allDone ? [] : Array.from({ length: selected.episodes }, (_, i) => i + 1);
+                setP(selected.id, { watchedList: nextList, watched: nextList.length, watchlist: false });
+              }}>
+                {getP(selected.id).watched === selected.episodes ? "Azzera tutti" : "Segna tutti visti"}
+              </button>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "7px", marginBottom: "14px" }}>
+              {Array.from({ length: selected.episodes }, (_, i) => i + 1).map((ep) => {
+                const p = getP(selected.id);
+                const done = p.watchedList && p.watchedList.length > 0 ? p.watchedList.includes(ep) : ep <= p.watched;
+                return (
+                  <button key={ep} onClick={() => toggleEpisode(selected, ep)} style={{ padding: "8px 4px", borderRadius: "99px", border: done ? "none" : "1px solid #eedbe2", fontSize: "0.76rem", fontWeight: 800, background: done ? "#e63973" : "#ffffff", color: done ? "#ffffff" : "#1c191b", cursor: "pointer" }}>
+                    {done ? `✓ Ep.${ep}` : `Ep. ${ep}`}
+                  </button>
+                );
+              })}
+            </div>
+
+            {!myDramas.some((x) => x.id === selected.id) && (
+              <button className="sk-btn-main" style={{ marginBottom: "10px" }} onClick={() => { addToCatalog(selected); setSelected(null); }}>
+                + Aggiungi alla Watchlist
+              </button>
+            )}
+            <div style={{ display: "flex", gap: "8px", marginBottom: "10px" }}>
+              <button className="sk-pill" style={{ flex: 1 }} onClick={() => setP(selected.id, { favorite: !getP(selected.id).favorite })}>{getP(selected.id).favorite ? "Nei preferiti" : "+ Preferiti"}</button>
+              <button className="sk-pill" style={{ flex: 1 }} onClick={() => setP(selected.id, { paused: !getP(selected.id).paused })}>{getP(selected.id).paused ? "Riprendi" : "In pausa"}</button>
+              <button className="sk-pill" onClick={() => { setMyDramas((p) => p.filter((x) => x.id !== selected.id)); setSelected(null); }}>Rimuovi</button>
+            </div>
+            <textarea className="sk-area" style={{ minHeight: "48px" }} placeholder="Note private..." value={getP(selected.id).note} onChange={(e) => setP(selected.id, { note: e.target.value })} />
+
+            {selected.reviews && selected.reviews.length > 0 && (
+              <div style={{ marginTop: "12px", borderTop: "1px solid #eedbe2", paddingTop: "12px" }}>
+                <strong style={{ display: "block", fontSize: "0.88rem", color: "#e63973", marginBottom: "8px" }}>Recensioni del pubblico</strong>
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "150px", overflowY: "auto" }}>
+                  {selected.reviews.map((r, idx) => (
+                    <div key={idx} className="sk-card" style={{ padding: "9px 11px", marginBottom: 0 }}>
+                      <div style={{ fontSize: "0.74rem", fontWeight: 800, color: "#e63973", marginBottom: "3px" }}>
+                        {r.author} {r.rating ? `· ${r.rating}/10` : ""}
+                      </div>
+                      <p style={{ fontSize: "0.78rem", lineHeight: 1.4 }}>{r.content.length > 220 ? r.content.slice(0, 220) + "..." : r.content}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+                       <div style={{ marginTop: "14px", borderTop: "1px solid #eedbe2", paddingTop: "12px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                <strong style={{ fontSize: "0.9rem", color: "#e63973" }}>Discussione Fan ({chatMsgs.length})</strong>
+                <button onClick={() => loadChat(selected.id)} style={{ background: "none", border: "none", color: "#7a6870", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}>Aggiorna</button>
+              </div>
+              <div style={{ display: "flex", gap: "6px", marginBottom: "6px" }}>
+                <input className="sk-area" style={{ marginBottom: 0, padding: "7px 10px", fontSize: "0.8rem" }} placeholder="Il tuo nickname..." value={user ? user.nick : chatUser} readOnly={!!user} onChange={(e) => setChatUser(e.target.value)} />
+                <select value={chatEp} onChange={(e) => setChatEp(e.target.value)} style={{ background: "#ffffff", color: "#1c191b", border: "1px solid #eedbe2", borderRadius: "12px", padding: "0 8px", fontSize: "0.78rem", fontWeight: 700 }}>
+                  <option value="Generale">Generale</option>
+                  {Array.from({ length: selected.episodes }, (_, i) => `Ep. ${i + 1}`).map((ep) => <option key={ep} value={ep}>{ep}</option>)}
+                </select>
+              </div>
+              <div style={{ display: "flex", gap: "6px", marginBottom: "10px" }}>
+                <input className="sk-area" style={{ marginBottom: 0, padding: "8px 12px", fontSize: "0.82rem" }} placeholder="Scrivi un commento..." value={chatText} onChange={(e) => setChatText(e.target.value)} />
+                <button onClick={() => setChatSpoiler(!chatSpoiler)} className={`sk-pill ${chatSpoiler ? "active" : ""}`} style={{ padding: "0 10px" }}>
+                  {chatSpoiler ? "Spoiler ON" : "Spoiler"}
+                </button>
+                <button className="sk-add-pill" onClick={sendChat}>Invia</button>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "180px", overflowY: "auto" }}>
+                {chatMsgs.length === 0 ? <p className="sk-muted" style={{ fontSize: "0.78rem" }}>Nessun commento ancora. Scrivi il primo.</p> : chatMsgs.map((m) => {
+                  const isHidden = m.spoiler && !revealedIds.includes(m.id);
+                  const isMine = m.user === (user?.nick || chatUser.trim() || "Fan K-Drama");
+                  const msgAv = m.avatar || "";
+                  return (
+                    <div key={m.id} onClick={() => isHidden && setRevealedIds([...revealedIds, m.id])} className="sk-card" style={{ padding: "9px 11px", marginBottom: 0, cursor: isHidden ? "pointer" : "default" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.72rem", color: "#e63973", marginBottom: "4px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                          {msgAv.startsWith("data:") && <img src={msgAv} alt="" style={{ width: "20px", height: "20px", borderRadius: "50%", objectFit: "cover" }} />}
+                          <strong>{m.user} · {m.ep}</strong>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                          <span style={{ color: "#7a6870" }}>{m.time}</span>
+                          {isMine ? (
+                            <>
+                              <button onClick={async (e) => { e.stopPropagation(); const ed = window.prompt("Modifica commento:", m.text)?.trim(); if (ed) { await fetch(getChatDb() + "/chats/" + selected.id + "/" + m.id + ".json", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: ed }) }); loadChat(selected.id); } }} style={{ background: "none", border: "none", color: "#e63973", fontSize: "0.78rem", cursor: "pointer" }}>Modifica</button>
+                              <button onClick={async (e) => { e.stopPropagation(); await fetch(getChatDb() + "/chats/" + selected.id + "/" + m.id + ".json", { method: "DELETE" }); loadChat(selected.id); }} style={{ background: "none", border: "none", color: "#7a6870", fontSize: "0.78rem", cursor: "pointer" }}>Elimina</button>
+                            </>
+                          ) : (
+                            <button onClick={async (e) => { e.stopPropagation(); if (window.confirm("Segnalare questo commento come inappropriato o spoiler?")) { await fetch(getChatDb() + "/reports.json", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dramaId: selected.id, msgId: m.id, text: m.text, user: m.user, date: new Date().toISOString() }) }); alert("Segnalazione inviata."); } }} style={{ background: "none", border: "none", color: "#7a6870", fontSize: "0.75rem", cursor: "pointer" }}>Segnala</button>
+                          )}
+                        </div>
+                      </div>
+                      {isHidden ? (
+                        <div style={{ fontSize: "0.78rem", color: "#e63973", fontWeight: 700 }}>Contiene spoiler ({m.ep}) — Tocca per leggere</div>
+                      ) : (
+                        <p style={{ fontSize: "0.82rem", lineHeight: 1.4 }}>{m.text}</p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <nav className="sk-nav-float">
+        <button className={nav === "Discover" ? "active" : ""} onClick={() => setNav("Discover")}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>Scopri</span>
+        </button>
+        <button className={nav === "Watch" ? "active" : ""} onClick={() => setNav("Watch")}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>Vedere</span>
+        </button>
+        <button className={nav === "Lists" ? "active" : ""} onClick={() => setNav("Lists")}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          <span>Liste</span>
+        </button>
+        <button className={nav === "Calendar" ? "active" : ""} onClick={() => setNav("Calendar")}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>Calendario</span>
+        </button>
+        <button className={nav === "Profile" ? "active" : ""} onClick={() => setNav("Profile")}>
+          {avatar ? (
+            <img src={avatar} alt="Profilo" style={{ width: "20px", height: "20px", borderRadius: "50%", objectFit: "cover" }} />
+          ) : (
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          )}
+          <span>Profilo</span>
+        </button>
+      </nav>
+    </main>
+  );
+}
+export default App;
