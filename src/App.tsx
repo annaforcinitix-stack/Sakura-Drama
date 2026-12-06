@@ -287,14 +287,30 @@ function App() {
     image: getImg(s.poster_path),
     backdrop: getImg(s.backdrop_path || s.poster_path, "w780"),
     firstAir: s.first_air_date || "",
-    description: s.overview || "Trama non ancora disponibile in italiano.",
+    description: s.overview || "Trama non disponibile.",
     score: s.vote_average ? Number(s.vote_average).toFixed(1) : ""
   }));
+
+  const loadCategoryRows = (countries: string) => {
+    const base = getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=en-US&with_origin_country=" + countries + "&without_genres=10764,10767,10763,16";
+    fetch(base + "&sort_by=first_air_date.desc&first_air_date.lte=2026-12-31&vote_count.gte=2")
+      .then((r) => r.json())
+      .then((d) => setLatest(mapTmdb((d.results || []).filter((x: any) => x.poster_path).slice(0, 12))))
+      .catch(() => {});
+    fetch(base + "&sort_by=popularity.desc&with_genres=10749")
+      .then((r) => r.json())
+      .then((d) => setRomanceRow(mapTmdb((d.results || []).filter((x: any) => x.poster_path).slice(0, 10))))
+      .catch(() => {});
+    fetch(base + "&sort_by=popularity.desc&with_genres=80,9648")
+      .then((r) => r.json())
+      .then((d) => setCrimeRow(mapTmdb((d.results || []).filter((x: any) => x.poster_path).slice(0, 10))))
+      .catch(() => {});
+  };
 
   const applyDiscover = async (pageNum = 1, customCountry = fCountry, customGenre = fGenre, customStatus = fStatus, customProv = fProvider, customYear = fYear, customSort = fSort) => {
     setQuery(""); setPage(pageNum); setLoading(true); setErrMsg("");
     const countries = customCountry || "KR|CN|JP|TH|TW";
-    let params = `sort_by=${customSort}&with_origin_country=${countries}&without_genres=10764,10767,10763,16,10751&vote_count.gte=2`;
+    let params = `sort_by=${customSort}&with_origin_country=${countries}&without_genres=10764,10767,10763,16,10751`;
     if (customGenre) params += `&with_genres=${customGenre}`;
     if (customStatus) params += `&with_status=${customStatus}`;
     if (customProv) params += `&with_watch_providers=${customProv}&watch_region=IT`;
@@ -305,14 +321,15 @@ function App() {
     if (customYear === "2010s") params += `&first_air_date.gte=2010-01-01&first_air_date.lte=2019-12-31`;
     if (customYear === "2000s") params += `&first_air_date.gte=2000-01-01&first_air_date.lte=2009-12-31`;
     try {
-      const url = getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=it-IT&page=" + pageNum + "&" + params;
+      const url = getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=en-US&page=" + pageNum + "&" + params;
       const res = await fetch(url);
       const data = await res.json();
       if (data.status_message) { setErrMsg(data.status_message); setLoading(false); return; }
-      const mapped = mapTmdb(data.results || []);
+      const mapped = mapTmdb((data.results || []).filter((x: any) => x.poster_path));
       setWebResults((prev) => (pageNum === 1 ? mapped : [...prev, ...mapped]));
       if (pageNum === 1 && !customGenre && !customStatus && !customProv && !customYear && customSort === "popularity.desc") {
         setTrending(mapped.slice(0, 10));
+        loadCategoryRows(countries);
       }
     } catch { setErrMsg("Errore di rete nel caricamento TMDb."); }
     setLoading(false);
@@ -320,18 +337,6 @@ function App() {
 
   useEffect(() => {
     applyDiscover(1, "KR", "", "", "", "", "popularity.desc");
-    fetch(getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=it-IT&sort_by=first_air_date.desc&vote_count.gte=2&with_origin_country=KR|CN|JP|TH|TW&without_genres=10764,10767,10763,16")
-      .then((r) => r.json())
-      .then((d) => setLatest(mapTmdb((d.results || []).slice(0, 12))))
-      .catch(() => {});
-    fetch(getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=it-IT&sort_by=popularity.desc&with_origin_country=KR|CN|JP|TH|TW&with_genres=10749&without_genres=10764,10767,10763,16")
-      .then((r) => r.json())
-      .then((d) => setRomanceRow(mapTmdb((d.results || []).slice(0, 10))))
-      .catch(() => {});
-    fetch(getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=it-IT&sort_by=popularity.desc&with_origin_country=KR|CN|JP|TH|TW&with_genres=80,9648&without_genres=10764,10767,10763,16")
-      .then((r) => r.json())
-      .then((d) => setCrimeRow(mapTmdb((d.results || []).slice(0, 10))))
-      .catch(() => {});
   }, []);
 
   const searchOnline = async (text: string) => {
@@ -339,10 +344,10 @@ function App() {
     if (text.trim().length < 2) { if (!text.trim()) applyDiscover(1); return; }
     setLoading(true); setErrMsg("");
     try {
-      const url = getTmdb() + "/search/tv?api_key=" + TMDB_KEY + "&language=it-IT&query=" + encodeURIComponent(text.trim());
+      const url = getTmdb() + "/search/tv?api_key=" + TMDB_KEY + "&language=en-US&query=" + encodeURIComponent(text.trim());
       const res = await fetch(url);
       const data = await res.json();
-      setWebResults(mapTmdb(data.results || []));
+      setWebResults(mapTmdb((data.results || []).filter((x: any) => x.poster_path)));
     } catch { setErrMsg("Errore durante la ricerca."); }
     setLoading(false);
   };
@@ -360,7 +365,7 @@ function App() {
       if (detRes.ok) {
         const det = await detRes.json();
         next.episodes = det.number_of_episodes || d.episodes || 16;
-        next.description = det.overview || d.description;
+        if (det.overview) next.description = det.overview;
         if (det.backdrop_path) next.backdrop = getImg(det.backdrop_path, "w780");
         if (det.vote_average) next.score = Number(det.vote_average).toFixed(1);
       }
@@ -412,7 +417,7 @@ function App() {
     for (let i = 0; i < lines.length; i++) {
       const [rawTitle, rawCountry, rawEp] = lines[i].split("|").map((s) => s.trim());
       try {
-        const url = getTmdb() + "/search/tv?api_key=" + TMDB_KEY + "&language=it-IT&query=" + encodeURIComponent(rawTitle);
+        const url = getTmdb() + "/search/tv?api_key=" + TMDB_KEY + "&language=en-US&query=" + encodeURIComponent(rawTitle);
         const res = await fetch(url);
         const data = await res.json();
         if (data.results && data.results.length > 0) {
@@ -1047,7 +1052,7 @@ function App() {
           </div>
         </div>
       )}
-            {selected && (
+           {selected && (
         <div className="sk-overlay" onClick={() => setSelected(null)}>
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
             <div className="sk-m-head">
