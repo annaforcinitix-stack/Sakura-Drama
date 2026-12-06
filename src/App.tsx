@@ -20,7 +20,7 @@ const countryLabel = (arr: string[]) => {
   return c;
 };
 function App() {
-  const [nav, setNav] = useState("Discover");
+  const [nav, setNav] = useState("Watch");
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState("KR_POP");
   const [page, setPage] = useState(1);
@@ -87,12 +87,13 @@ function App() {
 
   const loadCategory = async (category: string, pageNum = 1) => {
     setCat(category); setQuery(""); setPage(pageNum); setLoading(true); setErrMsg("");
-    let params = "sort_by=popularity.desc&with_origin_country=KR";
-    if (category === "KR_NEW") params = "sort_by=first_air_date.desc&vote_count.gte=15&with_origin_country=KR";
-    if (category === "KR_ROM") params = "sort_by=popularity.desc&with_origin_country=KR&with_genres=10749|18";
-    if (category === "CN_POP") params = "sort_by=popularity.desc&with_origin_country=CN";
-    if (category === "JP_POP") params = "sort_by=popularity.desc&with_origin_country=JP";
-    if (category === "BL_TH") params = "sort_by=popularity.desc&with_origin_country=TH|TW";
+    const noShow = "&without_genres=10764,10767,10763,16";
+    let params = "sort_by=popularity.desc&with_origin_country=KR" + noShow;
+    if (category === "KR_NEW") params = "sort_by=first_air_date.desc&vote_count.gte=15&with_origin_country=KR" + noShow;
+    if (category === "KR_ROM") params = "sort_by=popularity.desc&with_origin_country=KR&with_genres=10749|18" + noShow;
+    if (category === "CN_POP") params = "sort_by=popularity.desc&with_origin_country=CN" + noShow;
+    if (category === "JP_POP") params = "sort_by=popularity.desc&with_origin_country=JP" + noShow;
+    if (category === "BL_TH") params = "sort_by=popularity.desc&with_origin_country=TH|TW" + noShow;
     try {
       const url = getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=it-IT&page=" + pageNum + "&" + params;
       const res = await fetch(url);
@@ -338,7 +339,7 @@ function App() {
           </div>
         </>
       )}
-            {showImport && (
+           {showImport && (
         <div className="sk-overlay" onClick={() => setShowImport(false)}>
           <div className="sk-modal" onClick={(e) => e.stopPropagation()}>
             <h2>Importa Lista con Locandine</h2>
