@@ -301,8 +301,15 @@ h1, h2, h3, strong {
               box-shadow var(--sakura-motion-standard) var(--sakura-ease-standard);
 }
 
+.sk-editorial-card {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+}
+
 .sk-editorial-card:active {
-  transform: scale(0.985);
+  transform: scale(0.975);
+  box-shadow: var(--sakura-shadow-soft);
 }
 
 .sk-editorial-card img {
