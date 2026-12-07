@@ -237,9 +237,10 @@ h1, h2, h3, strong {
   margin: 16px 0 10px;
 }
 .sk-sec-bar h2 {
-  font-size: 1.05rem;
+  font-size: 1.08rem;
   font-weight: 900;
-  color: #1f171b;
+  letter-spacing: -0.02em;
+  color: var(--sakura-burgundy-800);
 }
 .sk-sec-bar p {
   font-size: 0.74rem;
