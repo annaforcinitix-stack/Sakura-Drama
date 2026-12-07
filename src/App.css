@@ -932,3 +932,8 @@ h1, h2, h3, strong {
     width: 90%;
   }
 }
+.sk-search-bar .sk-btn-main {
+  width: auto !important;
+  flex-shrink: 0 !important;
+  padding: 10px 18px !important;
+}
