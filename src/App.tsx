@@ -1018,7 +1018,7 @@ useEffect(() => {
       }}
     >
       <div className="sk-hero-content">
-        <span className="sk-hero-label">🌸 IL TUO PROSSIMO K-DRAMA</span>
+        <span className="sk-hero-label">🌸 IN EVIDENZA NEL TUO UNIVERSO</span>
         <h2>{heroDrama.title}</h2>
         <p>
           {heroDrama.description
