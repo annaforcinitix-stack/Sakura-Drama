@@ -649,8 +649,56 @@ h1, h2, h3, strong {
   cursor: pointer;
   padding: 4px 8px;
 }
+/* Premium Sakura — refined mobile navigation */
+.sk-nav-float {
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: calc(100% - 24px);
+  max-width: 460px;
+  padding: 8px 10px;
+  gap: 5px;
+  background: rgba(255, 253, 251, 0.97);
+  border: 1px solid rgba(240, 203, 216, 0.9);
+  box-shadow: 0 8px 28px rgb(87 23 53 / 14%);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.sk-nav-float button {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 3px;
+  border-radius: 16px;
+  font-size: 0.67rem;
+  font-weight: 700;
+  transition:
+    background var(--sakura-motion-standard) var(--sakura-ease-standard),
+    color var(--sakura-motion-standard) var(--sakura-ease-standard),
+    transform var(--sakura-motion-fast) var(--sakura-ease-standard);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.sk-nav-float button svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+
 .sk-nav-float button.active {
-  color: var(--sakura-burgundy-700);
+  color: var(--sakura-burgundy-800);
+  background: var(--sakura-rose-100);
+}
+
+.sk-nav-float button:active {
+  transform: scale(0.94);
+}
+
+.sk-nav-float button:focus-visible {
+  outline: 2px solid var(--sakura-rose-600);
+  outline-offset: 2px;
 }
 /* Premium Sakura — compact filter panel */
 .sk-filter-panel {
