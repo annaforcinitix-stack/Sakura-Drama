@@ -565,14 +565,42 @@ useEffect(() => {
     setPage(pageNum); setLoading(true); setErrMsg("");
     if (query.trim().length >= 2) {
   try {
-    const url = getTmdb() + "/search/tv?api_key=" + TMDB_KEY + "&language=en-US&query=" + encodeURIComponent(query.trim());
-    const res = await fetch(url);
-    const data = await res.json();
-    setWebResults(mapTmdb((data.results || []).filter((x: any) => x.poster_path)));
-  } catch { setErrMsg("Errore durante la ricerca."); }
+    const searchTerm = encodeURIComponent(query.trim());
+
+    const [tvRes, peopleRes] = await Promise.all([
+      fetch(getTmdb() + "/search/tv?api_key=" + TMDB_KEY + "&language=en-US&query=" + searchTerm),
+      fetch(getTmdb() + "/search/person?api_key=" + TMDB_KEY + "&language=en-US&query=" + searchTerm)
+    ]);
+
+    const [tvData, peopleData] = await Promise.all([
+      tvRes.json(),
+      peopleRes.json()
+    ]);
+
+    setWebResults(
+      mapTmdb((tvData.results || []).filter((x: any) => x.poster_path))
+    );
+
+    setActorResults(
+      (peopleData.results || [])
+        .filter((x: any) => x.known_for_department === "Acting" && x.profile_path)
+        .slice(0, 12)
+        .map((x: any) => ({
+          id: x.id,
+          name: x.name,
+          profile_path: x.profile_path
+        }))
+    );
+  } catch {
+    setErrMsg("Errore durante la ricerca.");
+  }
+
   setLoading(false);
   return;
-    }
+}
+
+setActorResults([]);
+    
     const isAnime = customCountry === "ANIME";
     const countries = isAnime ? "JP|CN" : (customCountry || "KR|CN|JP|TH|TW");
     let params = isAnime
