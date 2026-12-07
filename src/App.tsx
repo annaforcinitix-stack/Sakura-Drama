@@ -1258,7 +1258,13 @@ setActorResults([]);
           {hasCustomFilter && (
             <>
               <div className="sk-sec-bar">
-                <div><h2>{query ? `Risultati per "${query}"` : "Catalogo Filtrato"}</h2><p>{webResults.length} titoli trovati</p></div>
+                <div>
+  <h2>{query ? `Risultati per "${query}"` : "Catalogo Filtrato"}</h2>
+  <p>
+    {webResults.length} titoli trovati
+    {query.trim().length >= 2 && ` · ${actorResults.length} attori trovati`}
+  </p>
+</div>
                 <span className="sk-sec-link" onClick={() => { setQuery(""); setFGenre(""); setFSeason(""); setFStatus(""); setFProvider(""); setFYear(""); setFSort("popularity.desc"); applyDiscover(1, fCountry, "", "", "", "", "", "popularity.desc"); }}>Azzera filtri</span>
               </div>
               {errMsg && <p className="sk-muted" style={{ color: "#e63973" }}>{errMsg}</p>}
