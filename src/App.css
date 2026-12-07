@@ -254,28 +254,48 @@ h1, h2, h3, strong {
 }
 .sk-carousel {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   overflow-x: auto;
-  padding-bottom: 6px;
-  margin-bottom: 12px;
+  overflow-y: hidden;
+  padding: 5px 2px 12px;
+  margin-bottom: 14px;
   scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
 }
-.sk-carousel::-webkit-scrollbar { display: none; }
+
+.sk-carousel::-webkit-scrollbar {
+  display: none;
+}
+
 .sk-poster {
   width: 112px;
   flex-shrink: 0;
-  border-radius: 14px;
+  border-radius: 16px;
   overflow: hidden;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  background: var(--sakura-color-surface);
+  border: 1px solid var(--sakura-color-border);
+  box-shadow: var(--sakura-shadow-card);
+  scroll-snap-align: start;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform var(--sakura-motion-fast) var(--sakura-ease-standard),
+              box-shadow var(--sakura-motion-standard) var(--sakura-ease-standard);
 }
+
+.sk-poster:active {
+  transform: scale(0.975);
+  box-shadow: var(--sakura-shadow-soft);
+}
+
 .sk-poster img {
   width: 112px;
   height: 164px;
   object-fit: cover;
   display: block;
 }
-
 /* Editorial Cards */
 .sk-editorial-row {
   display: flex;
