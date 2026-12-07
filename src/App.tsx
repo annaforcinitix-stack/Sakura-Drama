@@ -892,7 +892,48 @@ useEffect(() => {
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
             </button>
           </div>
+    {!hasCustomFilter && trending.length > 0 && (() => {
+          
+  const heroDrama = trending[heroIndex % Math.min(trending.length, 5)];
 
+  return (
+    <section
+      className="sk-hero-banner"
+      style={{
+        backgroundImage: `linear-gradient(90deg, rgba(48, 12, 29, 0.88), rgba(48, 12, 29, 0.18)), url("${heroDrama.backdrop || heroDrama.image}")`
+      }}
+      onClick={() => openDrama(heroDrama)}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") openDrama(heroDrama);
+      }}
+    >
+      <div className="sk-hero-content">
+        <span className="sk-hero-label">🌸 IN EVIDENZA NEL TUO UNIVERSO</span>
+        <h2>{heroDrama.title}</h2>
+        <p>
+          {heroDrama.description
+            ? heroDrama.description.slice(0, 115) + "…"
+            : "Una nuova storia ti aspetta nel mondo Sakura."}
+        </p>
+        <span className="sk-hero-rating">
+          ★ {heroDrama.score || "Da scoprire"} · {heroDrama.country}
+        </span>
+        <span className="sk-hero-cta">Scopri la storia →</span>
+      </div>
+
+      <div className="sk-hero-dots">
+        {trending.slice(0, 5).map((d, index) => (
+          <span
+            key={d.id}
+            className={index === heroIndex ? "active" : ""}
+          />
+        ))}
+      </div>
+    </section>
+  );
+})()}
           <div className="sk-pills">
             {[
               { id: "KR", label: "K-DRAMA" },
@@ -1002,46 +1043,7 @@ useEffect(() => {
             <>
               
 {!hasCustomFilter && trending.length > 0 && (() => {
-  const heroDrama = trending[heroIndex % Math.min(trending.length, 5)];
 
-  return (
-    <section
-      className="sk-hero-banner"
-      style={{
-        backgroundImage: `linear-gradient(90deg, rgba(48, 12, 29, 0.88), rgba(48, 12, 29, 0.18)), url("${heroDrama.backdrop || heroDrama.image}")`
-      }}
-      onClick={() => openDrama(heroDrama)}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") openDrama(heroDrama);
-      }}
-    >
-      <div className="sk-hero-content">
-        <span className="sk-hero-label">🌸 IN EVIDENZA NEL TUO UNIVERSO</span>
-        <h2>{heroDrama.title}</h2>
-        <p>
-          {heroDrama.description
-            ? heroDrama.description.slice(0, 115) + "…"
-            : "Una nuova storia ti aspetta nel mondo Sakura."}
-        </p>
-        <span className="sk-hero-rating">
-          ★ {heroDrama.score || "Da scoprire"} · {heroDrama.country}
-        </span>
-        <span className="sk-hero-cta">Scopri la storia →</span>
-      </div>
-
-      <div className="sk-hero-dots">
-        {trending.slice(0, 5).map((d, index) => (
-          <span
-            key={d.id}
-            className={index === heroIndex ? "active" : ""}
-          />
-        ))}
-      </div>
-    </section>
-  );
-})()}
               
               <div className="sk-sec-bar">
                 <div><h2>In Evidenza</h2><p>Poster da collezione · I più amati</p></div>
