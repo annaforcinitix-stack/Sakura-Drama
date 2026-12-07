@@ -589,7 +589,23 @@ useEffect(() => {
     setActorResults(
   (peopleData.results || [])
   .filter((x: any) => x.known_for_department === "Acting" && x.profile_path)
-  .sort((a: any, b: any) => (b.popularity || 0) - (a.popularity || 0))
+  .sort((a: any, b: any) => {
+  const scoreA =
+    (a.popularity || 0) +
+    (a.known_for || []).reduce(
+      (sum: number, work: any) => sum + (work.popularity || 0),
+      0
+    );
+
+  const scoreB =
+    (b.popularity || 0) +
+    (b.known_for || []).reduce(
+      (sum: number, work: any) => sum + (work.popularity || 0),
+      0
+    );
+
+  return scoreB - scoreA;
+})
   .slice(0, 12)
     .map((x: any) => ({
       id: x.id,
