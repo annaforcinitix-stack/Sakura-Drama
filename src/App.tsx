@@ -4,10 +4,11 @@ import "./App.css";
 type Provider = { provider_name: string; logo_path: string; };
 type CastMember = { id?: number; name: string; profile_path: string; };
 type ReviewItem = { author: string; content: string; rating?: number; };
-type Drama = { id: number; title: string; country: string; episodes: number; image: string; backdrop?: string; firstAir?: string; description: string; score?: string; providers?: Provider[]; watchLink?: string; trailerKey?: string; cast?: CastMember[]; reviews?: ReviewItem[]; similar?: Drama[]; };
+type Drama = { id: number; title: string; country: string; episodes: number; image: string; backdrop?: string; firstAir?: string; nextAirDate?: string; nextEpNum?: number; description: string; score?: string; providers?: Provider[]; watchLink?: string; trailerKey?: string; cast?: CastMember[]; reviews?: ReviewItem[]; similar?: Drama[]; };
 type Prog = { watched: number; watchedList?: number[]; rating: number; mood?: string; note: string; favorite: boolean; watchlist: boolean; paused?: boolean; folders?: string[]; };
 type ChatMsg = { id: string; user: string; avatar?: string; ep: string; text: string; spoiler: boolean; time: string; };
 type UserAcc = { uid: string; email: string; nick: string; avatar?: string; token: string; };
+type StoryItem = { dramaId: number; dramaTitle: string; dramaImage: string; epText: string; caption: string; createdAt: number; };
 
 const emptyP: Prog = { watched: 0, watchedList: [], rating: 0, mood: "", note: "", favorite: false, watchlist: false, paused: false, folders: [] };
 const TMDB_KEY = "aa42ad4e52389dea86cb075582175d0d";
@@ -62,6 +63,8 @@ function App() {
   const [trending, setTrending] = useState<Drama[]>([]);
   const [trailers, setTrailers] = useState<Drama[]>([]);
   const [latest, setLatest] = useState<Drama[]>([]);
+  const [onAirShows, setOnAirShows] = useState<Drama[]>([]);
+  const [selectedCalDay, setSelectedCalDay] = useState<number>(0);
   const [romanceRow, setRomanceRow] = useState<Drama[]>([]);
   const [crimeRow, setCrimeRow] = useState<Drama[]>([]);
   const [cardCovers, setCardCovers] = useState<Record<string, string>>({});
@@ -71,10 +74,10 @@ function App() {
   const [errMsg, setErrMsg] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const [showFilter, setShowFilter] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [fGenre, setFGenre] = useState("");
   const [fCountry, setFCountry] = useState("KR");
+  const [fSeason, setFSeason] = useState("");
   const [fStatus, setFStatus] = useState("");
   const [fProvider, setFProvider] = useState("");
   const [fYear, setFYear] = useState("");
@@ -91,6 +94,17 @@ function App() {
   const [user, setUser] = useState<UserAcc | null>(() => JSON.parse(localStorage.getItem("sakura_user_acc") || "null"));
   const [avatar, setAvatar] = useState<string>(() => localStorage.getItem("sakura_avatar") || "");
   const [cover, setCover] = useState<string>(() => localStorage.getItem("sakura_cover") || "");
+  const [coverPos, setCoverPos] = useState<string>(() => localStorage.getItem("sakura_cover_pos") || "50%");
+  const [myStory, setMyStory] = useState<StoryItem | null>(() => {
+    const s = JSON.parse(localStorage.getItem("sakura_my_story") || "null");
+    if (s && Date.now() - s.createdAt < 86400000) return s;
+    return null;
+  });
+  const [showStoryCreator, setShowStoryCreator] = useState(false);
+  const [storyDramaId, setStoryDramaId] = useState<number>(0);
+  const [storyCaption, setStoryCaption] = useState("");
+  const [viewingStory, setViewingStory] = useState<{ nick: string; avatar?: string; story: StoryItem } | null>(null);
+
   const [authMode, setAuthMode] = useState<"login" | "signup">("signup");
   const [authEmail, setAuthEmail] = useState("");
   const [authPass, setAuthPass] = useState("");
@@ -153,6 +167,7 @@ function App() {
   useEffect(() => { localStorage.setItem("sakura_v3_prog", JSON.stringify(tracker)); }, [tracker]);
   useEffect(() => { localStorage.setItem("sakura_avatar", avatar); }, [avatar]);
   useEffect(() => { localStorage.setItem("sakura_cover", cover); }, [cover]);
+  useEffect(() => { localStorage.setItem("sakura_my_story", JSON.stringify(myStory)); }, [myStory]);
   useEffect(() => { localStorage.setItem("sakura_reminders", JSON.stringify(remindedIds)); }, [remindedIds]);
   useEffect(() => { localStorage.setItem("sakura_following", JSON.stringify(followingUids)); }, [followingUids]);
   useEffect(() => { localStorage.setItem("sakura_secret_folders", JSON.stringify(secretFolders)); }, [secretFolders]);
@@ -164,11 +179,11 @@ function App() {
       fetch(getChatDb() + "/users/" + user.uid + ".json", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ uid: user.uid, nick: user.nick, avatar, cover, myDramas, tracker, folders, secretFolders, followingUids, isPrivate: isPrivateProfile })
+        body: JSON.stringify({ uid: user.uid, nick: user.nick, avatar, cover, myStory, myDramas, tracker, folders, secretFolders, followingUids, isPrivate: isPrivateProfile })
       }).catch(() => {});
     }, 1000);
     return () => clearTimeout(t);
-  }, [myDramas, tracker, folders, secretFolders, followingUids, isPrivateProfile, avatar, cover, user]);
+  }, [myDramas, tracker, folders, secretFolders, followingUids, isPrivateProfile, avatar, cover, myStory, user]);
 
   useEffect(() => {
     if (!user) return;
@@ -197,28 +212,25 @@ function App() {
   };
 
   const handleAvatarUpload = (e: any) => { const f = e.target.files?.[0]; if (f) resizeImage(f, 120, 120, setAvatar); };
-  const [coverPos, setCoverPos] = useState<string>(() => localStorage.getItem("sakura_cover_pos") || "50%");
-  
   const handleCoverUpload = (e: any) => {
-  const f = e.target.files?.[0];
-  if (!f) return;
-  const reader = new FileReader();
-  reader.onload = (ev) => {
-    const img = new Image();
-    img.onload = () => {
-      const maxW = 800;
-      const scale = Math.min(1, maxW / img.width);
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
-      setCover(canvas.toDataURL("image/jpeg", 0.85));
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 800;
+        const scale = Math.min(1, maxW / img.width);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+        setCover(canvas.toDataURL("image/jpeg", 0.85));
+      };
+      img.src = ev.target?.result as string;
     };
-    img.src = ev.target?.result as string;
+    reader.readAsDataURL(f);
   };
-  reader.readAsDataURL(f);
-};
-  
 
   const handleResetPassword = async () => {
     if (!authEmail.trim()) {
@@ -268,6 +280,7 @@ function App() {
           if (cloud.nick) acc.nick = cloud.nick;
           if (cloud.avatar) setAvatar(cloud.avatar);
           if (cloud.cover) setCover(cloud.cover);
+          if (cloud.myStory && Date.now() - cloud.myStory.createdAt < 86400000) setMyStory(cloud.myStory);
           if (cloud.myDramas) setMyDramas(cloud.myDramas);
           if (cloud.tracker) setTracker(cloud.tracker);
           if (cloud.folders) setFolders(cloud.folders);
@@ -310,6 +323,18 @@ function App() {
       if (!data) return;
       const list = Object.keys(data).map((k) => ({ uid: k, ...data[k] })).filter((u) => u.nick && u.uid !== user?.uid);
       setCommunityUsers(list);
+    } catch {}
+  };
+
+  const reactToStory = async (targetUid: string, emoji: string) => {
+    const reactor = user?.nick || chatUser.trim() || "Fan";
+    try {
+      await fetch(getChatDb() + "/story_reactions/" + targetUid + ".json", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ emoji, user: reactor, time: Date.now() })
+      });
+      setViewingStory((prev) => prev ? { ...prev, lastSent: emoji } as any : null);
     } catch {}
   };
 
@@ -404,14 +429,16 @@ function App() {
     } catch {}
   };
     useEffect(() => {
-    const isSubOpen = !!(selected || selectedActor || viewingProfile || showFilter || showSettings || showImport || showPrivacy || nav !== "Discover" || query || fGenre || fStatus || fProvider || fYear || fSort !== "popularity.desc");
+    const isSubOpen = !!(selected || selectedActor || viewingStory || showStoryCreator || viewingProfile || showSettings || showImport || showPrivacy || nav !== "Discover" || query || fGenre || fSeason || fStatus || fProvider || fYear || fSort !== "popularity.desc");
     if (isSubOpen) {
       window.history.pushState({ sakuraNav: true }, "");
     }
-  }, [selected, selectedActor, viewingProfile, showFilter, showSettings, showImport, showPrivacy, nav, query, fGenre, fStatus, fProvider, fYear, fSort]);
+  }, [selected, selectedActor, viewingStory, showStoryCreator, viewingProfile, showSettings, showImport, showPrivacy, nav, query, fGenre, fSeason, fStatus, fProvider, fYear, fSort]);
 
   useEffect(() => {
     const onBack = () => {
+      if (viewingStory) { setViewingStory(null); return; }
+      if (showStoryCreator) { setShowStoryCreator(false); return; }
       if (selected) {
         setSelected(null);
         if (lastActor) { setSelectedActor(lastActor); setLastActor(null); }
@@ -419,20 +446,19 @@ function App() {
       }
       if (selectedActor) { setSelectedActor(null); return; }
       if (viewingProfile) { setViewingProfile(null); return; }
-      if (showFilter) { setShowFilter(false); return; }
       if (showSettings) { setShowSettings(false); return; }
       if (showImport) { setShowImport(false); return; }
       if (showPrivacy) { setShowPrivacy(false); return; }
-      if (query || fGenre || fStatus || fProvider || fYear || fSort !== "popularity.desc") {
-        setQuery(""); setFGenre(""); setFStatus(""); setFProvider(""); setFYear(""); setFSort("popularity.desc");
-        applyDiscover(1, fCountry, "", "", "", "", "popularity.desc");
+      if (query || fGenre || fSeason || fStatus || fProvider || fYear || fSort !== "popularity.desc") {
+        setQuery(""); setFGenre(""); setFSeason(""); setFStatus(""); setFProvider(""); setFYear(""); setFSort("popularity.desc");
+        applyDiscover(1, fCountry, "", "", "", "", "", "popularity.desc");
         return;
       }
       if (nav !== "Discover") { setNav("Discover"); return; }
     };
     window.addEventListener("popstate", onBack);
     return () => window.removeEventListener("popstate", onBack);
-  }, [selected, selectedActor, lastActor, viewingProfile, showFilter, showSettings, showImport, showPrivacy, nav, query, fGenre, fStatus, fProvider, fYear, fSort, fCountry]);
+  }, [viewingStory, showStoryCreator, selected, selectedActor, lastActor, viewingProfile, showSettings, showImport, showPrivacy, nav, query, fGenre, fSeason, fStatus, fProvider, fYear, fSort, fCountry]);
 
   const mapTmdb = (items: any[]): Drama[] => items.map((s: any) => ({
     id: s.id,
@@ -445,6 +471,34 @@ function App() {
     description: s.overview || "Trama non disponibile.",
     score: s.vote_average ? Number(s.vote_average).toFixed(1) : ""
   }));
+
+  const loadOnAirSchedule = async () => {
+    try {
+      const url = getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=en-US&with_origin_country=KR|JP|CN|TH&with_status=0&sort_by=popularity.desc&first_air_date.gte=2025-01-01";
+      const res = await fetch(url);
+      if (!res.ok) return;
+      const data = await res.json();
+      const baseList = mapTmdb((data.results || []).filter((x: any) => x.poster_path).slice(0, 14));
+      const detailed: Drama[] = [];
+      for (const item of baseList) {
+        try {
+          const dRes = await fetch(getTmdb() + "/tv/" + item.id + "?api_key=" + TMDB_KEY + "&language=it-IT");
+          if (dRes.ok) {
+            const det = await dRes.json();
+            detailed.push({
+              ...item,
+              episodes: det.number_of_episodes || 16,
+              nextAirDate: det.next_episode_to_air?.air_date || det.last_episode_to_air?.air_date || item.firstAir,
+              nextEpNum: det.next_episode_to_air?.episode_number || det.last_episode_to_air?.episode_number || 1
+            });
+          } else {
+            detailed.push(item);
+          }
+        } catch { detailed.push(item); }
+      }
+      setOnAirShows(detailed);
+    } catch {}
+  };
 
   const loadTrailersRow = async (items: Drama[]) => {
     const picks = items.slice(0, 8);
@@ -462,7 +516,7 @@ function App() {
     if (withVid.length > 0) setTrailers(withVid);
   };
 
-    const loadCategoryRows = (countries: string, isAnime = false) => {
+  const loadCategoryRows = (countries: string, isAnime = false) => {
     const genreRule = isAnime ? "&with_genres=16" : "&without_genres=10764,10767,10763,16,99";
     const rndPage = Math.floor(Math.random() * 4) + 1;
     const base = getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=en-US&with_origin_country=" + countries + genreRule;
@@ -478,36 +532,26 @@ function App() {
       .then((r) => r.json())
       .then((d) => setCrimeRow(mapTmdb((d.results || []).filter((x: any) => x.poster_path).slice(0, 10))))
       .catch(() => {});
-      
-
-    const coverQueries: Record<string, string> = {
-      "2020s": "&sort_by=popularity.desc&first_air_date.gte=2020-01-01",
-      "2010s": "&sort_by=popularity.desc&first_air_date.gte=2010-01-01&first_air_date.lte=2019-12-31",
-      "2000s": "&sort_by=popularity.desc&first_air_date.gte=2000-01-01&first_air_date.lte=2009-12-31",
-      "8": "&sort_by=popularity.desc&with_watch_providers=8&watch_region=IT",
-      "344": "&sort_by=popularity.desc&with_watch_providers=344&watch_region=US",
-      "119": "&sort_by=popularity.desc&with_watch_providers=119&watch_region=IT",
-      "337": "&sort_by=popularity.desc&with_watch_providers=337&watch_region=IT"
-    };
-    Object.entries(coverQueries).forEach(([key, q]) => {
-      fetch(base + q)
-        .then((r) => r.json())
-        .then((d) => {
-          const item = (d.results || []).find((x: any) => x.backdrop_path || x.poster_path);
-          if (item) setCardCovers((prev) => ({ ...prev, [key]: getImg(item.backdrop_path || item.poster_path, "w500") }));
-        })
-        .catch(() => {});
-    });
   };
 
-  const applyDiscover = async (pageNum = 1, customCountry = fCountry, customGenre = fGenre, customStatus = fStatus, customProv = fProvider, customYear = fYear, customSort = fSort) => {
-    setQuery(""); setPage(pageNum); setLoading(true); setErrMsg("");
+  const applyDiscover = async (pageNum = 1, customCountry = fCountry, customGenre = fGenre, customStatus = fStatus, customProv = fProvider, customYear = fYear, customSeason = fSeason, customSort = fSort) => {
+    setPage(pageNum); setLoading(true); setErrMsg("");
+    if (query.trim().length >= 2) {
+      try {
+        const url = getTmdb() + "/search/tv?api_key=" + TMDB_KEY + "&language=en-US&query=" + encodeURIComponent(query.trim());
+        const res = await fetch(url);
+        const data = await res.json();
+        setWebResults(mapTmdb((data.results || []).filter((x: any) => x.poster_path)));
+      } catch { setErrMsg("Errore durante la ricerca."); }
+      setLoading(false);
+      return;
+    }
     const isAnime = customCountry === "ANIME";
     const countries = isAnime ? "JP|CN" : (customCountry || "KR|CN|JP|TH|TW");
     let params = isAnime
       ? `sort_by=${customSort}&with_origin_country=${countries}&with_genres=16`
       : `sort_by=${customSort}&with_origin_country=${countries}&without_genres=10764,10767,10763,16,10751,99`;
-    if (!customYear && !customGenre && !customStatus && !customProv) {
+    if (!customYear && !customSeason && !customGenre && !customStatus && !customProv) {
       params += `&first_air_date.gte=2018-01-01&vote_count.gte=40`;
     }
     if (customGenre) params += isAnime ? `&with_genres=16,${customGenre}` : `&with_genres=${customGenre}`;
@@ -517,12 +561,21 @@ function App() {
     } else if (customProv) {
       params += `&with_watch_providers=${customProv}&watch_region=IT`;
     }
-    if (customYear === "2026") params += `&first_air_date_year=2026`;
-    if (customYear === "2025") params += `&first_air_date_year=2025`;
-    if (customYear === "2024") params += `&first_air_date_year=2024`;
-    if (customYear === "2020-2023") params += `&first_air_date.gte=2020-01-01&first_air_date.lte=2023-12-31`;
-    if (customYear === "2010s") params += `&first_air_date.gte=2010-01-01&first_air_date.lte=2019-12-31`;
-    if (customYear === "2000s") params += `&first_air_date.gte=2000-01-01&first_air_date.lte=2009-12-31`;
+    const yr = customYear || (customSeason ? "2026" : "");
+    if (customSeason === "winter" && yr) params += `&first_air_date.gte=${yr}-01-01&first_air_date.lte=${yr}-03-31`;
+    else if (customSeason === "spring" && yr) params += `&first_air_date.gte=${yr}-04-01&first_air_date.lte=${yr}-06-30`;
+    else if (customSeason === "summer" && yr) params += `&first_air_date.gte=${yr}-07-01&first_air_date.lte=${yr}-09-30`;
+    else if (customSeason === "fall" && yr) params += `&first_air_date.gte=${yr}-10-01&first_air_date.lte=${yr}-12-31`;
+    else {
+      if (customYear === "2026") params += `&first_air_date_year=2026`;
+      if (customYear === "2025") params += `&first_air_date_year=2025`;
+      if (customYear === "2024") params += `&first_air_date_year=2024`;
+      if (customYear === "2023") params += `&first_air_date_year=2023`;
+      if (customYear === "2022") params += `&first_air_date_year=2022`;
+      if (customYear === "2020-2021") params += `&first_air_date.gte=2020-01-01&first_air_date.lte=2021-12-31`;
+      if (customYear === "2010s") params += `&first_air_date.gte=2010-01-01&first_air_date.lte=2019-12-31`;
+      if (customYear === "2000s") params += `&first_air_date.gte=2000-01-01&first_air_date.lte=2009-12-31`;
+    }
     try {
       const url = getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=en-US&page=" + pageNum + "&" + params;
       const res = await fetch(url);
@@ -530,7 +583,7 @@ function App() {
       if (data.status_message) { setErrMsg(data.status_message); setLoading(false); return; }
       const mapped = mapTmdb((data.results || []).filter((x: any) => x.poster_path));
       setWebResults((prev) => (pageNum === 1 ? mapped : [...prev, ...mapped]));
-      if (pageNum === 1 && !customGenre && !customStatus && !customProv && !customYear && customSort === "popularity.desc") {
+      if (pageNum === 1 && !customGenre && !customSeason && !customStatus && !customProv && !customYear && customSort === "popularity.desc") {
         setTrending(mapped.slice(0, 10));
         loadCategoryRows(countries, isAnime);
         loadTrailersRow(mapped);
@@ -540,23 +593,11 @@ function App() {
   };
 
   useEffect(() => {
-    applyDiscover(1, "KR", "", "", "", "", "popularity.desc");
+    applyDiscover(1, "KR", "", "", "", "", "", "popularity.desc");
+    loadOnAirSchedule();
     loadCommunity();
   }, []);
-    const searchOnline = async (text: string) => {
-    setQuery(text);
-    if (text.trim().length < 2) { if (!text.trim()) applyDiscover(1); return; }
-    setLoading(true); setErrMsg("");
-    try {
-      const url = getTmdb() + "/search/tv?api_key=" + TMDB_KEY + "&language=en-US&query=" + encodeURIComponent(text.trim());
-      const res = await fetch(url);
-      const data = await res.json();
-      setWebResults(mapTmdb((data.results || []).filter((x: any) => x.poster_path)));
-    } catch { setErrMsg("Errore durante la ricerca."); }
-    setLoading(false);
-  };
-
-  const translateToIt = async (txt: string): Promise<string> => {
+    const translateToIt = async (txt: string): Promise<string> => {
     if (!txt || txt === "Trama non disponibile.") return txt;
     try {
       const res = await fetch("https://" + ["translate", "googleapis", "com"].join(".") + "/translate_a/single?client=gtx&sl=auto&tl=it&dt=t&q=" + encodeURIComponent(txt.slice(0, 900)));
@@ -740,10 +781,9 @@ function App() {
     }
   };
     const upNext = myDramas.filter((d) => !getP(d.id).paused && ((getP(d.id).watched > 0 && getP(d.id).watched < d.episodes) || (getP(d.id).watchlist && getP(d.id).watched === 0)));
-  const myUpcoming = myDramas.filter((d) => getP(d.id).watched < d.episodes && !getP(d.id).paused);
   const totEp = myDramas.reduce((s, d) => s + getP(d.id).watched, 0);
   const doneCount = myDramas.filter((d) => getP(d.id).watched === d.episodes).length;
-  const hasCustomFilter = !!(query || fGenre || fStatus || fProvider || fYear || fSort !== "popularity.desc");
+  const hasCustomFilter = !!(query || fGenre || fSeason || fStatus || fProvider || fYear || fSort !== "popularity.desc");
 
   const folderDramas = myDramas.filter((d) => {
     const p = getP(d.id);
@@ -761,18 +801,43 @@ function App() {
     openDrama(rnd);
   };
 
-  const visualCardStyle = (key: string, fallbackGrad: string) => ({
-    background: cardCovers[key]
-      ? `linear-gradient(180deg, rgba(31,23,27,0.68) 0%, rgba(31,23,27,0.35) 100%), url("${cardCovers[key]}") center/cover no-repeat`
-      : fallbackGrad
+  const calDays = Array.from({ length: 7 }, (_, i) => {
+    const dt = new Date();
+    dt.setDate(dt.getDate() + i);
+    const iso = dt.toISOString().slice(0, 10);
+    const dayName = dt.toLocaleDateString("it-IT", { weekday: "long" }).toUpperCase();
+    const dayLabel = dt.toLocaleDateString("it-IT", { day: "numeric", month: "long" });
+    return { idx: i, iso, dayName, dayLabel, weekday: dt.getDay() };
   });
+
+  const activeCalObj = calDays[selectedCalDay] || calDays[0];
+  const dayShows = onAirShows.filter((s) => {
+    if (s.nextAirDate === activeCalObj.iso) return true;
+    if (s.nextAirDate) {
+      const dObj = new Date(s.nextAirDate + "T12:00:00");
+      return dObj.getDay() === activeCalObj.weekday;
+    }
+    return false;
+  });
+
+  const selectBoxStyle = {
+    width: "100%",
+    background: "#fdf6f8",
+    color: "#1f171b",
+    border: "1px solid #efd0dc",
+    borderRadius: "10px",
+    padding: "9px 10px",
+    fontSize: "0.78rem",
+    fontWeight: 700,
+    outline: "none"
+  } as const;
 
   return (
     <main className="sk-app">
       <div className="sk-splash" onClick={playIntroSound}>
         <div className="sk-splash-logo">
           <div style={{ width: "92px", height: "92px", borderRadius: "28px", background: "#ffffff", border: "2px solid #f0cbd8", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 14px 32px rgba(230, 57, 115, 0.22)", marginBottom: "14px" }}>
-                        <svg width="62" height="62" viewBox="0 0 100 100" fill="none">
+            <svg width="62" height="62" viewBox="0 0 100 100" fill="none">
               <defs>
                 <radialGradient id="petalGrad" cx="50%" cy="30%" r="70%">
                   <stop offset="0%" stopColor="#ffc2d6" />
@@ -790,7 +855,6 @@ function App() {
               <circle cx="50" cy="50" r="6" fill="#fff0f5" />
               <circle cx="50" cy="50" r="3" fill="#be185d" />
             </svg>
-            
           </div>
           <h1>SAKURA K-DRAMA</h1>
           <div className="sk-splash-bar" />
@@ -809,14 +873,9 @@ function App() {
               </div>
               <strong style={{ fontSize: "1.04rem", letterSpacing: "0.05em", color: "#8c1d40" }}>SAKURA K-DRAMA</strong>
             </div>
-            <div style={{ display: "flex", gap: "8px" }}>
-              <button className="sk-icon-btn" onClick={() => setNav("Calendar")} title="Promemoria">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-              </button>
-              <button className="sk-icon-btn" onClick={() => setShowFilter(true)} title="Filtri">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
-              </button>
-            </div>
+            <button className="sk-icon-btn" onClick={() => setNav("Calendar")} title="Calendario On Air">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </button>
           </div>
 
           <div className="sk-pills">
@@ -828,17 +887,94 @@ function App() {
               { id: "JP", label: "J-DRAMA" },
               { id: "", label: "TUTTI" }
             ].map((c) => (
-              <button key={c.label} className={`sk-pill ${fCountry === c.id && !query ? "active" : ""}`} onClick={() => { setFCountry(c.id); setFGenre(""); setFStatus(""); setFProvider(""); setFYear(""); applyDiscover(1, c.id, "", "", "", "", fSort); }}>
+              <button key={c.label} className={`sk-pill ${fCountry === c.id && !hasCustomFilter ? "active" : ""}`} onClick={() => { setFCountry(c.id); setQuery(""); setFGenre(""); setFSeason(""); setFStatus(""); setFProvider(""); setFYear(""); applyDiscover(1, c.id, "", "", "", "", "", fSort); }}>
                 {c.label}
               </button>
             ))}
           </div>
+                    <div className="sk-card" style={{ padding: "14px", marginBottom: "18px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+              <strong style={{ fontSize: "0.82rem", letterSpacing: "0.05em", color: "#e63973" }}>RICERCA AVANZATA & CATALOGO</strong>
+              {hasCustomFilter && (
+                <button
+                  onClick={() => { setQuery(""); setFGenre(""); setFSeason(""); setFStatus(""); setFProvider(""); setFYear(""); setFSort("popularity.desc"); applyDiscover(1, fCountry, "", "", "", "", "", "popularity.desc"); }}
+                  style={{ background: "none", border: "none", color: "#7a5c68", fontSize: "0.74rem", fontWeight: 800, cursor: "pointer" }}
+                >
+                  Azzera
+                </button>
+              )}
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginBottom: "10px" }}>
+              <select style={selectBoxStyle} value={fGenre} onChange={(e) => setFGenre(e.target.value)}>
+                <option value="">Generi: Tutti</option>
+                <option value="10749">Romantico</option>
+                <option value="18">Dramma</option>
+                <option value="35">Commedia</option>
+                <option value="10759">Azione & Avventura</option>
+                <option value="9648">Mistero</option>
+                <option value="80">Crime</option>
+                <option value="10765">Fantasy</option>
+              </select>
 
-          <div className="sk-search-bar">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9e7b89" strokeWidth="2.3"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input placeholder="Serie TV, drama o anime..." value={query} onChange={(e) => searchOnline(e.target.value)} />
-            <button className="sk-filter-btn" onClick={() => setShowFilter(true)} title="Filtri">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+              <select style={selectBoxStyle} value={fSeason} onChange={(e) => setFSeason(e.target.value)}>
+                <option value="">Stagioni: Tutte</option>
+                <option value="winter">Inverno (Gen–Mar)</option>
+                <option value="spring">Primavera (Apr–Giu)</option>
+                <option value="summer">Estate (Lug–Set)</option>
+                <option value="fall">Autunno (Ott–Dic)</option>
+              </select>
+
+              <select style={selectBoxStyle} value={fYear} onChange={(e) => setFYear(e.target.value)}>
+                <option value="">Anno: Tutti</option>
+                <option value="2026">2026</option>
+                <option value="2025">2025</option>
+                <option value="2024">2024</option>
+                <option value="2023">2023</option>
+                <option value="2022">2022</option>
+                <option value="2020-2021">2020–2021</option>
+                <option value="2010s">2010–2019</option>
+                <option value="2000s">2000–2009</option>
+              </select>
+
+              <select style={selectBoxStyle} value={fCountry} onChange={(e) => setFCountry(e.target.value)}>
+                <option value="KR">Tipo: K-Drama</option>
+                <option value="ANIME">Tipo: Anime</option>
+                <option value="TH|TW">Tipo: BL & Thai</option>
+                <option value="CN">Tipo: C-Drama</option>
+                <option value="JP">Tipo: J-Drama</option>
+                <option value="">Tipo: Tutti</option>
+              </select>
+
+              <select style={selectBoxStyle} value={fStatus} onChange={(e) => setFStatus(e.target.value)}>
+                <option value="">Stato: Tutti</option>
+                <option value="0">In corso (On Air)</option>
+                <option value="3">Terminata</option>
+              </select>
+
+              <select style={selectBoxStyle} value={fProvider} onChange={(e) => setFProvider(e.target.value)}>
+                <option value="">Dove vedere: Tutte</option>
+                <option value="8">Netflix</option>
+                <option value="344">Rakuten Viki</option>
+                <option value="119">Prime Video</option>
+                <option value="337">Disney+</option>
+              </select>
+
+              <select style={selectBoxStyle} value={fSort} onChange={(e) => setFSort(e.target.value)}>
+                <option value="popularity.desc">Ordine: Popolarità</option>
+                <option value="first_air_date.desc">Ordine: Più recenti</option>
+                <option value="vote_average.desc">Ordine: Voto più alto</option>
+              </select>
+
+              <input
+                style={selectBoxStyle}
+                placeholder="Cerca titolo..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+
+            <button className="sk-btn-main" style={{ padding: "10px", borderRadius: "10px", fontSize: "0.86rem" }} onClick={() => applyDiscover(1)}>
+              🔍 Cerca nel Catalogo
             </button>
           </div>
                     {!hasCustomFilter && trending.length > 0 && (
@@ -942,11 +1078,12 @@ function App() {
               </div>
             </>
           )}
-                    {!hasCustomFilter && romanceRow.length > 0 && (
+
+          {!hasCustomFilter && romanceRow.length > 0 && (
             <>
               <div className="sk-sec-bar">
                 <div><h2>Romantico</h2><p>Titoli popolari in Romantico</p></div>
-                <span className="sk-sec-link" onClick={() => { setFGenre("10749"); applyDiscover(1, fCountry, "10749", fStatus, fProvider, fYear, fSort); }}>Vedi tutto</span>
+                <span className="sk-sec-link" onClick={() => { setFGenre("10749"); applyDiscover(1, fCountry, "10749", fStatus, fProvider, fYear, fSeason, fSort); }}>Vedi tutto</span>
               </div>
               <div className="sk-carousel">
                 {romanceRow.map((d) => (
@@ -962,7 +1099,7 @@ function App() {
             <>
               <div className="sk-sec-bar">
                 <div><h2>{fCountry === "ANIME" ? "Azione & Avventura" : "Crime & Mistero"}</h2><p>I titoli più seguiti del genere</p></div>
-                <span className="sk-sec-link" onClick={() => { const g = fCountry === "ANIME" ? "10759" : "80"; setFGenre(g); applyDiscover(1, fCountry, g, fStatus, fProvider, fYear, fSort); }}>Vedi tutto</span>
+                <span className="sk-sec-link" onClick={() => { const g = fCountry === "ANIME" ? "10759" : "80"; setFGenre(g); applyDiscover(1, fCountry, g, fStatus, fProvider, fYear, fSeason, fSort); }}>Vedi tutto</span>
               </div>
               <div className="sk-carousel">
                 {crimeRow.map((d) => (
@@ -974,34 +1111,11 @@ function App() {
             </>
           )}
 
-          {!hasCustomFilter && (
-            <>
-              <div className="sk-sec-bar">
-                <div><h2>Decenni</h2><p>Esplora per decennio</p></div>
-              </div>
-              <div className="sk-carousel">
-                <div className="sk-decade-card" style={visualCardStyle("2020s", "linear-gradient(135deg, #e63973, #ff85a1)")} onClick={() => { setFYear("2020-2023"); applyDiscover(1, fCountry, fGenre, fStatus, fProvider, "2020-2023", fSort); }}>2020s</div>
-                <div className="sk-decade-card" style={visualCardStyle("2010s", "linear-gradient(135deg, #3b82f6, #14b8a6)")} onClick={() => { setFYear("2010s"); applyDiscover(1, fCountry, fGenre, fStatus, fProvider, "2010s", fSort); }}>2010s</div>
-                <div className="sk-decade-card" style={visualCardStyle("2000s", "linear-gradient(135deg, #8b5cf6, #ec4899)")} onClick={() => { setFYear("2000s"); applyDiscover(1, fCountry, fGenre, fStatus, fProvider, "2000s", fSort); }}>2000s</div>
-              </div>
-
-              <div className="sk-sec-bar">
-                <div><h2>Piattaforme</h2><p>Esplora per servizio streaming</p></div>
-              </div>
-              <div className="sk-carousel">
-                <div className="sk-decade-card" style={visualCardStyle("8", "linear-gradient(135deg, #b91c1c, #7f1d1d)")} onClick={() => { setFProvider("8"); applyDiscover(1, fCountry, fGenre, fStatus, "8", fYear, fSort); }}>Netflix</div>
-                <div className="sk-decade-card" style={visualCardStyle("344", "linear-gradient(135deg, #0284c7, #0369a1)")} onClick={() => { setFProvider("344"); applyDiscover(1, fCountry, fGenre, fStatus, "344", fYear, fSort); }}>Rakuten Viki</div>
-                <div className="sk-decade-card" style={visualCardStyle("119", "linear-gradient(135deg, #1d4ed8, #1e3a8a)")} onClick={() => { setFProvider("119"); applyDiscover(1, fCountry, fGenre, fStatus, "119", fYear, fSort); }}>Prime Video</div>
-                <div className="sk-decade-card" style={visualCardStyle("337", "linear-gradient(135deg, #0f766e, #115e59)")} onClick={() => { setFProvider("337"); applyDiscover(1, fCountry, fGenre, fStatus, "337", fYear, fSort); }}>Disney+</div>
-              </div>
-            </>
-          )}
-
           {hasCustomFilter && (
             <>
               <div className="sk-sec-bar">
-                <div><h2>{query ? `Risultati per "${query}"` : "Risultati Filtro"}</h2><p>{webResults.length} titoli trovati</p></div>
-                <span className="sk-sec-link" onClick={() => { setFGenre(""); setFCountry("KR"); setFStatus(""); setFProvider(""); setFYear(""); setFSort("popularity.desc"); applyDiscover(1, "KR", "", "", "", "", "popularity.desc"); }}>Azzera filtri</span>
+                <div><h2>{query ? `Risultati per "${query}"` : "Catalogo Filtrato"}</h2><p>{webResults.length} titoli trovati</p></div>
+                <span className="sk-sec-link" onClick={() => { setQuery(""); setFGenre(""); setFSeason(""); setFStatus(""); setFProvider(""); setFYear(""); setFSort("popularity.desc"); applyDiscover(1, fCountry, "", "", "", "", "", "popularity.desc"); }}>Azzera filtri</span>
               </div>
               {errMsg && <p className="sk-muted" style={{ color: "#e63973" }}>{errMsg}</p>}
               {loading && <p className="sk-muted">Caricamento in corso...</p>}
@@ -1172,67 +1286,90 @@ function App() {
         <>
           <header className="sk-header">
             <div>
-              <h1>Calendario</h1>
-              <span style={{ fontSize: "0.76rem", color: "#7a5c68", fontWeight: 600 }}>Europe/Rome · I tuoi promemoria e le uscite</span>
+              <h1>CALENDARIO ON AIR</h1>
+              <span style={{ fontSize: "0.76rem", color: "#7a5c68", fontWeight: 700 }}>Drama & Anime in onda · {activeCalObj.dayLabel}</span>
             </div>
-            <button className="sk-pill active" onClick={() => setNav("Discover")}>Oggi</button>
+            <button className="sk-pill active" onClick={() => setSelectedCalDay(0)}>Oggi</button>
           </header>
 
-          {myUpcoming.length > 0 && (
-            <>
-              <div className="sk-sec-bar">
-                <div><h2>I miei titoli in uscita</h2><p>Attiva il promemoria per le serie nella tua lista</p></div>
-              </div>
-              {myUpcoming.map((d) => {
-                const isReminded = remindedIds.includes(d.id);
-                const p = getP(d.id);
-                return (
-                  <article className="sk-row" key={d.id} onClick={() => openDrama(d)}>
-                    {d.image ? <img className="sk-thumb" src={d.image} alt={d.title} /> : <div className="sk-thumb" style={{ background: "#fce8ef" }} />}
-                    <div className="sk-info">
-                      <span style={{ fontSize: "0.7rem", fontWeight: 800, color: "#e63973" }}>Prossimo: Ep. {p.watched + 1} di {d.episodes}</span>
-                      <h3>{d.title}</h3>
-                      <p>{d.firstAir || d.country}</p>
-                    </div>
-                    <button
-                      className={`sk-pill ${isReminded ? "active" : ""}`}
-                      style={{ padding: "7px 12px", fontSize: "0.74rem" }}
-                      onClick={(e) => { e.stopPropagation(); toggleReminder(d); }}
-                    >
-                      {isReminded ? "Attivo" : "Ricordami"}
-                    </button>
-                  </article>
-                );
-              })}
-            </>
-          )}
-
-          <div className="sk-sec-bar" style={{ marginTop: myUpcoming.length > 0 ? "18px" : "0" }}>
-            <div><h2>Ultime uscite</h2><p>Nuovi episodi e debutti dal catalogo</p></div>
+          <div style={{ display: "flex", gap: "8px", overflowX: "auto", paddingBottom: "10px", marginBottom: "14px" }}>
+            {calDays.map((c) => {
+              const active = c.idx === selectedCalDay;
+              return (
+                <button
+                  key={c.iso}
+                  onClick={() => setSelectedCalDay(c.idx)}
+                  style={{
+                    minWidth: "106px",
+                    padding: "10px 12px",
+                    borderRadius: "14px",
+                    border: active ? "none" : "1px solid #efd0dc",
+                    background: active ? "linear-gradient(135deg, #e63973, #ff6b9d)" : "#ffffff",
+                    color: active ? "#ffffff" : "#1f171b",
+                    textAlign: "center",
+                    cursor: "pointer",
+                    flexShrink: 0,
+                    boxShadow: active ? "0 6px 14px rgba(230, 57, 115, 0.25)" : "none"
+                  }}
+                >
+                  <div style={{ fontSize: "0.72rem", fontWeight: 900, letterSpacing: "0.04em" }}>{c.dayName}</div>
+                  <div style={{ fontSize: "0.74rem", fontWeight: 700, opacity: active ? 0.95 : 0.7 }}>{c.dayLabel}</div>
+                </button>
+              );
+            })}
           </div>
-          {latest.length === 0 ? (
-            <div className="sk-card" style={{ textAlign: "center", padding: "24px" }}>
-              <p className="sk-muted">Nessuna uscita recente trovata al momento.</p>
-            </div>
-          ) : (
-            latest.map((d) => (
-              <article className="sk-row" key={d.id} onClick={() => openDrama(d)}>
-                {d.image ? <img className="sk-thumb" src={d.image} alt={d.title} /> : <div className="sk-thumb" style={{ background: "#fce8ef" }} />}
-                <div className="sk-info">
-                  <span style={{ fontSize: "0.7rem", fontWeight: 800, color: "#e63973" }}>{d.firstAir || "In uscita"}</span>
-                  <h3>{d.title}</h3>
-                  <p>{d.country} {d.score ? `· ★ ${d.score}` : ""}</p>
+
+          <div className="sk-card" style={{ padding: "12px", marginBottom: "18px" }}>
+            {dayShows.length === 0 ? (
+              <div style={{ textAlign: "center", padding: "18px 8px" }}>
+                <p className="sk-muted" style={{ marginBottom: 0 }}>Nessuna uscita programmata trovata per {activeCalObj.dayName.toLowerCase()}.</p>
+              </div>
+            ) : (
+              dayShows.map((d, idx) => (
+                <div
+                  key={d.id}
+                  onClick={() => openDrama(d)}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "10px",
+                    padding: "10px 4px",
+                    borderBottom: idx < dayShows.length - 1 ? "1px solid #f7e4ec" : "none",
+                    cursor: "pointer"
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
+                    {d.image && <img src={d.image} alt={d.title} style={{ width: "44px", height: "62px", borderRadius: "8px", objectFit: "cover", flexShrink: 0 }} />}
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: "0.7rem", fontWeight: 800, color: "#e63973" }}>{d.country} · {d.nextAirDate || activeCalObj.iso}</div>
+                      <strong style={{ display: "block", fontSize: "0.88rem", color: "#1f171b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{d.title}</strong>
+                    </div>
+                  </div>
+                  <span style={{ background: "#fdf6f8", border: "1px solid #efd0dc", color: "#8c1d40", padding: "5px 10px", borderRadius: "99px", fontSize: "0.72rem", fontWeight: 800, flexShrink: 0 }}>
+                    ▶ Episodio {d.nextEpNum || 1}
+                  </span>
                 </div>
-                <button className="sk-add-pill" onClick={(e) => { e.stopPropagation(); addToCatalog(d); }}>+ Segui</button>
-              </article>
-            ))
-          )}
+              ))
+            )}
+          </div>
+
+          <div className="sk-sec-bar">
+            <div><h2>Prossime Uscite Stagionali</h2><p>I debutti più attesi del catalogo</p></div>
+          </div>
+          <div className="sk-carousel">
+            {latest.map((d) => (
+              <div className="sk-poster" key={d.id} onClick={() => openDrama(d)}>
+                <img src={d.image} alt={d.title} />
+              </div>
+            ))}
+          </div>
         </>
       )}
             {nav === "Profile" && (
         <>
-          <div style={{ position: "relative", marginBottom: "52px" }}>
-                        <div style={{ height: "205px", borderRadius: "22px", overflow: "hidden", background: "linear-gradient(135deg, #ffd1e2, #ffeaf1)", position: "relative" }}>
+          <div style={{ position: "relative", marginBottom: "56px" }}>
+            <div style={{ height: "205px", borderRadius: "22px", overflow: "hidden", background: "linear-gradient(135deg, #ffd1e2, #ffeaf1)", position: "relative" }}>
               {cover && (
                 <img
                   src={cover}
@@ -1268,36 +1405,87 @@ function App() {
                 )}
               </div>
             </div>
-            
 
-            <div style={{ position: "absolute", bottom: "-44px", left: "50%", transform: "translateX(-50%)" }}>
-              <label style={{ cursor: "pointer", display: "block" }}>
+            <div style={{ position: "absolute", bottom: "-46px", left: "50%", transform: "translateX(-50%)", zIndex: 3 }}>
+              <div
+                onClick={() => {
+                  if (myStory && Date.now() - myStory.createdAt < 86400000) {
+                    setViewingStory({ uid: user?.uid || "me", nick: user ? user.nick : (chatUser || "Fan K-Drama"), avatar, story: myStory } as any);
+                  } else {
+                    setStoryDramaId(myDramas[0]?.id || 0);
+                    setShowStoryCreator(true);
+                  }
+                }}
+                style={{
+                  padding: "3px",
+                  borderRadius: "50%",
+                  background: myStory && Date.now() - myStory.createdAt < 86400000 ? "linear-gradient(135deg, #e63973, #ff85a1, #f59e0b)" : "#efd0dc",
+                  boxShadow: "0 6px 20px rgba(230,57,115,0.28)",
+                  cursor: "pointer"
+                }}
+              >
                 {avatar.startsWith("data:") ? (
-                  <img src={avatar} alt="Avatar" style={{ width: "88px", height: "88px", borderRadius: "50%", objectFit: "cover", border: "3px solid #e63973", boxShadow: "0 6px 20px rgba(230,57,115,0.25)" }} />
+                  <img src={avatar} alt="Avatar" style={{ width: "86px", height: "86px", borderRadius: "50%", objectFit: "cover", border: "3px solid #ffffff", display: "block" }} />
                 ) : (
-                  <div style={{ width: "88px", height: "88px", borderRadius: "50%", background: "#ffffff", border: "3px solid #e63973", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 6px 20px rgba(230,57,115,0.25)" }}>
+                  <div style={{ width: "86px", height: "86px", borderRadius: "50%", background: "#ffffff", border: "3px solid #ffffff", display: "flex", alignItems: "center", justifyContent: "center" }}>
                     <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#e63973" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                   </div>
                 )}
-                <input type="file" accept="image/*" style={{ display: "none" }} onChange={handleAvatarUpload} />
-              </label>
+              </div>
+
+              <button
+                onClick={() => { setStoryDramaId(myDramas[0]?.id || 0); setShowStoryCreator(true); }}
+                title="Pubblica Storia"
+                style={{
+                  position: "absolute",
+                  bottom: "2px",
+                  right: "-2px",
+                  width: "26px",
+                  height: "26px",
+                  borderRadius: "50%",
+                  background: "#e63973",
+                  color: "#ffffff",
+                  border: "2px solid #ffffff",
+                  fontWeight: 900,
+                  fontSize: "1rem",
+                  lineHeight: 1,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer"
+                }}
+              >
+                +
+              </button>
             </div>
           </div>
-
-          <div style={{ textAlign: "center", marginBottom: "14px" }}>
+                    <div style={{ textAlign: "center", marginBottom: "14px" }}>
             <h2 style={{ fontSize: "1.28rem", fontWeight: 900, color: "#1f171b" }}>{user ? user.nick : (chatUser || "Fan K-Drama")}</h2>
             <p style={{ fontSize: "0.78rem", color: "#7a5c68", fontWeight: 600, marginBottom: "8px" }}>@{user ? user.nick.toLowerCase().replace(/\s+/g, "") : "sakurafan"}</p>
             <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "16px", marginBottom: "10px" }}>
               <span style={{ fontSize: "0.8rem", fontWeight: 800 }}><strong>{myFollowers.length}</strong> <span style={{ color: "#7a5c68" }}>Follower</span></span>
               <span style={{ fontSize: "0.8rem", fontWeight: 800 }}><strong>{followingUids.length}</strong> <span style={{ color: "#7a5c68" }}>Seguiti</span></span>
             </div>
-            <button
-              onClick={() => setIsPrivateProfile(!isPrivateProfile)}
-              className={`sk-pill ${isPrivateProfile ? "active" : ""}`}
-              style={{ padding: "6px 14px", fontSize: "0.74rem" }}
-            >
-              {isPrivateProfile ? "🔒 Profilo Privato" : "🌍 Profilo Pubblico"}
-            </button>
+            <div style={{ display: "flex", justifyContent: "center", gap: "8px", flexWrap: "wrap" }}>
+              <label className="sk-pill" style={{ padding: "6px 12px", fontSize: "0.74rem", cursor: "pointer" }}>
+                📷 Cambia foto
+                <input type="file" accept="image/*" style={{ display: "none" }} onChange={handleAvatarUpload} />
+              </label>
+              <button
+                onClick={() => { setStoryDramaId(myDramas[0]?.id || 0); setShowStoryCreator(true); }}
+                className="sk-pill active"
+                style={{ padding: "6px 12px", fontSize: "0.74rem" }}
+              >
+                ✨ {myStory ? "Aggiorna Storia" : "+ Storia Drama"}
+              </button>
+              <button
+                onClick={() => setIsPrivateProfile(!isPrivateProfile)}
+                className={`sk-pill ${isPrivateProfile ? "active" : ""}`}
+                style={{ padding: "6px 12px", fontSize: "0.74rem" }}
+              >
+                {isPrivateProfile ? "🔒 Privato" : "🌍 Pubblico"}
+              </button>
+            </div>
           </div>
 
           <div className="sk-card" style={{ padding: "14px" }}>
@@ -1380,7 +1568,7 @@ function App() {
           )}
 
           <div className="sk-sec-bar">
-            <div><h2>Community Fan</h2><p>Segui altri utenti e scopri le loro liste</p></div>
+            <div><h2>Community Fan & Storie</h2><p>Tocca l'anello rosa per vedere la Storia di un utente</p></div>
             <span className="sk-sec-link" onClick={loadCommunity}>Aggiorna</span>
           </div>
           {communityUsers.length === 0 ? (
@@ -1390,18 +1578,34 @@ function App() {
           ) : (
             communityUsers.map((u) => {
               const isFollowing = followingUids.includes(u.uid);
+              const hasActiveStory = u.myStory && Date.now() - u.myStory.createdAt < 86400000;
               return (
                 <div className="sk-row" key={u.uid} onClick={() => setViewingProfile(u)}>
-                  {u.avatar && u.avatar.startsWith("data:") ? (
-                    <img src={u.avatar} alt={u.nick} style={{ width: "44px", height: "44px", borderRadius: "50%", objectFit: "cover" }} />
-                  ) : (
-                    <div style={{ width: "44px", height: "44px", borderRadius: "50%", background: "#fce8ef", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, color: "#e63973" }}>
-                      {u.nick.slice(0, 1).toUpperCase()}
-                    </div>
-                  )}
+                  <div
+                    onClick={(e) => {
+                      if (hasActiveStory) {
+                        e.stopPropagation();
+                        setViewingStory({ uid: u.uid, nick: u.nick, avatar: u.avatar, story: u.myStory } as any);
+                      }
+                    }}
+                    style={{
+                      padding: "2px",
+                      borderRadius: "50%",
+                      background: hasActiveStory ? "linear-gradient(135deg, #e63973, #ff85a1, #f59e0b)" : "transparent",
+                      flexShrink: 0
+                    }}
+                  >
+                    {u.avatar && u.avatar.startsWith("data:") ? (
+                      <img src={u.avatar} alt={u.nick} style={{ width: "44px", height: "44px", borderRadius: "50%", objectFit: "cover", border: "2px solid #ffffff", display: "block" }} />
+                    ) : (
+                      <div style={{ width: "44px", height: "44px", borderRadius: "50%", background: "#fce8ef", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, color: "#e63973" }}>
+                        {u.nick.slice(0, 1).toUpperCase()}
+                      </div>
+                    )}
+                  </div>
                   <div className="sk-info">
                     <h3>{u.nick} {u.isPrivate ? "🔒" : ""}</h3>
-                    <p>{u.isPrivate ? "Profilo privato" : `${(u.myDramas || []).length} titoli in lista`}</p>
+                    <p>{hasActiveStory ? `✨ Sta guardando: ${u.myStory.dramaTitle}` : (u.isPrivate ? "Profilo privato" : `${(u.myDramas || []).length} titoli in lista`)}</p>
                   </div>
                   <button
                     className={`sk-pill ${isFollowing ? "active" : ""}`}
@@ -1415,6 +1619,147 @@ function App() {
             })
           )}
         </>
+      )}
+            {showStoryCreator && (
+        <div className="sk-overlay" style={{ zIndex: 10025 }}>
+          <div className="sk-modal">
+            <button className="sk-back-btn" onClick={() => setShowStoryCreator(false)} title="Chiudi">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            </button>
+            <div style={{ paddingTop: "56px" }}>
+              <h2 style={{ fontSize: "1.3rem", fontWeight: 900, marginBottom: "6px" }}>Pubblica una Storia (24h)</h2>
+              <p className="sk-muted">Condividi con i tuoi follower cosa stai guardando adesso.</p>
+
+              {myDramas.length === 0 ? (
+                <div className="sk-card" style={{ textAlign: "center", padding: "20px" }}>
+                  <p className="sk-muted">Aggiungi prima almeno un drama o un anime nella tua Watchlist!</p>
+                </div>
+              ) : (
+                <>
+                  <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 800, color: "#8c1d40", marginBottom: "6px" }}>Scegli il drama o anime:</label>
+                  <select
+                    value={storyDramaId || myDramas[0]?.id}
+                    onChange={(e) => setStoryDramaId(Number(e.target.value))}
+                    style={{ width: "100%", background: "#fdf6f8", color: "#1f171b", border: "1px solid #efd0dc", borderRadius: "12px", padding: "10px 12px", fontSize: "0.86rem", fontWeight: 700, marginBottom: "12px" }}
+                  >
+                    {myDramas.map((d) => (
+                      <option key={d.id} value={d.id}>{d.title} (Ep. {getP(d.id).watched || 1}/{d.episodes})</option>
+                    ))}
+                  </select>
+
+                  <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 800, color: "#8c1d40", marginBottom: "6px" }}>Cosa ne pensi? (opzionale)</label>
+                  <input
+                    className="sk-area"
+                    placeholder="Es. Sto piangendo tantissimo 😭❤️..."
+                    value={storyCaption}
+                    onChange={(e) => setStoryCaption(e.target.value)}
+                  />
+
+                  <button
+                    className="sk-btn-main"
+                    onClick={() => {
+                      const chosen = myDramas.find((x) => x.id === (storyDramaId || myDramas[0]?.id)) || myDramas[0];
+                      if (!chosen) return;
+                      const epNow = getP(chosen.id).watched || 1;
+                      const item: StoryItem = {
+                        dramaId: chosen.id,
+                        dramaTitle: chosen.title,
+                        dramaImage: chosen.image || chosen.backdrop || "",
+                        epText: `Episodio ${epNow} di ${chosen.episodes}`,
+                        caption: storyCaption.trim() || "In visione adesso ✨",
+                        createdAt: Date.now()
+                      };
+                      setMyStory(item);
+                      setStoryCaption("");
+                      setShowStoryCreator(false);
+                    }}
+                  >
+                    ✨ Pubblica Storia sul Profilo
+                  </button>
+
+                  {myStory && (
+                    <button
+                      onClick={() => { setMyStory(null); setShowStoryCreator(false); }}
+                      style={{ width: "100%", background: "none", border: "none", color: "#dc2626", fontSize: "0.8rem", fontWeight: 800, marginTop: "12px", cursor: "pointer" }}
+                    >
+                      Elimina Storia attuale
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {viewingStory && (
+        <div className="sk-overlay" style={{ zIndex: 10030, background: "rgba(18, 10, 14, 0.94)" }}>
+          <div className="sk-modal" style={{ background: "transparent", border: "none", color: "#ffffff", display: "flex", flexDirection: "column", justifyContent: "space-between", height: "100%" }}>
+            <div>
+              <div style={{ height: "4px", background: "rgba(255,255,255,0.25)", borderRadius: "99px", overflow: "hidden", marginBottom: "14px" }}>
+                <div style={{ height: "100%", width: "100%", background: "#ff6b9d" }} />
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                  {viewingStory.avatar && viewingStory.avatar.startsWith("data:") ? (
+                    <img src={viewingStory.avatar} alt="" style={{ width: "38px", height: "38px", borderRadius: "50%", objectFit: "cover", border: "2px solid #ff6b9d" }} />
+                  ) : (
+                    <div style={{ width: "38px", height: "38px", borderRadius: "50%", background: "#e63973", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900 }}>
+                      {viewingStory.nick.slice(0, 1).toUpperCase()}
+                    </div>
+                  )}
+                  <div>
+                    <strong style={{ display: "block", fontSize: "0.92rem", color: "#ffffff" }}>{viewingStory.nick}</strong>
+                    <span style={{ fontSize: "0.72rem", color: "#fbcfe8" }}>{viewingStory.story.epText}</span>
+                  </div>
+                </div>
+                <button onClick={() => setViewingStory(null)} style={{ background: "rgba(255,255,255,0.18)", border: "none", color: "#ffffff", width: "36px", height: "36px", borderRadius: "50%", fontSize: "1rem", fontWeight: 900, cursor: "pointer" }}>
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            <div style={{ textAlign: "center", margin: "auto 0" }}>
+              {viewingStory.story.dramaImage && (
+                <img
+                  src={viewingStory.story.dramaImage}
+                  alt={viewingStory.story.dramaTitle}
+                  onClick={() => {
+                    const found = myDramas.find((x) => x.id === viewingStory.story.dramaId);
+                    setViewingStory(null);
+                    if (found) openDrama(found);
+                  }}
+                  style={{ width: "190px", height: "275px", objectFit: "cover", borderRadius: "20px", border: "3px solid #ff85a1", boxShadow: "0 14px 36px rgba(230,57,115,0.45)", margin: "0 auto 14px", cursor: "pointer" }}
+                />
+              )}
+              <div style={{ display: "inline-block", background: "#e63973", color: "#ffffff", padding: "4px 12px", borderRadius: "99px", fontSize: "0.74rem", fontWeight: 900, marginBottom: "6px" }}>
+                {viewingStory.story.dramaTitle}
+              </div>
+              <p style={{ fontSize: "1.02rem", fontWeight: 700, color: "#ffffff", maxWidth: "300px", margin: "0 auto" }}>
+                "{viewingStory.story.caption}"
+              </p>
+            </div>
+
+            <div style={{ paddingBottom: "16px", textAlign: "center" }}>
+              {(viewingStory as any).lastSent && (
+                <div style={{ fontSize: "0.82rem", color: "#fbcfe8", fontWeight: 800, marginBottom: "8px" }}>
+                  Hai reagito con {(viewingStory as any).lastSent}!
+                </div>
+              )}
+              <div style={{ display: "flex", justifyContent: "center", gap: "10px", background: "rgba(255,255,255,0.14)", padding: "10px 14px", borderRadius: "99px" }}>
+                {["❤️", "😭", "😍", "🔥", "😱", "👏"].map((em) => (
+                  <button
+                    key={em}
+                    onClick={() => reactToStory((viewingStory as any).uid || "me", em)}
+                    style={{ background: "none", border: "none", fontSize: "1.55rem", cursor: "pointer", transition: "transform 0.15s" }}
+                  >
+                    {em}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
       )}
             {showSettings && (
         <div className="sk-overlay">
@@ -1605,107 +1950,6 @@ function App() {
                 </div>
               </>
             )}
-          </div>
-        </div>
-      )}
-            {showFilter && (
-        <div className="sk-overlay">
-          <div className="sk-modal">
-            <button className="sk-back-btn" onClick={() => setShowFilter(false)} title="Chiudi">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-            </button>
-            <div style={{ paddingTop: "56px", marginBottom: "16px" }}>
-              <h2 style={{ fontSize: "1.3rem", fontWeight: 900 }}>Filtro</h2>
-            </div>
-
-            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#7a5c68", letterSpacing: "0.06em", marginBottom: "8px" }}>GENERI</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "16px" }}>
-              {[
-                { id: "", label: "Tutti" },
-                { id: "10749", label: "Romantico" },
-                { id: "18", label: "Dramma" },
-                { id: "35", label: "Commedia" },
-                { id: "10759", label: "Action & Adventure" },
-                { id: "9648", label: "Mistero" },
-                { id: "80", label: "Crime" },
-                { id: "10765", label: "Fantasy" }
-              ].map((g) => (
-                <button key={g.label} className={`sk-pill ${fGenre === g.id ? "active" : ""}`} onClick={() => setFGenre(g.id)}>{g.label}</button>
-              ))}
-            </div>
-
-            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#7a5c68", letterSpacing: "0.06em", marginBottom: "8px" }}>CATEGORIA / PAESE</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "16px" }}>
-              {[
-                { id: "KR", label: "Corea del Sud" },
-                { id: "ANIME", label: "Anime (JP & Donghua)" },
-                { id: "CN", label: "Cina" },
-                { id: "TH|TW", label: "Thailandia & Taiwan" },
-                { id: "JP", label: "Giappone (Live)" },
-                { id: "", label: "Tutti" }
-              ].map((c) => (
-                <button key={c.label} className={`sk-pill ${fCountry === c.id ? "active" : ""}`} onClick={() => setFCountry(c.id)}>{c.label}</button>
-              ))}
-            </div>
-
-            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#7a5c68", letterSpacing: "0.06em", marginBottom: "8px" }}>ANNO DI USCITA</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "16px" }}>
-              {[
-                { id: "", label: "Tutti" },
-                { id: "2026", label: "2026" },
-                { id: "2025", label: "2025" },
-                { id: "2024", label: "2024" },
-                { id: "2020-2023", label: "2020–2023" },
-                { id: "2010s", label: "2010s" },
-                { id: "2000s", label: "2000s" }
-              ].map((y) => (
-                <button key={y.label} className={`sk-pill ${fYear === y.id ? "active" : ""}`} onClick={() => setFYear(y.id)}>{y.label}</button>
-              ))}
-            </div>
-
-            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#7a5c68", letterSpacing: "0.06em", marginBottom: "8px" }}>STATO</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "16px" }}>
-              {[
-                { id: "", label: "Qualsiasi" },
-                { id: "0", label: "Serie in corso" },
-                { id: "3", label: "Terminata" }
-              ].map((s) => (
-                <button key={s.label} className={`sk-pill ${fStatus === s.id ? "active" : ""}`} onClick={() => setFStatus(s.id)}>{s.label}</button>
-              ))}
-            </div>
-
-            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#7a5c68", letterSpacing: "0.06em", marginBottom: "8px" }}>STREAMING SERVICES</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "16px" }}>
-              {[
-                { id: "", label: "Tutte" },
-                { id: "8", label: "Netflix" },
-                { id: "344", label: "Rakuten Viki" },
-                { id: "119", label: "Prime Video" },
-                { id: "337", label: "Disney+" }
-              ].map((p) => (
-                <button key={p.label} className={`sk-pill ${fProvider === p.id ? "active" : ""}`} onClick={() => setFProvider(p.id)}>{p.label}</button>
-              ))}
-            </div>
-
-            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#7a5c68", letterSpacing: "0.06em", marginBottom: "8px" }}>ORDINA PER</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "20px" }}>
-              {[
-                { id: "popularity.desc", label: "Popolarità" },
-                { id: "first_air_date.desc", label: "Data di uscita ↓" },
-                { id: "vote_average.desc", label: "Voto medio" }
-              ].map((o) => (
-                <button key={o.label} className={`sk-pill ${fSort === o.id ? "active" : ""}`} onClick={() => setFSort(o.id)}>{o.label}</button>
-              ))}
-            </div>
-
-            <div style={{ display: "flex", gap: "10px" }}>
-              <button className="sk-pill" style={{ flex: 1, padding: "12px" }} onClick={() => { setFGenre(""); setFCountry("KR"); setFStatus(""); setFProvider(""); setFYear(""); setFSort("popularity.desc"); }}>
-                Cancella
-              </button>
-              <button className="sk-btn-main" style={{ flex: 2 }} onClick={() => { applyDiscover(1); setShowFilter(false); }}>
-                Filtra Serie TV
-              </button>
-            </div>
           </div>
         </div>
       )}
