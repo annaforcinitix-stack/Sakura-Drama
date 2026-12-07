@@ -652,3 +652,65 @@ h1, h2, h3, strong {
 .sk-nav-float button.active {
   color: var(--sakura-burgundy-700);
 }
+/* Premium Sakura — compact filter panel */
+.sk-filter-panel {
+  position: relative;
+  margin-bottom: 18px;
+  z-index: 20;
+}
+
+.sk-filter-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid var(--sakura-color-border);
+  border-radius: 18px;
+  box-shadow: var(--sakura-shadow-soft);
+  color: var(--sakura-burgundy-800);
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+  list-style: none;
+}
+
+.sk-filter-trigger::-webkit-details-marker {
+  display: none;
+}
+
+.sk-filter-trigger-label {
+  color: var(--sakura-rose-600);
+  font-size: 0.76rem;
+}
+
+.sk-filter-panel[open] .sk-filter-trigger {
+  border-radius: 18px 18px 0 0;
+  border-bottom-color: transparent;
+}
+
+.sk-filter-content {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 65vh;
+  overflow-y: auto;
+  padding: 14px;
+  background: #fffdfb;
+  border: 1px solid var(--sakura-color-border);
+  border-top: 0;
+  border-radius: 0 0 18px 18px;
+  box-shadow: 0 12px 30px rgb(87 23 53 / 16%);
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.sk-filter-content .sk-card {
+  margin: 0;
+  padding: 0 !important;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
