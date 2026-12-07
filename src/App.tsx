@@ -197,7 +197,28 @@ function App() {
   };
 
   const handleAvatarUpload = (e: any) => { const f = e.target.files?.[0]; if (f) resizeImage(f, 120, 120, setAvatar); };
-  const handleCoverUpload = (e: any) => { const f = e.target.files?.[0]; if (f) resizeImage(f, 480, 220, setCover); };
+  const [coverPos, setCoverPos] = useState<string>(() => localStorage.getItem("sakura_cover_pos") || "50%");
+  
+  const handleCoverUpload = (e: any) => {
+  const f = e.target.files?.[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 800;
+      const scale = Math.min(1, maxW / img.width);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+      setCover(canvas.toDataURL("image/jpeg", 0.85));
+    };
+    img.src = ev.target?.result as string;
+  };
+  reader.readAsDataURL(f);
+};
+  
 
   const handleResetPassword = async () => {
     if (!authEmail.trim()) {
@@ -751,11 +772,25 @@ function App() {
       <div className="sk-splash" onClick={playIntroSound}>
         <div className="sk-splash-logo">
           <div style={{ width: "92px", height: "92px", borderRadius: "28px", background: "#ffffff", border: "2px solid #f0cbd8", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 14px 32px rgba(230, 57, 115, 0.22)", marginBottom: "14px" }}>
-            <svg width="54" height="54" viewBox="0 0 64 64" fill="none">
-              <circle cx="32" cy="32" r="26" fill="#ffe6ef"/>
-              <path d="M32 10C36 20 45 22 51 16C49 25 55 31 61 33C54 38 52 46 57 53C48 51 42 56 39 64C35 56 29 56 25 64C22 56 16 51 7 53C12 46 10 38 3 33C9 31 15 25 13 16C19 22 28 20 32 10Z" fill="#e63973"/>
-              <circle cx="32" cy="33" r="6" fill="#ffffff"/>
+                        <svg width="62" height="62" viewBox="0 0 100 100" fill="none">
+              <defs>
+                <radialGradient id="petalGrad" cx="50%" cy="30%" r="70%">
+                  <stop offset="0%" stopColor="#ffc2d6" />
+                  <stop offset="100%" stopColor="#e63973" />
+                </radialGradient>
+              </defs>
+              {[0, 72, 144, 216, 288].map((deg) => (
+                <path
+                  key={deg}
+                  transform={`rotate(${deg} 50 50)`}
+                  d="M50 48 C36 32, 34 14, 46 8 L50 14 L54 8 C66 14, 64 32, 50 48 Z"
+                  fill="url(#petalGrad)"
+                />
+              ))}
+              <circle cx="50" cy="50" r="6" fill="#fff0f5" />
+              <circle cx="50" cy="50" r="3" fill="#be185d" />
             </svg>
+            
           </div>
           <h1>SAKURA K-DRAMA</h1>
           <div className="sk-splash-bar" />
@@ -1197,9 +1232,16 @@ function App() {
             {nav === "Profile" && (
         <>
           <div style={{ position: "relative", marginBottom: "52px" }}>
-            <div style={{ height: "150px", borderRadius: "20px", overflow: "hidden", background: "linear-gradient(135deg, #ffd1e2, #ffeaf1)", border: "1px solid #efd0dc", position: "relative" }}>
-              {cover && <img src={cover} alt="Copertina" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
-              <div style={{ position: "absolute", top: "12px", right: "12px", display: "flex", gap: "8px" }}>
+                        <div style={{ height: "205px", borderRadius: "22px", overflow: "hidden", background: "linear-gradient(135deg, #ffd1e2, #ffeaf1)", position: "relative" }}>
+              {cover && (
+                <img
+                  src={cover}
+                  alt="Copertina"
+                  style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: `center ${coverPos}` }}
+                />
+              )}
+              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(253,246,248,0) 52%, #fdf6f8 100%)", pointerEvents: "none" }} />
+              <div style={{ position: "absolute", top: "12px", right: "12px", display: "flex", gap: "8px", zIndex: 2 }}>
                 <button onClick={shareApp} className="sk-icon-btn" style={{ width: "36px", height: "36px" }} title="Condividi">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
                 </button>
@@ -1207,11 +1249,26 @@ function App() {
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                 </button>
               </div>
-              <label style={{ position: "absolute", top: "12px", left: "12px", background: "rgba(255,255,255,0.92)", border: "1px solid #efd0dc", color: "#8c1d40", borderRadius: "99px", padding: "6px 12px", fontSize: "0.72rem", fontWeight: 800, cursor: "pointer" }}>
-                Cambia copertina
-                <input type="file" accept="image/*" style={{ display: "none" }} onChange={handleCoverUpload} />
-              </label>
+              <div style={{ position: "absolute", top: "12px", left: "12px", display: "flex", gap: "6px", zIndex: 2 }}>
+                <label style={{ background: "rgba(255,255,255,0.92)", border: "1px solid #efd0dc", color: "#8c1d40", borderRadius: "99px", padding: "6px 12px", fontSize: "0.72rem", fontWeight: 800, cursor: "pointer" }}>
+                  Cambia copertina
+                  <input type="file" accept="image/*" style={{ display: "none" }} onChange={handleCoverUpload} />
+                </label>
+                {cover && (
+                  <button
+                    onClick={() => {
+                      const next = coverPos === "50%" ? "15%" : coverPos === "15%" ? "85%" : "50%";
+                      setCoverPos(next);
+                      localStorage.setItem("sakura_cover_pos", next);
+                    }}
+                    style={{ background: "rgba(255,255,255,0.92)", border: "1px solid #efd0dc", color: "#e63973", borderRadius: "99px", padding: "6px 10px", fontSize: "0.72rem", fontWeight: 800, cursor: "pointer" }}
+                  >
+                    ↕ Sposta
+                  </button>
+                )}
+              </div>
             </div>
+            
 
             <div style={{ position: "absolute", bottom: "-44px", left: "50%", transform: "translateX(-50%)" }}>
               <label style={{ cursor: "pointer", display: "block" }}>
