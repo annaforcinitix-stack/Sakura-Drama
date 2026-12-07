@@ -564,14 +564,14 @@ useEffect(() => {
   const applyDiscover = async (pageNum = 1, customCountry = fCountry, customGenre = fGenre, customStatus = fStatus, customProv = fProvider, customYear = fYear, customSeason = fSeason, customSort = fSort) => {
     setPage(pageNum); setLoading(true); setErrMsg("");
     if (query.trim().length >= 2) {
-      try {
-        const url = getTmdb() + "/search/tv?api_key=" + TMDB_KEY + "&language=en-US&query=" + encodeURIComponent(query.trim());
-        const res = await fetch(url);
-        const data = await res.json();
-        setWebResults(mapTmdb((data.results || []).filter((x: any) => x.poster_path)));
-      } catch { setErrMsg("Errore durante la ricerca."); }
-      setLoading(false);
-      return;
+  try {
+    const url = getTmdb() + "/search/tv?api_key=" + TMDB_KEY + "&language=en-US&query=" + encodeURIComponent(query.trim());
+    const res = await fetch(url);
+    const data = await res.json();
+    setWebResults(mapTmdb((data.results || []).filter((x: any) => x.poster_path)));
+  } catch { setErrMsg("Errore durante la ricerca."); }
+  setLoading(false);
+  return;
     }
     const isAnime = customCountry === "ANIME";
     const countries = isAnime ? "JP|CN" : (customCountry || "KR|CN|JP|TH|TW");
