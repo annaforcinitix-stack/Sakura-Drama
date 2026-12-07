@@ -167,12 +167,13 @@ h1, h2, h3, strong {
 
 /* Cards & Inputs */
 .sk-card {
-  background: #ffffff;
-  border: 1px solid #f0cbd8;
-  border-radius: 20px;
+  background: var(--sakura-color-surface);
+  border: 1px solid var(--sakura-color-border);
+  border-radius: var(--sakura-radius-lg);
   padding: 14px;
   margin-bottom: 14px;
-  box-shadow: 0 4px 14px rgba(230, 57, 115, 0.05);
+  box-shadow: var(--sakura-shadow-card);
+  transition: box-shadow var(--sakura-motion-standard) var(--sakura-ease-standard);
 }
 .sk-muted {
   font-size: 0.82rem;
