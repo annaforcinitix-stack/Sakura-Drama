@@ -771,18 +771,7 @@ function App() {
   const doneCount = myDramas.filter((d) => getP(d.id).watched === d.episodes).length;
   const hasCustomFilter = !!(query || fGenre || fSeason || fStatus || fProvider || fYear || fSort !== "popularity.desc");
 
-  const reorderFolders = (fromName: string, toName: string) => {
-    if (!fromName || !toName || fromName === toName) return;
-    setFolders((prev) => {
-      const fromIdx = prev.indexOf(fromName);
-      const toIdx = prev.indexOf(toName);
-      if (fromIdx === -1 || toIdx === -1) return prev;
-      const copy = [...prev];
-      const [moved] = copy.splice(fromIdx, 1);
-      copy.splice(toIdx, 0, moved);
-      return copy;
-    });
-  };
+    
 
   const folderDramas = myDramas.filter((d) => {
     const p = getP(d.id);
