@@ -62,6 +62,7 @@ useEffect(() => {
   const [romanceRow, setRomanceRow] = useState<Drama[]>([]);
   const [crimeRow, setCrimeRow] = useState<Drama[]>([]);
   const [webResults, setWebResults] = useState<Drama[]>([]);
+  const [actorResults, setActorResults] = useState<CastMember[]>([]);
   const [errMsg, setErrMsg] = useState("");
   const [loading, setLoading] = useState(false);
 
