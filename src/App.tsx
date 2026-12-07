@@ -605,22 +605,8 @@ useEffect(() => {
   return scoreB - scoreA;
 })
       
-  const scoreA =
-    (a.popularity || 0) +
-    (a.known_for || []).reduce(
-      (sum: number, work: any) => sum + (work.popularity || 0),
-      0
-    );
-
-  const scoreB =
-    (b.popularity || 0) +
-    (b.known_for || []).reduce(
-      (sum: number, work: any) => sum + (work.popularity || 0),
-      0
-    );
-
-  return scoreB - scoreA;
-})
+  
+  
   .slice(0, 12)
     .map((x: any) => ({
       id: x.id,
