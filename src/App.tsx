@@ -1324,6 +1324,16 @@ setActorResults([]);
           }}>
             {actor.name}
           </p>
+                    {actor.knownFor && (
+            <p style={{
+              fontSize: "0.65rem",
+              color: "#9b7181",
+              marginTop: "3px",
+              lineHeight: 1.3
+            }}>
+              {actor.knownFor}
+            </p>
+          )}
         </div>
       ))}
     </div>
