@@ -591,6 +591,21 @@ useEffect(() => {
   .filter((x: any) => x.known_for_department === "Acting" && x.profile_path)
   .sort((a: any, b: any) => {
   const scoreA =
+    (a.popularity || 0) * 5 +
+    (a.known_for || []).reduce(
+      (sum: number, work: any) => sum + (work.vote_count || 0) / 100,
+      0
+    );
+  const scoreB =
+    (b.popularity || 0) * 5 +
+    (b.known_for || []).reduce(
+      (sum: number, work: any) => sum + (work.vote_count || 0) / 100,
+      0
+    );
+  return scoreB - scoreA;
+})
+      
+  const scoreA =
     (a.popularity || 0) +
     (a.known_for || []).reduce(
       (sum: number, work: any) => sum + (work.popularity || 0),
