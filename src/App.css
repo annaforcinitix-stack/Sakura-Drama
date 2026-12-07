@@ -281,9 +281,17 @@ h1, h2, h3, strong {
   display: flex;
   gap: 12px;
   overflow-x: auto;
-  padding-bottom: 8px;
+  overflow-y: hidden;
+  padding: 4px 2px 12px;
   margin-bottom: 14px;
   scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+}
+
+.sk-editorial-row::-webkit-scrollbar {
+  display: none;
 }
 .sk-editorial-row::-webkit-scrollbar { display: none; }
 
