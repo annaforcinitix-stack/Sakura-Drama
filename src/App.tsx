@@ -588,8 +588,9 @@ useEffect(() => {
 
     setActorResults(
   (peopleData.results || [])
-    .filter((x: any) => x.known_for_department === "Acting" && x.profile_path)
-    .slice(0, 12)
+  .filter((x: any) => x.known_for_department === "Acting" && x.profile_path)
+  .sort((a: any, b: any) => (b.popularity || 0) - (a.popularity || 0))
+  .slice(0, 12)
     .map((x: any) => ({
       id: x.id,
       name: x.name,
