@@ -26,9 +26,7 @@ const ICONIC_OSTS = [
   { drama: "Queen of Tears", song: "Love You With All My Heart — Crush", query: "Queen of Tears Love You With All My Heart Crush OST" },
   { drama: "Crash Landing on You", song: "Here I Am Again — Baek Yerin", query: "Crash Landing on You Here I Am Again Baek Yerin OST" },
   { drama: "Descendants of the Sun", song: "Always — Yoon Mirae", query: "Descendants of the Sun Always Yoon Mirae OST" },
-  { drama: "True Beauty", song: "Starlight — Chani (SF9)", query: "True Beauty Starlight Chani OST" },
-  { drama: "Hotel Del Luna", song: "All About You — Taeyeon", query: "Hotel Del Luna All About You Taeyeon OST" },
-  { drama: "Itaewon Class", song: "Start Over — Gaho", query: "Itaewon Class Start Over Gaho OST" }
+  { drama: "True Beauty", song: "Starlight — Chani (SF9)", query: "True Beauty Starlight Chani OST" }
 ];
 
 const countryLabel = (arr: string[]) => {
@@ -85,6 +83,7 @@ function App() {
   const [showStoryCreator, setShowStoryCreator] = useState(false);
   const [storyDramaId, setStoryDramaId] = useState<number>(0);
   const [storyCaption, setStoryCaption] = useState("");
+  const [storyCustomImg, setStoryCustomImg] = useState("");
   const [viewingStory, setViewingStory] = useState<{ nick: string; avatar?: string; story: StoryItem } | null>(null);
 
   const [authMode, setAuthMode] = useState<"login" | "signup">("signup");
@@ -102,6 +101,7 @@ function App() {
 
   const [folders, setFolders] = useState<string[]>(() => JSON.parse(localStorage.getItem("sakura_v3_folders") || '["Top Drama","BL","ANIME"]'));
   const [dragFolder, setDragFolder] = useState<string | null>(null);
+  const [touchStartPos, setTouchStartPos] = useState<{ name: string; x: number; y: number } | null>(null);
   const [activeFolder, setActiveFolder] = useState("Watchlist");
   const [listSearch, setListSearch] = useState("");
   const [newFolder, setNewFolder] = useState("");
@@ -194,6 +194,25 @@ function App() {
   };
 
   const handleAvatarUpload = (e: any) => { const f = e.target.files?.[0]; if (f) resizeImage(f, 120, 120, setAvatar); };
+  const handleStoryPhotoUpload = (e: any) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 540;
+        const scale = Math.min(1, maxW / img.width);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+        setStoryCustomImg(canvas.toDataURL("image/jpeg", 0.8));
+      };
+      img.src = ev.target?.result as string;
+    };
+    reader.readAsDataURL(f);
+  };
   const handleCoverUpload = (e: any) => {
     const f = e.target.files?.[0];
     if (!f) return;
@@ -449,6 +468,7 @@ function App() {
         applyDiscover(1, fCountry, "", "", "", "", "", "popularity.desc");
         return;
       }
+      if (nav === "Lists") { setNav("Profile"); return; }
       if (nav !== "Discover") { setNav("Discover"); return; }
     };
     window.addEventListener("popstate", onBack);
@@ -771,7 +791,18 @@ function App() {
   const doneCount = myDramas.filter((d) => getP(d.id).watched === d.episodes).length;
   const hasCustomFilter = !!(query || fGenre || fSeason || fStatus || fProvider || fYear || fSort !== "popularity.desc");
 
-    
+  const reorderFolders = (fromName: string, toName: string) => {
+    if (!fromName || !toName || fromName === toName) return;
+    setFolders((prev) => {
+      const fromIdx = prev.indexOf(fromName);
+      const toIdx = prev.indexOf(toName);
+      if (fromIdx === -1 || toIdx === -1) return prev;
+      const copy = [...prev];
+      const [moved] = copy.splice(fromIdx, 1);
+      copy.splice(toIdx, 0, moved);
+      return copy;
+    });
+  };
 
   const folderDramas = myDramas.filter((d) => {
     const p = getP(d.id);
@@ -1061,23 +1092,35 @@ function App() {
           {!hasCustomFilter && (
             <>
               <div className="sk-sec-bar">
-                <div><h2>Colonne Sonore (OST)</h2><p>Ascolta le OST più amate dei K-Drama</p></div>
+                <div><h2>Colonne Sonore (OST)</h2><p>Le migliori tracce dei K-Drama</p></div>
               </div>
-              <div className="sk-carousel">
-                {ICONIC_OSTS.map((ost) => (
+              <div className="sk-card" style={{ padding: "8px 12px", borderRadius: "24px", marginBottom: "18px" }}>
+                {ICONIC_OSTS.map((ost, idx) => (
                   <a
                     key={ost.song}
                     href={"https://" + ["www", "youtube", "com"].join(".") + "/results?search_query=" + encodeURIComponent(ost.query)}
                     target="_blank"
                     rel="noreferrer"
-                    className="sk-card"
-                    style={{ width: "205px", flexShrink: 0, padding: "12px 14px", marginBottom: 0, borderRadius: "20px", textDecoration: "none", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px" }}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "10px",
+                      padding: "10px 4px",
+                      borderBottom: idx < ICONIC_OSTS.length - 1 ? "1px solid #f7e4ec" : "none",
+                      textDecoration: "none"
+                    }}
                   >
-                    <div style={{ minWidth: 0 }}>
-                      <span style={{ display: "block", fontSize: "0.66rem", fontWeight: 800, color: "#e63973", marginBottom: "2px" }}>{ost.drama}</span>
-                      <strong style={{ display: "block", fontSize: "0.82rem", color: "#1f171b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{ost.song}</strong>
+                    <div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
+                      <div style={{ width: "36px", height: "36px", borderRadius: "12px", background: "linear-gradient(135deg, #e63973, #ff85a1)", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: "0.85rem", flexShrink: 0 }}>
+                        ♪
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <strong style={{ display: "block", fontSize: "0.84rem", color: "#1f171b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{ost.song}</strong>
+                        <span style={{ display: "block", fontSize: "0.72rem", fontWeight: 700, color: "#7a5c68" }}>{ost.drama}</span>
+                      </div>
                     </div>
-                    <span style={{ width: "30px", height: "30px", borderRadius: "50%", background: "#fce8ef", color: "#e63973", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.75rem", flexShrink: 0 }}>▶</span>
+                    <span style={{ width: "28px", height: "28px", borderRadius: "50%", background: "#fce8ef", color: "#e63973", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.7rem", flexShrink: 0 }}>▶</span>
                   </a>
                 ))}
               </div>
@@ -1150,7 +1193,12 @@ function App() {
             {nav === "Lists" && (
         <>
           <header className="sk-header">
-            <h1>{activeFolder} {secretFolders.includes(activeFolder) ? "🔒" : ""}</h1>
+            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+              <button className="sk-icon-btn" onClick={() => setNav("Profile")} title="Torna al Profilo">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+              </button>
+              <h1>{activeFolder} {secretFolders.includes(activeFolder) ? "🔒" : ""}</h1>
+            </div>
             <div style={{ display: "flex", gap: "8px" }}>
               {folderDramas.length > 1 && (
                 <button className="sk-icon-btn" onClick={pickRandomDrama} title="Pesca un titolo a caso">
@@ -1386,6 +1434,7 @@ function App() {
                     setViewingStory({ uid: user?.uid || "me", nick: user ? user.nick : (chatUser || "Fan K-Drama"), avatar, story: myStory } as any);
                   } else {
                     setStoryDramaId(myDramas[0]?.id || 0);
+                    setStoryCustomImg("");
                     setShowStoryCreator(true);
                   }
                 }}
@@ -1407,7 +1456,7 @@ function App() {
               </div>
 
               <button
-                onClick={() => { setStoryDramaId(myDramas[0]?.id || 0); setShowStoryCreator(true); }}
+                onClick={() => { setStoryDramaId(myDramas[0]?.id || 0); setStoryCustomImg(""); setShowStoryCreator(true); }}
                 title="Pubblica Storia"
                 style={{
                   position: "absolute",
@@ -1445,7 +1494,7 @@ function App() {
                 <input type="file" accept="image/*" style={{ display: "none" }} onChange={handleAvatarUpload} />
               </label>
               <button
-                onClick={() => { setStoryDramaId(myDramas[0]?.id || 0); setShowStoryCreator(true); }}
+                onClick={() => { setStoryDramaId(myDramas[0]?.id || 0); setStoryCustomImg(""); setShowStoryCreator(true); }}
                 className="sk-pill active"
                 style={{ padding: "6px 12px", fontSize: "0.74rem" }}
               >
@@ -1486,7 +1535,7 @@ function App() {
             </div>
           </div>
                     <div className="sk-sec-bar">
-            <div><h2>Le mie liste e cartelle</h2><p>Tieni premuto e trascina per riordinare</p></div>
+            <div><h2>Le mie liste e cartelle</h2><p>Trascina con il dito o usa le frecce per spostarle</p></div>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "12px", marginBottom: "22px" }}>
             {["Watchlist", "Preferiti", "Completati", "In pausa", ...folders].map((f) => {
@@ -1503,6 +1552,30 @@ function App() {
               return (
                 <div
                   key={f}
+                  onTouchStart={(e) => {
+                    if (!isCustom) return;
+                    const t = e.touches[0];
+                    setTouchStartPos({ name: f, x: t.clientX, y: t.clientY });
+                  }}
+                  onTouchEnd={(e) => {
+                    if (!isCustom || !touchStartPos || touchStartPos.name !== f) return;
+                    const t = e.changedTouches[0];
+                    const dx = t.clientX - touchStartPos.x;
+                    const dy = t.clientY - touchStartPos.y;
+                    setTouchStartPos(null);
+                    if (Math.abs(dx) > 45 || Math.abs(dy) > 45) {
+                      const idx = folders.indexOf(f);
+                      if (Math.abs(dy) > Math.abs(dx)) {
+                        const step = dy > 0 ? 2 : -2;
+                        const target = Math.max(0, Math.min(folders.length - 1, idx + step));
+                        reorderFolders(f, folders[target]);
+                      } else {
+                        const step = dx > 0 ? 1 : -1;
+                        const target = Math.max(0, Math.min(folders.length - 1, idx + step));
+                        reorderFolders(f, folders[target]);
+                      }
+                    }
+                  }}
                   draggable={isCustom}
                   onDragStart={() => isCustom && setDragFolder(f)}
                   onDragOver={(e) => { if (isCustom && dragFolder) e.preventDefault(); }}
@@ -1520,17 +1593,19 @@ function App() {
                     cursor: "pointer",
                     overflow: "hidden",
                     borderRadius: "28px",
-                    border: dragFolder === f ? "2px dashed #e63973" : "1px solid #f0cbd8",
-                    boxShadow: "0 6px 18px rgba(230, 57, 115, 0.08)",
-                    transition: "transform 0.15s ease"
+                    userSelect: "none",
+                    WebkitUserSelect: "none",
+                    WebkitTouchCallout: "none",
+                    border: dragFolder === f || touchStartPos?.name === f ? "2px dashed #e63973" : "1px solid #f0cbd8",
+                    boxShadow: "0 6px 18px rgba(230, 57, 115, 0.08)"
                   }}
                   onClick={() => { setActiveFolder(f); setListSearch(""); setNav("Lists"); }}
                 >
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "5px", height: "80px", borderRadius: "18px", overflow: "hidden", background: "#fce8ef", marginBottom: "9px" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "5px", height: "80px", borderRadius: "18px", overflow: "hidden", background: "#fce8ef", marginBottom: "9px", pointerEvents: "none" }}>
                     {[0, 1, 2].map((idx) => (
                       <div key={idx} style={{ width: "100%", height: "100%", background: "#f8d7e3" }}>
                         {thumbs[idx]?.image && (
-                          <img src={thumbs[idx].image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                          <img src={thumbs[idx].image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", pointerEvents: "none" }} />
                         )}
                       </div>
                     ))}
@@ -1649,15 +1724,26 @@ function App() {
             </button>
             <div style={{ paddingTop: "56px" }}>
               <h2 style={{ fontSize: "1.3rem", fontWeight: 900, marginBottom: "6px" }}>Pubblica una Storia (24h)</h2>
-              <p className="sk-muted">Condividi con i tuoi follower cosa stai guardando adesso.</p>
+              <p className="sk-muted">Condividi una foto dalla galleria o il drama che stai guardando.</p>
 
-              {myDramas.length === 0 ? (
-                <div className="sk-card" style={{ textAlign: "center", padding: "20px" }}>
-                  <p className="sk-muted">Aggiungi prima almeno un drama o un anime nella tua Watchlist!</p>
-                </div>
-              ) : (
+              <div style={{ marginBottom: "12px" }}>
+                <label className="sk-pill" style={{ display: "inline-flex", alignItems: "center", gap: "6px", padding: "8px 14px", fontSize: "0.78rem", cursor: "pointer" }}>
+                  📷 Scegli foto dalla galleria
+                  <input type="file" accept="image/*" style={{ display: "none" }} onChange={handleStoryPhotoUpload} />
+                </label>
+                {storyCustomImg && (
+                  <div style={{ marginTop: "8px", display: "flex", alignItems: "center", gap: "10px" }}>
+                    <img src={storyCustomImg} alt="Anteprima" style={{ width: "54px", height: "74px", borderRadius: "10px", objectFit: "cover", border: "2px solid #e63973" }} />
+                    <button onClick={() => setStoryCustomImg("")} style={{ background: "none", border: "none", color: "#dc2626", fontSize: "0.76rem", fontWeight: 800, cursor: "pointer" }}>
+                      Rimuovi foto
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {myDramas.length > 0 && (
                 <>
-                  <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 800, color: "#8c1d40", marginBottom: "6px" }}>Scegli il drama o anime:</label>
+                  <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 800, color: "#8c1d40", marginBottom: "6px" }}>Collega a un drama o anime (opzionale):</label>
                   <select
                     value={storyDramaId || myDramas[0]?.id}
                     onChange={(e) => setStoryDramaId(Number(e.target.value))}
@@ -1667,46 +1753,50 @@ function App() {
                       <option key={d.id} value={d.id}>{d.title} (Ep. {getP(d.id).watched || 1}/{d.episodes})</option>
                     ))}
                   </select>
-
-                  <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 800, color: "#8c1d40", marginBottom: "6px" }}>Cosa ne pensi? (opzionale)</label>
-                  <input
-                    className="sk-area"
-                    placeholder="Es. Sto piangendo tantissimo 😭❤️..."
-                    value={storyCaption}
-                    onChange={(e) => setStoryCaption(e.target.value)}
-                  />
-
-                  <button
-                    className="sk-btn-main"
-                    onClick={() => {
-                      const chosen = myDramas.find((x) => x.id === (storyDramaId || myDramas[0]?.id)) || myDramas[0];
-                      if (!chosen) return;
-                      const epNow = getP(chosen.id).watched || 1;
-                      const item: StoryItem = {
-                        dramaId: chosen.id,
-                        dramaTitle: chosen.title,
-                        dramaImage: chosen.image || chosen.backdrop || "",
-                        epText: `Episodio ${epNow} di ${chosen.episodes}`,
-                        caption: storyCaption.trim() || "In visione adesso ✨",
-                        createdAt: Date.now()
-                      };
-                      setMyStory(item);
-                      setStoryCaption("");
-                      setShowStoryCreator(false);
-                    }}
-                  >
-                    ✨ Pubblica Storia sul Profilo
-                  </button>
-
-                  {myStory && (
-                    <button
-                      onClick={() => { setMyStory(null); setShowStoryCreator(false); }}
-                      style={{ width: "100%", background: "none", border: "none", color: "#dc2626", fontSize: "0.8rem", fontWeight: 800, marginTop: "12px", cursor: "pointer" }}
-                    >
-                      Elimina Storia attuale
-                    </button>
-                  )}
                 </>
+              )}
+
+              <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 800, color: "#8c1d40", marginBottom: "6px" }}>Cosa ne pensi? (opzionale)</label>
+              <input
+                className="sk-area"
+                placeholder="Es. Sto piangendo tantissimo 😭❤️..."
+                value={storyCaption}
+                onChange={(e) => setStoryCaption(e.target.value)}
+              />
+
+              <button
+                className="sk-btn-main"
+                onClick={() => {
+                  const chosen = myDramas.find((x) => x.id === (storyDramaId || myDramas[0]?.id)) || myDramas[0];
+                  if (!chosen && !storyCustomImg) {
+                    alert("Scegli prima una foto dalla galleria o aggiungi un drama!");
+                    return;
+                  }
+                  const epNow = chosen ? (getP(chosen.id).watched || 1) : 1;
+                  const item: StoryItem = {
+                    dramaId: chosen ? chosen.id : 0,
+                    dramaTitle: chosen ? chosen.title : "Sakura Moment",
+                    dramaImage: storyCustomImg || chosen?.image || chosen?.backdrop || "",
+                    epText: chosen ? `Episodio ${epNow} di ${chosen.episodes}` : "Storia dalla galleria",
+                    caption: storyCaption.trim() || "In visione adesso ✨",
+                    createdAt: Date.now()
+                  };
+                  setMyStory(item);
+                  setStoryCaption("");
+                  setStoryCustomImg("");
+                  setShowStoryCreator(false);
+                }}
+              >
+                ✨ Pubblica Storia sul Profilo
+              </button>
+
+              {myStory && (
+                <button
+                  onClick={() => { setMyStory(null); setShowStoryCreator(false); }}
+                  style={{ width: "100%", background: "none", border: "none", color: "#dc2626", fontSize: "0.8rem", fontWeight: 800, marginTop: "12px", cursor: "pointer" }}
+                >
+                  Elimina Storia attuale
+                </button>
               )}
             </div>
           </div>
@@ -1750,7 +1840,7 @@ function App() {
                     setViewingStory(null);
                     if (found) openDrama(found);
                   }}
-                  style={{ width: "190px", height: "275px", objectFit: "cover", borderRadius: "20px", border: "3px solid #ff85a1", boxShadow: "0 14px 36px rgba(230,57,115,0.45)", margin: "0 auto 14px", cursor: "pointer" }}
+                  style={{ width: "210px", maxHeight: "300px", objectFit: "cover", borderRadius: "20px", border: "3px solid #ff85a1", boxShadow: "0 14px 36px rgba(230,57,115,0.45)", margin: "0 auto 14px", cursor: "pointer" }}
                 />
               )}
               <div style={{ display: "inline-block", background: "#e63973", color: "#ffffff", padding: "4px 12px", borderRadius: "99px", fontSize: "0.74rem", fontWeight: 900, marginBottom: "6px" }}>
