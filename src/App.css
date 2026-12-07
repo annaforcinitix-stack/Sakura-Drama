@@ -323,33 +323,41 @@ h1, h2, h3, strong {
   margin-bottom: 6px;
 }
 .sk-editorial-title-row h3 {
-  font-size: 0.94rem;
-  font-weight: 900;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--sakura-burgundy-800);
+  letter-spacing: -0.02em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .sk-editorial-year {
   font-size: 0.7rem;
   font-weight: 800;
-  color: #e63973;
-  background: #fce8ef;
-  padding: 2px 7px;
-  border-radius: 99px;
+  color: var(--sakura-burgundy-700);
+  background: var(--sakura-rose-100);
+  padding: 3px 8px;
+  border: 1px solid var(--sakura-rose-200);
+  border-radius: var(--sakura-radius-pill);
+  flex-shrink: 0;
 }
+
 .sk-editorial-meta {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 2px 8px;
+  gap: 4px 8px;
   font-size: 0.68rem;
-  color: #7a5c68;
+  color: var(--sakura-color-text-muted);
   text-transform: uppercase;
 }
+
 .sk-editorial-meta span:nth-child(even) {
-  color: #1f171b;
+  color: var(--sakura-burgundy-800);
   font-weight: 800;
   text-align: right;
 }
+
 
 /* Wide Trailer Cards */
 .sk-wide-row {
