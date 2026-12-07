@@ -1020,6 +1020,49 @@ useEffect(() => {
                       </details>
                     {!hasCustomFilter && trending.length > 0 && (
             <>
+              
+{!hasCustomFilter && trending.length > 0 && (() => {
+  const heroDrama = trending[heroIndex % Math.min(trending.length, 5)];
+
+  return (
+    <section
+      className="sk-hero-banner"
+      style={{
+        backgroundImage: `linear-gradient(90deg, rgba(48, 12, 29, 0.88), rgba(48, 12, 29, 0.18)), url("${heroDrama.backdrop || heroDrama.image}")`
+      }}
+      onClick={() => openDrama(heroDrama)}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") openDrama(heroDrama);
+      }}
+    >
+      <div className="sk-hero-content">
+        <span className="sk-hero-label">🌸 IL TUO PROSSIMO K-DRAMA</span>
+        <h2>{heroDrama.title}</h2>
+        <p>
+          {heroDrama.description
+            ? heroDrama.description.slice(0, 115) + "…"
+            : "Una nuova storia ti aspetta nel mondo Sakura."}
+        </p>
+        <span className="sk-hero-rating">
+          ★ {heroDrama.score || "Da scoprire"} · {heroDrama.country}
+        </span>
+        <span className="sk-hero-cta">Scopri la storia →</span>
+      </div>
+
+      <div className="sk-hero-dots">
+        {trending.slice(0, 5).map((d, index) => (
+          <span
+            key={d.id}
+            className={index === heroIndex ? "active" : ""}
+          />
+        ))}
+      </div>
+    </section>
+  );
+})()}
+              
               <div className="sk-sec-bar">
                 <div><h2>In Evidenza</h2><p>Poster da collezione · I più amati</p></div>
               </div>
