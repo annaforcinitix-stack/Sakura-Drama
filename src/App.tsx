@@ -934,6 +934,24 @@ useEffect(() => {
     </section>
   );
 })()}
+          <div className="sk-search-bar" style={{ margin: "16px 0" }}>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-4-4" />
+  </svg>
+  <input
+    type="text"
+    placeholder="Cerca drama, anime e attori..."
+    value={query}
+    onChange={(e) => setQuery(e.target.value)}
+    onKeyDown={(e) => {
+      if (e.key === "Enter") applyDiscover(1);
+    }}
+  />
+  <button className="sk-btn-main" onClick={() => applyDiscover(1)}>
+    Cerca
+  </button>
+</div>
           <div className="sk-pills">
             {[
               { id: "KR", label: "K-DRAMA" },
