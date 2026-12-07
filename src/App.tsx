@@ -44,6 +44,17 @@ function App() {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [trending, setTrending] = useState<Drama[]>([]);
+  const [heroIndex, setHeroIndex] = useState(0);
+
+useEffect(() => {
+  if (nav !== "Discover" || trending.length < 2) return;
+
+  const timer = window.setInterval(() => {
+    setHeroIndex((current) => (current + 1) % Math.min(trending.length, 5));
+  }, 6000);
+
+  return () => window.clearInterval(timer);
+}, [trending, nav]);
   const [trailers, setTrailers] = useState<Drama[]>([]);
   const [latest, setLatest] = useState<Drama[]>([]);
   const [onAirShows, setOnAirShows] = useState<Drama[]>([]);
