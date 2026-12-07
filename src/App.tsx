@@ -874,10 +874,26 @@ function App() {
           <div className="sk-top-bar">
             <div className="sk-brand-pill">
               <div className="sk-brand-dot" style={{ background: "#ffffff", border: "1.5px solid #f0cbd8" }}>
-                <svg width="20" height="20" viewBox="0 0 64 64" fill="none">
-                  <path d="M32 10C36 20 45 22 51 16C49 25 55 31 61 33C54 38 52 46 57 53C48 51 42 56 39 64C35 56 29 56 25 64C22 56 16 51 7 53C12 46 10 38 3 33C9 31 15 25 13 16C19 22 28 20 32 10Z" fill="#e63973"/>
-                  <circle cx="32" cy="33" r="6" fill="#ffffff"/>
-                </svg>
+               <svg width="27" height="27" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="sakuraPetal" x1="10" y1="8" x2="54" y2="58">
+      <stop offset="0%" stopColor="#fff7fa" />
+      <stop offset="55%" stopColor="#f4a9c1" />
+      <stop offset="100%" stopColor="#d65b83" />
+    </linearGradient>
+  </defs>
+
+  <g fill="url(#sakuraPetal)" stroke="#8c1d40" strokeWidth="1.5">
+    <path d="M32 34 C22 27 19 17 26 10 C29 7 35 7 38 10 C45 17 42 27 32 34Z" />
+    <path d="M32 34 C22 27 19 17 26 10 C29 7 35 7 38 10 C45 17 42 27 32 34Z" transform="rotate(72 32 32)" />
+    <path d="M32 34 C22 27 19 17 26 10 C29 7 35 7 38 10 C45 17 42 27 32 34Z" transform="rotate(144 32 32)" />
+    <path d="M32 34 C22 27 19 17 26 10 C29 7 35 7 38 10 C45 17 42 27 32 34Z" transform="rotate(216 32 32)" />
+    <path d="M32 34 C22 27 19 17 26 10 C29 7 35 7 38 10 C45 17 42 27 32 34Z" transform="rotate(288 32 32)" />
+  </g>
+
+  <circle cx="32" cy="32" r="6" fill="#8c1d40" />
+  <circle cx="32" cy="32" r="3" fill="#fff7fa" />
+</svg> 
               </div>
               <strong style={{ fontSize: "1.04rem", letterSpacing: "0.05em", color: "#8c1d40" }}>SAKURA K-DRAMA</strong>
             </div>
