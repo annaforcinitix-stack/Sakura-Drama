@@ -855,27 +855,17 @@ useEffect(() => {
     <main className="sk-app">
       <div className="sk-splash" onClick={playIntroSound}>
         <div className="sk-splash-logo">
-          <div style={{ width: "92px", height: "92px", borderRadius: "28px", background: "#ffffff", border: "2px solid #f0cbd8", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 14px 32px rgba(230, 57, 115, 0.22)", marginBottom: "14px" }}>
-            <svg width="62" height="62" viewBox="0 0 100 100" fill="none">
-              <defs>
-                <radialGradient id="petalGrad" cx="50%" cy="30%" r="70%">
-                  <stop offset="0%" stopColor="#ffc2d6" />
-                  <stop offset="100%" stopColor="#e63973" />
-                </radialGradient>
-              </defs>
-              {[0, 72, 144, 216, 288].map((deg) => (
-                <path
-                  key={deg}
-                  transform={`rotate(${deg} 50 50)`}
-                  d="M50 48 C36 32, 34 14, 46 8 L50 14 L54 8 C66 14, 64 32, 50 48 Z"
-                  fill="url(#petalGrad)"
-                />
-              ))}
-              <circle cx="50" cy="50" r="6" fill="#fff0f5" />
-              <circle cx="50" cy="50" r="3" fill="#be185d" />
-            </svg>
-          </div>
-          <h1>SAKURA K-DRAMA</h1>
+          <img
+  src="/image_148bab52.jpg"
+  alt="Sakura Universe"
+  style={{
+    width: "62px",
+    height: "62px",
+    objectFit: "cover",
+    borderRadius: "16px"
+  }}
+/>
+          <h1>SAKURA UNIVERSE</h1>
           <div className="sk-splash-bar" />
         </div>
       </div>
@@ -885,28 +875,18 @@ useEffect(() => {
           <div className="sk-top-bar">
             <div className="sk-brand-pill">
               <div className="sk-brand-dot" style={{ background: "#ffffff", border: "1.5px solid #f0cbd8" }}>
-               <svg width="27" height="27" viewBox="0 0 64 64" fill="none">
-  <defs>
-    <linearGradient id="sakuraPetal" x1="10" y1="8" x2="54" y2="58">
-      <stop offset="0%" stopColor="#fff7fa" />
-      <stop offset="55%" stopColor="#f4a9c1" />
-      <stop offset="100%" stopColor="#d65b83" />
-    </linearGradient>
-  </defs>
-
-  <g fill="url(#sakuraPetal)" stroke="#8c1d40" strokeWidth="1.5">
-    <path d="M32 34 C22 27 19 17 26 10 C29 7 35 7 38 10 C45 17 42 27 32 34Z" />
-    <path d="M32 34 C22 27 19 17 26 10 C29 7 35 7 38 10 C45 17 42 27 32 34Z" transform="rotate(72 32 32)" />
-    <path d="M32 34 C22 27 19 17 26 10 C29 7 35 7 38 10 C45 17 42 27 32 34Z" transform="rotate(144 32 32)" />
-    <path d="M32 34 C22 27 19 17 26 10 C29 7 35 7 38 10 C45 17 42 27 32 34Z" transform="rotate(216 32 32)" />
-    <path d="M32 34 C22 27 19 17 26 10 C29 7 35 7 38 10 C45 17 42 27 32 34Z" transform="rotate(288 32 32)" />
-  </g>
-
-  <circle cx="32" cy="32" r="6" fill="#8c1d40" />
-  <circle cx="32" cy="32" r="3" fill="#fff7fa" />
-</svg> 
+              <img
+  src="/image_148bab52.jpg"
+  alt="Sakura Universe"
+  style={{
+    width: "27px",
+    height: "27px",
+    objectFit: "cover",
+    borderRadius: "8px"
+  }}
+/>
               </div>
-              <strong style={{ fontSize: "1.04rem", letterSpacing: "0.05em", color: "#8c1d40" }}>SAKURA K-DRAMA</strong>
+              <strong style={{ fontSize: "1.04rem", letterSpacing: "0.05em", color: "#8c1d40" }}>SAKURA UNIVERSE</strong>
             </div>
             <button className="sk-icon-btn" onClick={() => setNav("Calendar")} title="Calendario On Air">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
