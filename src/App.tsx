@@ -1060,7 +1060,7 @@ useEffect(() => {
                     {!hasCustomFilter && trending.length > 0 && (
             <>
               
-{!hasCustomFilter && trending.length > 0 && (() => {
+
 
               
               <div className="sk-sec-bar">
