@@ -441,21 +441,23 @@ function App() {
     if (withVid.length > 0) setTrailers(withVid);
   };
 
-  const loadCategoryRows = (countries: string, isAnime = false) => {
+    const loadCategoryRows = (countries: string, isAnime = false) => {
     const genreRule = isAnime ? "&with_genres=16" : "&without_genres=10764,10767,10763,16,99";
+    const rndPage = Math.floor(Math.random() * 4) + 1;
     const base = getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=en-US&with_origin_country=" + countries + genreRule;
     fetch(base + "&sort_by=first_air_date.desc&first_air_date.lte=2026-12-31&vote_count.gte=2")
       .then((r) => r.json())
       .then((d) => setLatest(mapTmdb((d.results || []).filter((x: any) => x.poster_path).slice(0, 12))))
       .catch(() => {});
-    fetch(base + (isAnime ? "&sort_by=popularity.desc&with_genres=16,10749" : "&sort_by=popularity.desc&with_genres=10749&vote_count.gte=15"))
+    fetch(base + (isAnime ? `&sort_by=popularity.desc&with_genres=16,10749&page=${rndPage}` : `&sort_by=popularity.desc&with_genres=10749&first_air_date.gte=2019-01-01&vote_count.gte=15&page=${rndPage}`))
       .then((r) => r.json())
       .then((d) => setRomanceRow(mapTmdb((d.results || []).filter((x: any) => x.poster_path).slice(0, 10))))
       .catch(() => {});
-    fetch(base + (isAnime ? "&sort_by=popularity.desc&with_genres=16,10759" : "&sort_by=popularity.desc&with_genres=80,9648&vote_count.gte=15"))
+    fetch(base + (isAnime ? `&sort_by=popularity.desc&with_genres=16,10759&page=${rndPage}` : `&sort_by=popularity.desc&with_genres=80,9648&first_air_date.gte=2019-01-01&vote_count.gte=15&page=${rndPage}`))
       .then((r) => r.json())
       .then((d) => setCrimeRow(mapTmdb((d.results || []).filter((x: any) => x.poster_path).slice(0, 10))))
       .catch(() => {});
+      
 
     const coverQueries: Record<string, string> = {
       "2020s": "&sort_by=popularity.desc&first_air_date.gte=2020-01-01",
