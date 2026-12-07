@@ -900,7 +900,12 @@ function App() {
               </button>
             ))}
           </div>
-                    <div className="sk-card" style={{ padding: "14px", marginBottom: "18px", borderRadius: "22px" }}>
+                    <details className="sk-filter-panel">
+  <summary className="sk-filter-trigger">
+    <span>🌸 Filtri e ricerca avanzata</span>
+    <span className="sk-filter-trigger-label">Apri ▾</span>
+  </summary>
+  <div className="sk-filter-content">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
               <strong style={{ fontSize: "0.82rem", letterSpacing: "0.05em", color: "#e63973" }}>RICERCA AVANZATA & CATALOGO</strong>
               {hasCustomFilter && (
@@ -985,6 +990,7 @@ function App() {
               🔍 Cerca nel Catalogo
             </button>
           </div>
+                      </details>
                     {!hasCustomFilter && trending.length > 0 && (
             <>
               <div className="sk-sec-bar">
