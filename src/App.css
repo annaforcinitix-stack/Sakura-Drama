@@ -88,6 +88,53 @@ h1, h2, h3, strong {
   justify-content: center;
   box-shadow: 0 4px 12px rgba(230, 57, 115, 0.14);
 }
+/* Premium Sakura — main screen header */
+.sk-top-bar {
+  padding: 8px 2px 12px;
+  margin-bottom: 16px;
+  gap: 12px;
+}
+
+.sk-brand-pill {
+  gap: 11px;
+  min-width: 0;
+}
+
+.sk-brand-dot {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #fff7f9, #fce8ef) !important;
+  border: 1px solid var(--sakura-rose-200) !important;
+  box-shadow: 0 4px 14px rgb(140 29 64 / 12%);
+}
+
+.sk-brand-pill strong {
+  font-family: 'Outfit', sans-serif;
+  font-size: 1rem !important;
+  font-weight: 900;
+  letter-spacing: 0.045em !important;
+  color: var(--sakura-burgundy-800) !important;
+  white-space: nowrap;
+}
+
+.sk-top-bar .sk-icon-btn {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 15px;
+  background: #fff;
+  border: 1px solid var(--sakura-rose-200);
+  box-shadow: var(--sakura-shadow-soft);
+  color: var(--sakura-burgundy-700);
+  transition: transform 140ms ease, background 220ms ease;
+}
+
+.sk-top-bar .sk-icon-btn:active {
+  transform: scale(0.94);
+  background: var(--sakura-rose-100);
+}
 .sk-header {
   display: flex;
   align-items: center;
