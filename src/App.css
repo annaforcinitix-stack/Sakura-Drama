@@ -223,6 +223,11 @@ h1, h2, h3, strong {
   transition: border-color var(--sakura-motion-standard) var(--sakura-ease-standard),
               box-shadow var(--sakura-motion-standard) var(--sakura-ease-standard);
 }
+.sk-area:focus {
+  border-color: var(--sakura-rose-600);
+  box-shadow: 0 0 0 3px rgba(189, 63, 107, 0.12);
+  background: #ffffff;
+}
 
 /* Sections & Carousels */
 .sk-sec-bar {
