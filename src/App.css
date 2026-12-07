@@ -186,19 +186,24 @@ h1, h2, h3, strong {
 .sk-search-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  background: #ffffff;
-  border: 1px solid #efd0dc;
-  border-radius: 99px;
-  padding: 9px 14px;
+  gap: 10px;
+  background: var(--sakura-color-surface);
+  border: 1px solid var(--sakura-color-border);
+  border-radius: var(--sakura-radius-pill);
+  padding: 11px 16px;
+  box-shadow: var(--sakura-shadow-soft);
+  transition: border-color var(--sakura-motion-standard) var(--sakura-ease-standard),
+              box-shadow var(--sakura-motion-standard) var(--sakura-ease-standard);
 }
 .sk-search-bar input {
   flex: 1;
+  min-width: 0;
   border: none;
   background: transparent;
-  font-size: 0.84rem;
+  font-family: inherit;
+  font-size: 0.88rem;
   font-weight: 600;
-  color: #1f171b;
+  color: var(--sakura-color-text);
   outline: none;
 }
 .sk-area {
