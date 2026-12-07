@@ -2,7 +2,12 @@ import { useState, useEffect } from "react";
 import "./App.css";
 
 type Provider = { provider_name: string; logo_path: string; };
-type CastMember = { id?: number; name: string; profile_path: string; };
+type CastMember = {
+  id?: number;
+  name: string;
+  profile_path: string;
+  knownFor?: string;
+};
 type ReviewItem = { author: string; content: string; rating?: number; };
 type Drama = { id: number; title: string; country: string; episodes: number; image: string; backdrop?: string; firstAir?: string; nextAirDate?: string; nextEpNum?: number; description: string; score?: string; providers?: Provider[]; watchLink?: string; trailerKey?: string; cast?: CastMember[]; reviews?: ReviewItem[]; similar?: Drama[]; };
 type Prog = { watched: number; watchedList?: number[]; rating: number; mood?: string; note: string; favorite: boolean; watchlist: boolean; paused?: boolean; folders?: string[]; };
@@ -582,15 +587,22 @@ useEffect(() => {
     );
 
     setActorResults(
-      (peopleData.results || [])
-        .filter((x: any) => x.known_for_department === "Acting" && x.profile_path)
-        .slice(0, 12)
-        .map((x: any) => ({
-          id: x.id,
-          name: x.name,
-          profile_path: x.profile_path
-        }))
-    );
+  (peopleData.results || [])
+    .filter((x: any) => x.known_for_department === "Acting" && x.profile_path)
+    .slice(0, 12)
+    .map((x: any) => ({
+      id: x.id,
+      name: x.name,
+      profile_path: x.profile_path,
+      knownFor: (x.known_for || [])
+        .map((work: any) => work.name || work.title)
+        .filter(Boolean)
+        .slice(0, 2)
+        .join(" · ")
+    }))
+);
+    
+    
   } catch {
     setErrMsg("Errore durante la ricerca.");
   }
