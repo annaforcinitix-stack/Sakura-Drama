@@ -1263,6 +1263,55 @@ setActorResults([]);
               </div>
               {errMsg && <p className="sk-muted" style={{ color: "#e63973" }}>{errMsg}</p>}
               {loading && <p className="sk-muted">Caricamento in corso...</p>}
+              
+{actorResults.length > 0 && (
+  <div style={{ marginBottom: "18px" }}>
+    <div className="sk-sec-bar">
+      <div>
+        <h2>Attori trovati</h2>
+        <p>{actorResults.length} persone trovate</p>
+      </div>
+    </div>
+
+    <div style={{
+      display: "grid",
+      gridTemplateColumns: "repeat(auto-fill, minmax(100px, 1fr))",
+      gap: "12px"
+    }}>
+      {actorResults.map((actor) => (
+        <div
+          key={actor.id}
+          onClick={() => openActor(actor)}
+          style={{
+            textAlign: "center",
+            cursor: "pointer",
+            minWidth: 0
+          }}
+        >
+          <img
+            src={getImg(actor.profile_path, "w185")}
+            alt={actor.name}
+            style={{
+              width: "76px",
+              height: "76px",
+              borderRadius: "50%",
+              objectFit: "cover",
+              border: "2px solid #e63973"
+            }}
+          />
+          <p style={{
+            fontSize: "0.78rem",
+            fontWeight: 800,
+            marginTop: "6px"
+          }}>
+            {actor.name}
+          </p>
+        </div>
+      ))}
+    </div>
+  </div>
+)}
+              
               <div>
                 {webResults.map((d) => (
                   <article className="sk-row" key={d.id} onClick={() => openDrama(d)}>
