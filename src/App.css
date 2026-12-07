@@ -207,6 +207,18 @@ h1, h2, h3, strong {
   color: var(--sakura-color-text);
   outline: none;
 }
+.sk-search-bar:focus-within {
+  border-color: var(--sakura-rose-500);
+  box-shadow: 0 0 0 3px rgba(214, 91, 131, 0.12),
+              var(--sakura-shadow-soft);
+  background: #ffffff;
+}
+
+.sk-search-bar input::placeholder {
+  color: #a8959d;
+  font-weight: 500;
+  opacity: 1;
+}
 .sk-area {
   width: 100%;
   background: var(--sakura-color-surface);
