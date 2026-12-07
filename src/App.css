@@ -209,16 +209,21 @@ h1, h2, h3, strong {
 }
 .sk-area {
   width: 100%;
-  background: #fdf6f8;
-  border: 1px solid #efd0dc;
-  border-radius: 14px;
-  padding: 10px 12px;
-  font-size: 0.84rem;
+  background: var(--sakura-color-surface);
+  border: 1px solid var(--sakura-color-border);
+  border-radius: var(--sakura-radius-md);
+  padding: 12px 14px;
+  font-size: 0.88rem;
   font-family: inherit;
-  color: #1f171b;
+  font-weight: 500;
+  color: var(--sakura-color-text);
   margin-bottom: 10px;
   outline: none;
+  box-shadow: var(--sakura-shadow-soft);
+  transition: border-color var(--sakura-motion-standard) var(--sakura-ease-standard),
+              box-shadow var(--sakura-motion-standard) var(--sakura-ease-standard);
 }
+
 /* Sections & Carousels */
 .sk-sec-bar {
   display: flex;
