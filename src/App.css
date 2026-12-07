@@ -299,6 +299,7 @@ h1, h2, h3, strong {
 .sk-editorial-card {
   width: 215px;
   flex-shrink: 0;
+  scroll-snap-align: start;
   background: var(--sakura-color-surface);
   border: 1px solid var(--sakura-color-border);
   border-radius: 22px;
