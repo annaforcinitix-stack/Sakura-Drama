@@ -480,24 +480,32 @@ const reactToStory = async (targetUid: string, emoji: string) => {
   }
 
   try {
-    await dbFetch("/story_reactions/" + targetUid + ".json", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        uid: user.uid,
-        emoji,
-        user: user.nick,
-        time: Date.now()
-      })
-    });
+    const response = await dbFetch(
+      "/story_reactions/" + targetUid + ".json",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          uid: user.uid,
+          emoji,
+          user: user.nick,
+          time: Date.now()
+        })
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Invio della reazione non riuscito.");
+    }
 
     setViewingStory((prev) =>
       prev ? { ...prev, lastSent: emoji } as any : null
     );
-  } catch (error) {
+  } catch {
     alert("Non è stato possibile inviare la reazione. Riprova.");
   }
 };
+  
 
   const toggleFollowUser = async (targetUid: string) => {
   if (!user) {
