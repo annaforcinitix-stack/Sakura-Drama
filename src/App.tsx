@@ -240,27 +240,39 @@ useEffect(() => {
   useEffect(() => { localStorage.setItem("sakura_secret_folders", JSON.stringify(secretFolders)); }, [secretFolders]);
   useEffect(() => { localStorage.setItem("sakura_private_profile", isPrivateProfile ? "1" : "0"); }, [isPrivateProfile]);
 
-  useEffect(() => {
+ 
+useEffect(() => {
   if (!user) return;
 
-  const t = window.setTimeout(() => {
-    dbFetch("/users/" + user.uid + ".json", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        uid: user.uid,
-        nick: user.nick,
-        avatar,
-        cover,
-        myStory,
-        myDramas,
-        tracker,
-        folders,
-        secretFolders,
-        followingUids,
-        isPrivate: isPrivateProfile
-      })
-    }).catch(() => {});
+  const t = window.setTimeout(async () => {
+    try {
+      const response = await dbFetch(
+        "/users/" + user.uid + ".json",
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            uid: user.uid,
+            nick: user.nick,
+            avatar,
+            cover,
+            myStory,
+            myDramas,
+            tracker,
+            folders,
+            secretFolders,
+            followingUids,
+            isPrivate: isPrivateProfile
+          })
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Salvataggio profilo non riuscito.");
+      }
+    } catch (error) {
+      console.error("Errore sincronizzazione profilo:", error);
+    }
   }, 1000);
 
   return () => window.clearTimeout(t);
@@ -276,6 +288,8 @@ useEffect(() => {
   myStory,
   user
 ]);
+  
+  
 
   useEffect(() => {
     if (!user) return;
