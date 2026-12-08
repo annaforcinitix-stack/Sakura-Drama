@@ -368,7 +368,36 @@ useEffect(() => {
         isPrivate: isPrivateProfile
       };
 
-      const syncTask = (async () => {
+      
+const syncTask = (async () => {
+  const publicResponse = isPrivateProfile
+    ? await dbFetch(
+        "/publicDirectory/" + user.uid + ".json",
+        { method: "DELETE" }
+      )
+    : await dbFetch(
+        "/publicDirectory/" + user.uid + ".json",
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(publicProfile)
+        }
+      );
+
+  const privateResponse = await dbFetch(
+    "/privateProfiles/" + user.uid + ".json",
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(privateProfile)
+    }
+  );
+
+  if (!publicResponse.ok || !privateResponse.ok) {
+    throw new Error("Salvataggio dei profili non riuscito.");
+  }
+})();
+      
   const [publicResponse, privateResponse] = await Promise.all([
     dbFetch(
       "/publicProfiles/" + user.uid + ".json",
