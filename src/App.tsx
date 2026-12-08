@@ -1044,6 +1044,29 @@ setActorResults([]);
     Cerca
   </button>
 </div>
+   
+<div style={{
+  margin: "8px 0 12px",
+  padding: "4px 2px"
+}}>
+  <h2 style={{
+    margin: 0,
+    color: "#8c1d40",
+    fontSize: "1.12rem",
+    fontWeight: 900,
+    letterSpacing: "-0.02em"
+  }}>
+    Esplora il tuo universo 🌸
+  </h2>
+  <p style={{
+    margin: "4px 0 0",
+    color: "#9b7181",
+    fontSize: "0.76rem",
+    fontWeight: 600
+  }}>
+    Scegli la tua prossima storia da scoprire
+  </p>
+</div>
           
           <div className="sk-pills">
             {[
