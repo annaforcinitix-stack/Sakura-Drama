@@ -11,7 +11,16 @@ type CastMember = {
 type ReviewItem = { author: string; content: string; rating?: number; };
 type Drama = { id: number; title: string; country: string; episodes: number; image: string; backdrop?: string; firstAir?: string; nextAirDate?: string; nextEpNum?: number; description: string; score?: string; providers?: Provider[]; watchLink?: string; trailerKey?: string; cast?: CastMember[]; reviews?: ReviewItem[]; similar?: Drama[]; };
 type Prog = { watched: number; watchedList?: number[]; rating: number; mood?: string; note: string; favorite: boolean; watchlist: boolean; paused?: boolean; folders?: string[]; };
-type ChatMsg = { id: string; user: string; avatar?: string; ep: string; text: string; spoiler: boolean; time: string; };
+type ChatMsg = {
+  id: string;
+  uid?: string;
+  user: string;
+  avatar?: string;
+  ep: string;
+  text: string;
+  spoiler: boolean;
+  time: string;
+};
 type UserAcc = {
   uid: string;
   email: string;
@@ -419,7 +428,8 @@ useEffect(() => {
     if (!user) return;
     if (!window.confirm("Vuoi eliminare definitivamente il tuo account e tutti i dati salvati nel cloud?")) return;
     try {
-      await fetch(getChatDb() + "/users/" + user.uid + ".json", { method: "DELETE" });
+      await dbFetch("/users/" + user.uid + ".json", { method: "DELETE" });
+      
       await fetch(getAuthApi() + "/accounts:delete?key=" + FB_KEY, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -573,21 +583,50 @@ const reactToStory = async (targetUid: string, emoji: string) => {
   };
 
   const sendChat = async () => {
-    if (!selected || !chatText.trim()) return;
-    const nick = user?.nick || chatUser.trim() || "Fan K-Drama";
-    localStorage.setItem("sakura_chat_user", nick);
-    const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    const msg = { user: nick, avatar: avatar.startsWith("data:") ? avatar : "", ep: chatEp, text: chatText.trim(), spoiler: chatSpoiler, time: now };
-    setChatText(""); setChatSpoiler(false);
-    try {
-      await fetch(getChatDb() + "/chats/" + selected.id + ".json", {
+  if (!user) {
+    alert("Accedi o registrati per scrivere nella discussione.");
+    return;
+  }
+
+  if (!selected || !chatText.trim()) return;
+
+  const now = new Date().toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+
+  const msg = {
+    uid: user.uid,
+    user: user.nick,
+    avatar: avatar.startsWith("data:") ? avatar : "",
+    ep: chatEp,
+    text: chatText.trim(),
+    spoiler: chatSpoiler,
+    time: now
+  };
+
+  try {
+    const response = await dbFetch(
+      "/chats/" + selected.id + ".json",
+      {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(msg)
-      });
-      loadChat(selected.id);
-    } catch {}
-  };
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Invio non riuscito");
+    }
+
+    setChatText("");
+    setChatSpoiler(false);
+    loadChat(selected.id);
+  } catch {
+    alert("Non è stato possibile inviare il commento. Riprova.");
+  }
+};
+  
     useEffect(() => {
     const isSubOpen = !!(selected || selectedActor || viewingStory || showStoryCreator || viewingProfile || showSettings || showImport || showPrivacy || nav !== "Discover" || query || fGenre || fSeason || fStatus || fProvider || fYear || fSort !== "popularity.desc");
     if (isSubOpen) {
@@ -2758,7 +2797,8 @@ setActorResults([]);
               <div style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "180px", overflowY: "auto" }}>
                 {chatMsgs.length === 0 ? <p className="sk-muted" style={{ fontSize: "0.78rem" }}>Nessun commento ancora. Scrivi il primo.</p> : chatMsgs.map((m) => {
                   const isHidden = m.spoiler && !revealedIds.includes(m.id);
-                  const isMine = m.user === (user?.nick || chatUser.trim() || "Fan K-Drama");
+const isMine = !!user && m.uid === user.uid;
+          
                   const msgAv = m.avatar || "";
                   return (
                     <div key={m.id} onClick={() => isHidden && setRevealedIds([...revealedIds, m.id])} className="sk-card" style={{ padding: "9px 11px", marginBottom: 0, cursor: isHidden ? "pointer" : "default" }}>
@@ -2771,11 +2811,33 @@ setActorResults([]);
                           <span style={{ color: "#7a5c68" }}>{m.time}</span>
                           {isMine ? (
                             <>
-                              <button onClick={async (e) => { e.stopPropagation(); const ed = window.prompt("Modifica commento:", m.text)?.trim(); if (ed) { await fetch(getChatDb() + "/chats/" + selected.id + "/" + m.id + ".json", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: ed }) }); loadChat(selected.id); } }} style={{ background: "none", border: "none", color: "#e63973", fontSize: "0.78rem", cursor: "pointer" }}>Modifica</button>
-                              <button onClick={async (e) => { e.stopPropagation(); await fetch(getChatDb() + "/chats/" + selected.id + "/" + m.id + ".json", { method: "DELETE" }); loadChat(selected.id); }} style={{ background: "none", border: "none", color: "#7a5c68", fontSize: "0.78rem", cursor: "pointer" }}>Elimina</button>
-                            </>
-                          ) : (
-                            <button onClick={async (e) => { e.stopPropagation(); if (window.confirm("Segnalare questo commento come inappropriato o spoiler?")) { await fetch(getChatDb() + "/reports.json", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dramaId: selected.id, msgId: m.id, text: m.text, user: m.user, date: new Date().toISOString() }) }); alert("Segnalazione inviata."); } }} style={{ background: "none", border: "none", color: "#7a5c68", fontSize: "0.75rem", cursor: "pointer" }}>Segnala</button>
+    <button
+  onClick={async (e) => {
+    e.stopPropagation();
+
+    const ed = window.prompt("Modifica commento:", m.text)?.trim();
+    if (!ed || !user || m.uid !== user.uid) return;
+
+    try {
+      const response = await dbFetch(
+        "/chats/" + selected.id + "/" + m.id + ".json",
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: ed })
+        }
+      );
+
+      if (!response.ok) throw new Error("Modifica non riuscita");
+      loadChat(selected.id);
+    } catch {
+      alert("Non è stato possibile modificare il commento. Riprova.");
+    }
+  }}
+  className="..."
+>
+  Modifica
+</button>                          
                           )}
                         </div>
                       </div>
