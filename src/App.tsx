@@ -291,17 +291,44 @@ useEffect(() => {
   
   
 
-  useEffect(() => {
-    if (!user) return;
-    dbFetch("/followers/" + user.uid + ".json")
-      
-      .then((r) => r.json())
-      .then((d) => {
-        if (d) setMyFollowers(Object.keys(d).map((k) => ({ uid: k, ...d[k] })));
-        else setMyFollowers([]);
-      })
-      .catch(() => {});
-  }, [user]);
+  
+useEffect(() => {
+  if (!user) {
+    setMyFollowers([]);
+    return;
+  }
+
+  const loadFollowers = async () => {
+    try {
+      const response = await dbFetch(
+        "/followers/" + user.uid + ".json"
+      );
+
+      if (!response.ok) {
+        throw new Error("Lettura follower non riuscita.");
+      }
+
+      const data = await response.json();
+
+      if (data) {
+        setMyFollowers(
+          Object.keys(data).map((k) => ({
+            uid: k,
+            ...data[k]
+          }))
+        );
+      } else {
+        setMyFollowers([]);
+      }
+    } catch (error) {
+      console.error("Errore caricamento follower:", error);
+      setMyFollowers([]);
+    }
+  };
+
+  loadFollowers();
+}, [user]);
+  
 
   const resizeImage = (file: File, w: number, h: number, cb: (url: string) => void) => {
     const reader = new FileReader();
