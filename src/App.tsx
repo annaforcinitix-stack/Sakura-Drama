@@ -2763,25 +2763,26 @@ setActorResults([]);
                   <div><h2>Serie pubbliche di {viewingProfile.nick}</h2><p>Le cartelle segrete sono nascoste</p></div>
                 </div>
                 <div className="sk-grid3">
-                  {(viewingProfile.myDramas || [])
-                    .filter((d: Drama) => {
-                      const uProg = viewingProfile.tracker?.[d.id];
-                      const uFolders = uProg?.folders || [];
-                      const uSecrets = viewingProfile.secretFolders || [];
-                      if (uFolders.length > 0 && uFolders.every((f: string) => uSecrets.includes(f))) return false;
-                      return true;
-                    })
-                    .slice(0, 30)
-                    .map((d: Drama) => (
-                      <div key={d.id} onClick={() => { setViewingProfile(null); openDrama(d); }}>
-                        <div className="sk-grid-item">
-                          {d.image && <img src={d.image} alt={d.title} />}
-                        </div>
-                        <div className="sk-grid-title">{d.title}</div>
-                      </div>
-                    ))}
-                </div>
-              </>
+                  
+<div className="sk-grid3">
+  {(viewingProfile.myDramas || [])
+    .slice(0, 30)
+    .map((d: Drama) => (
+      <div
+        key={d.id}
+        onClick={() => {
+          setViewingProfile(null);
+          openDrama(d);
+        }}
+      >
+        <div className="sk-grid-item">
+          {d.image && <img src={d.image} alt={d.title} />}
+        </div>
+        <div className="sk-grid-title">{d.title}</div>
+      </div>
+    ))}
+</div>
+                  
             )}
           </div>
         </div>
