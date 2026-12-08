@@ -402,6 +402,10 @@ try {
     profileSyncInFlight.current = null;
   }
 }
+           } catch (error) {
+        console.error("Errore sincronizzazione profilo:", error);
+    }
+    
   }, 1000);
 
   return () => window.clearTimeout(t);
