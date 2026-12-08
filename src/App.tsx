@@ -645,7 +645,8 @@ const deleteAccount = async () => {
         restoreFailed = true;
       }
     }
-
+      isDeletingAccount.current = false;
+    
     if (restoreFailed) {
       alert("Eliminazione non completata. Attenzione: alcuni dati cloud potrebbero non essere stati ripristinati.");
     } else {
