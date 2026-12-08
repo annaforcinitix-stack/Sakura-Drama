@@ -573,7 +573,7 @@ const deleteAccount = async () => {
   }
   isDeletingAccount.current = true;
   if (profileSyncInFlight.current) {
-  await profileSyncInFlight.current;
+      await profileSyncInFlight.current;
   }
 
   const paths = [
