@@ -561,6 +561,7 @@ const deleteAccount = async () => {
   if (!window.confirm("Vuoi eliminare il tuo account Firebase e tutti i dati cloud associati?")) {
     return;
   }
+  isDeletingAccount.current = true;
 
   const paths = [
     "/publicProfiles/" + user.uid + ".json",
