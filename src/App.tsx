@@ -108,6 +108,8 @@ useEffect(() => {
   const [user, setUser] = useState<UserAcc | null>(() => JSON.parse(localStorage.getItem("sakura_user_acc") || "null"));
   const isDeletingAccount = useRef(false);
   const profileSyncInFlight = useRef<Promise<void> | null>(null);
+  const [profileReady, setProfileReady] = useState(!user);
+const loadedProfileUid = useRef<string | null>(null);
   const dbFetch = async (path: string, options: RequestInit = {}) => {
   if (!user) {
     throw new Error("Devi accedere per eseguire questa operazione.");
