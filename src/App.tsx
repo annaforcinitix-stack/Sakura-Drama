@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+limport { useState, useEffect } from "react";
 import "./App.css";
 
 type Provider = { provider_name: string; logo_path: string; };
@@ -425,20 +425,44 @@ useEffect(() => {
   };
 
   const deleteAccount = async () => {
-    if (!user) return;
-    if (!window.confirm("Vuoi eliminare definitivamente il tuo account e tutti i dati salvati nel cloud?")) return;
-    try {
-      await dbFetch("/users/" + user.uid + ".json", { method: "DELETE" });
-      
-      await fetch(getAuthApi() + "/accounts:delete?key=" + FB_KEY, {
+  if (!user) return;
+
+  if (!window.confirm("Vuoi eliminare il tuo account Firebase e il profilo cloud?")) return;
+
+  try {
+    const profileResponse = await dbFetch(
+      "/users/" + user.uid + ".json",
+      { method: "DELETE" }
+    );
+
+    if (!profileResponse.ok) {
+      throw new Error("Eliminazione profilo non riuscita");
+    }
+
+    const savedUser = JSON.parse(
+      localStorage.getItem("sakura_user_acc") || "null"
+    );
+
+    const authResponse = await fetch(
+      getAuthApi() + "/accounts:delete?key=" + FB_KEY,
+      {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken: user.token })
-      });
-    } catch {}
+        body: JSON.stringify({ idToken: savedUser?.token || user.token })
+      }
+    );
+
+    if (!authResponse.ok) {
+      throw new Error("Eliminazione account Firebase non riuscita");
+    }
+
     logoutUser();
-    alert("Account e dati cloud eliminati con successo.");
-  };
+    alert("Account Firebase e profilo cloud eliminati.");
+  } catch {
+    alert("Non è stato possibile completare l'eliminazione. Riprova.");
+  }
+};
+  
     const loadCommunity = async () => {
     try {
       const res = await fetch(getChatDb() + "/users.json");
