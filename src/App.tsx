@@ -994,6 +994,14 @@ const loadChat = async (dramaId: number) => {
 };
   
 
+useEffect(() => {
+  if (user && selected) {
+    loadChat(selected.id);
+  } else {
+    setChatMsgs([]);
+  }
+}, [user, selected?.id]);
+  
   
   
 
