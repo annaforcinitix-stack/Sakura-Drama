@@ -958,10 +958,16 @@ const toggleFollowUser = async (targetUid: string) => {
   };
 
   
+
 const loadChat = async (dramaId: number) => {
+  if (!user) {
+    setChatMsgs([]);
+    return;
+  }
+
   try {
-    const response = await fetch(
-      getChatDb() + "/chats/" + dramaId + ".json"
+    const response = await dbFetch(
+      "/chats/" + dramaId + ".json"
     );
 
     if (!response.ok) {
@@ -986,6 +992,8 @@ const loadChat = async (dramaId: number) => {
     setChatMsgs([]);
   }
 };
+  
+
   
   
 
