@@ -821,42 +821,43 @@ const deleteAccount = async () => {
   
  
 
-const loadCommunity = async () => {
-  if (!user) {
-    setCommunityUsers([]);
-    return;
-  }
 
-  try {
-    const response = await dbFetch(
-  '/publicDirectory.json?orderBy=%22isPrivate%22&equalTo=false'
-);
-
-    if (!response.ok) {
-      throw new Error("Caricamento community non riuscito.");
-    }
-
-    const data = await response.json();
-
-    if (!data) {
+  const loadCommunity = async () => {
+    if (!user) {
       setCommunityUsers([]);
       return;
     }
 
-    const list = Object.keys(data)
-      .map((k) => ({ uid: k, ...data[k] }))
-      .filter((u) => u.nick && u.uid !== user.uid && !u.isPrivate);
+    try {
+      const response = await dbFetch(
+        '/publicDirectory.json?orderBy=%22isPrivate%22&equalTo=false'
+      );
 
-    setCommunityUsers(list);
-  } catch (error) {
-    console.error("Errore caricamento community:", error);
-    setCommunityUsers([]);
-  }
-};
+      if (!response.ok) {
+        throw new Error("Caricamento community non riuscito.");
+      }
 
+      const data = await response.json();
+
+      if (!data) {
+        setCommunityUsers([]);
+        return;
+      }
+
+      const list = Object.entries(data)
+        .map(([key, value]) => ({
+          ...(value as Record<string, any>),
+          uid: key
+        }))
+        .filter((u) => u.uid !== user.uid && u.isPrivate === false);
+
+      setCommunityUsers(list);
+    } catch (error) {
+      console.error("Errore caricamento community:", error);
+      setCommunityUsers([]);
+    }
+  };
   
-  
-
 
 const reactToStory = async (targetUid: string, emoji: string) => {
   if (!user) {
