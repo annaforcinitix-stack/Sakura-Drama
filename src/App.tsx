@@ -934,6 +934,7 @@ const sendChat = async () => {
   
   
  
+
 const reportChatMessage = async (m: ChatMsg) => {
   if (!user) {
     alert("Accedi per segnalare un commento.");
@@ -943,35 +944,45 @@ const reportChatMessage = async (m: ChatMsg) => {
   if (m.uid === user.uid) return;
 
   const reason = window.prompt(
-    "Perché vuoi segnalare questo commento?\nDescrivi brevemente il problema:"
-  )?.trim();
+    "Perché vuoi segnalare questo commento? (Spam, Offensivo, Spoiler, Altro)"
+  );
 
   if (!reason) return;
 
-  try {
-    const response = await dbFetch("/reports.json", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        reporterUid: user.uid,
-        reporterNick: user.nick,
-        reportedUid: m.uid || "",
-        dramaId: selected?.id,
-        messageId: m.id,
-        messageText: m.text,
-        reason,
-        createdAt: Date.now(),
-        status: "pending"
-      })
-    });
+  const reportId =
+    Date.now().toString(36) +
+    "_" +
+    Math.random().toString(36).slice(2);
 
-    if (!response.ok) throw new Error();
+  try {
+    const response = await dbFetch(
+      "/reports/" + user.uid + "/" + reportId + ".json",
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reporterUid: user.uid,
+          reporterNick: user.nick,
+          reportedUid: m.uid || "",
+          dramaId: selected?.id,
+          messageId: m.id,
+          messageText: m.text,
+          reason,
+          createdAt: Date.now(),
+          status: "pending"
+        })
+      }
+    );
+
+    if (!response.ok) throw new Error("Invio segnalazione non riuscito.");
 
     alert("Segnalazione inviata. Grazie per averci aiutato.");
-  } catch {
+  } catch (error) {
+    console.error("Errore invio segnalazione:", error);
     alert("Non è stato possibile inviare la segnalazione.");
   }
 };
+  
   
     useEffect(() => {
     const isSubOpen = !!(selected || selectedActor || viewingStory || showStoryCreator || viewingProfile || showSettings || showImport || showPrivacy || nav !== "Discover" || query || fGenre || fSeason || fStatus || fProvider || fYear || fSort !== "popularity.desc");
