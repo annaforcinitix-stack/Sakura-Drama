@@ -711,15 +711,37 @@ const toggleFollowUser = async (targetUid: string) => {
     if (activeFolder === oldName) setActiveFolder(nextName);
   };
 
-  const loadChat = async (dramaId: number) => {
-    try {
-      const res = await fetch(getChatDb() + "/chats/" + dramaId + ".json");
-      const data = await res.json();
-      if (!data) { setChatMsgs([]); return; }
-      const list: ChatMsg[] = Object.keys(data).map((k) => ({ id: k, ...data[k] }));
-      setChatMsgs(list);
-    } catch { setChatMsgs([]); }
-  };
+  
+const loadChat = async (dramaId: number) => {
+  try {
+    const response = await fetch(
+      getChatDb() + "/chats/" + dramaId + ".json"
+    );
+
+    if (!response.ok) {
+      throw new Error("Caricamento commenti non riuscito.");
+    }
+
+    const data = await response.json();
+
+    if (!data) {
+      setChatMsgs([]);
+      return;
+    }
+
+    const list: ChatMsg[] = Object.keys(data).map((k) => ({
+      id: k,
+      ...data[k]
+    }));
+
+    setChatMsgs(list);
+  } catch (error) {
+    console.error("Errore caricamento commenti:", error);
+    setChatMsgs([]);
+  }
+};
+  
+  
 
   const sendChat = async () => {
   if (!user) {
