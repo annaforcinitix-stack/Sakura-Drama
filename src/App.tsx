@@ -3250,20 +3250,176 @@ setActorResults([]);
                 </div>
               </div>
             )}
-                        <div style={{ marginTop: "14px", borderTop: "1px solid #efd0dc", paddingTop: "12px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                <strong style={{ fontSize: "0.9rem", color: "#e63973" }}>Discussione Fan ({chatMsgs.length})</strong>
-                <button onClick={() => loadChat(selected.id)} style={{ background: "none", border: "none", color: "#7a5c68", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}>Aggiorna</button>
+                        
+<div style={{ marginTop: "14px", borderTop: "1px solid #efd0dc", paddingTop: "12px" }}>
+  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+    <strong style={{ fontSize: "0.9rem", color: "#e63973" }}>
+      Discussione Fan
+    </strong>
+    {user && (
+      <button
+        onClick={() => loadChat(selected.id)}
+        style={{ background: "none", border: "none", color: "#7a5c68", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}
+      >
+        Aggiorna
+      </button>
+    )}
+  </div>
+
+  {!user ? (
+    <p className="sk-muted" style={{ fontSize: "0.82rem" }}>
+      Accedi o registrati per leggere e partecipare alla discussione.
+    </p>
+  ) : (
+    <>
+      <div style={{ display: "flex", gap: "6px", marginBottom: "6px" }}>
+        <input
+          className="sk-area"
+          style={{ marginBottom: 0, padding: "7px 10px", fontSize: "0.8rem" }}
+          value={user.nick}
+          readOnly
+        />
+        <select
+          value={chatEp}
+          onChange={(e) => setChatEp(e.target.value)}
+          style={{ background: "#fdf6f8", color: "#1f171b", border: "1px solid #efd0dc", borderRadius: "12px", padding: "0 8px", fontSize: "0.78rem", fontWeight: 700 }}
+        >
+          <option value="Generale">Generale</option>
+          {Array.from({ length: selected.episodes }, (_, i) => `Ep. ${i + 1}`).map((ep) => (
+            <option key={ep} value={ep}>{ep}</option>
+          ))}
+        </select>
+      </div>
+
+      <div style={{ display: "flex", gap: "6px", marginBottom: "10px" }}>
+        <input
+          className="sk-area"
+          style={{ marginBottom: 0, padding: "8px 12px", fontSize: "0.82rem" }}
+          placeholder="Scrivi un commento..."
+          value={chatText}
+          onChange={(e) => setChatText(e.target.value)}
+        />
+        <button
+          onClick={() => setChatSpoiler(!chatSpoiler)}
+          className={`sk-pill ${chatSpoiler ? "active" : ""}`}
+          style={{ padding: "0 10px" }}
+        >
+          {chatSpoiler ? "Spoiler ON" : "Spoiler"}
+        </button>
+        <button className="sk-add-pill" onClick={sendChat}>Invia</button>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "180px", overflowY: "auto" }}>
+        {chatMsgs.length === 0 ? (
+          <p className="sk-muted" style={{ fontSize: "0.78rem" }}>
+            Nessun commento ancora. Scrivi il primo.
+          </p>
+        ) : chatMsgs.map((m) => {
+          const isHidden = m.spoiler && !revealedIds.includes(m.id);
+          const isMine = m.uid === user.uid;
+          const msgAv = m.avatar || "";
+
+          return (
+            <div
+              key={m.id}
+              onClick={() => isHidden && setRevealedIds([...revealedIds, m.id])}
+              className="sk-card"
+              style={{ padding: "9px 11px", marginBottom: 0, cursor: isHidden ? "pointer" : "default" }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.72rem", color: "#8c1d40", marginBottom: "4px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                  {msgAv.startsWith("data:") && (
+                    <img src={msgAv} alt="" style={{ width: "20px", height: "20px", borderRadius: "50%", objectFit: "cover" }} />
+                  )}
+                  <strong>{m.user} · {m.ep}</strong>
+                </div>
+
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <span style={{ color: "#7a5c68" }}>{m.time}</span>
+
+                  {isMine && (
+                    <>
+                      <button
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          const ed = window.prompt("Modifica commento:", m.text)?.trim();
+                          if (!ed || m.uid !== user.uid) return;
+
+                          try {
+                            const response = await dbFetch(
+                              "/chats/" + selected.id + "/" + m.id + ".json",
+                              {
+                                method: "PATCH",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ text: ed })
+                              }
+                            );
+                            if (!response.ok) throw new Error();
+                            loadChat(selected.id);
+                          } catch {
+                            alert("Non è stato possibile modificare il commento.");
+                          }
+                        }}
+                        style={{ background: "none", border: "none", color: "#e63973", cursor: "pointer", fontSize: "0.7rem" }}
+                      >
+                        Modifica
+                      </button>
+
+                      <button
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          if (m.uid !== user.uid) return;
+                          if (!window.confirm("Vuoi eliminare questo commento?")) return;
+
+                          try {
+                            const response = await dbFetch(
+                              "/chats/" + selected.id + "/" + m.id + ".json",
+                              { method: "DELETE" }
+                            );
+                            if (!response.ok) throw new Error();
+                            loadChat(selected.id);
+                          } catch {
+                            alert("Non è stato possibile eliminare il commento.");
+                          }
+                        }}
+                        style={{ background: "none", border: "none", color: "#dc2626", cursor: "pointer", fontSize: "0.7rem" }}
+                      >
+                        Elimina
+                      </button>
+                    </>
+                  )}
+
+                  {!isMine && m.uid && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        reportChatMessage(m);
+                      }}
+                      style={{ background: "none", border: "none", color: "#b45309", cursor: "pointer", fontSize: "0.7rem" }}
+                    >
+                      Segnala
+                    </button>
+                  )}
+                </div>
               </div>
-              <div style={{ display: "flex", gap: "6px", marginBottom: "6px" }}>
-                <input className="sk-area" style={{ marginBottom: 0, padding: "7px 10px", fontSize: "0.8rem" }} placeholder="Il tuo nickname..." value={user ? user.nick : chatUser} readOnly={!!user} onChange={(e) => setChatUser(e.target.value)} />
-                <select value={chatEp} onChange={(e) => setChatEp(e.target.value)} style={{ background: "#fdf6f8", color: "#1f171b", border: "1px solid #efd0dc", borderRadius: "12px", padding: "0 8px", fontSize: "0.78rem", fontWeight: 700 }}>
-                  <option value="Generale">Generale</option>
-                  {Array.from({ length: selected.episodes }, (_, i) => `Ep. ${i + 1}`).map((ep) => <option key={ep} value={ep}>{ep}</option>)}
-                </select>
-              </div>
-              <div style={{ display: "flex", gap: "6px", marginBottom: "10px" }}>
-                <input className="sk-area" style={{ marginBottom: 0, padding: "8px 12px", fontSize: "0.82rem" }} placeholder="Scrivi un commento..." value={chatText} onChange={(e) => setChatText(e.target.value)} />
+
+              {isHidden ? (
+                <div style={{ fontSize: "0.78rem", color: "#e63973", fontWeight: 700 }}>
+                  Contiene spoiler ({m.ep}) — Tocca per leggere
+                </div>
+              ) : (
+                <p style={{ fontSize: "0.82rem", lineHeight: 1.4, color: "#1f171b" }}>
+                  {m.text}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </>
+  )}
+</div>
+            
                 <button onClick={() => setChatSpoiler(!chatSpoiler)} className={`sk-pill ${chatSpoiler ? "active" : ""}`} style={{ padding: "0 10px" }}>
                   {chatSpoiler ? "Spoiler ON" : "Spoiler"}
                 </button>
