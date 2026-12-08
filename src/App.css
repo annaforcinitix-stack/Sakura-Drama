@@ -947,3 +947,132 @@ h1, h2, h3, strong {
   flex-shrink: 0 !important;
   padding: 10px 18px !important;
 }
+
+/* ===== SAKURA UNIVERSE HOME DESIGN ===== */
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Parisienne&display=swap');
+
+.sk-app {
+  background: linear-gradient(
+    180deg,
+    #f6dce5 0%,
+    #fff3f6 45%,
+    #f9e6ed 100%
+  );
+  padding: 16px 14px 120px;
+}
+
+.sakura-logo-title {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 1.8rem;
+  letter-spacing: 0.09em;
+  color: #59172f;
+}
+
+.sk-top-bar {
+  padding: 20px 10px;
+  background: linear-gradient(135deg, #f8dce6, #fff5f7);
+  border-radius: 22px;
+}
+
+.sk-brand-dot {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #fff !important;
+  border: 2px solid #e8bdcc !important;
+}
+
+.sk-search-bar {
+  border-radius: 30px;
+  padding: 7px 15px;
+  background: rgba(255,255,255,.9);
+  border: 1px solid #efcbd7;
+  box-shadow: 0 5px 15px rgba(100,30,55,.10);
+}
+
+.sk-pill {
+  border-radius: 25px;
+  background: #fff7f9;
+  color: #641b37;
+  border-color: #efcbd7;
+}
+
+.sk-pill.active {
+  background: #741d3d;
+  border-color: #741d3d;
+}
+
+.sk-card {
+  background: rgba(255,250,252,.95);
+  border: 1px solid #efcbd7;
+  border-radius: 22px;
+  box-shadow: 0 5px 15px rgba(100,30,55,.08);
+}
+
+.sk-sec-bar h2 {
+  font-family: 'DM Serif Display', Georgia, serif;
+  color: #641b37;
+  font-size: 1.35rem;
+}
+
+.sk-editorial-card {
+  width: 145px;
+  padding: 0 0 10px;
+  background: #fff7f9;
+  border: 1px solid #edc7d4;
+  border-radius: 19px;
+  overflow: hidden;
+  box-shadow: 0 6px 15px rgba(100,30,55,.14);
+}
+
+.sk-editorial-card img {
+  height: 190px;
+  border-radius: 0;
+  margin-bottom: 8px;
+}
+
+.sk-editorial-title-row {
+  padding: 0 8px;
+  border: none;
+  justify-content: center;
+}
+
+.sk-editorial-title-row h3 {
+  font-family: Georgia, serif;
+  font-size: .95rem;
+  color: #59172f;
+  text-transform: none;
+  white-space: normal;
+  text-align: center;
+}
+
+.sk-editorial-meta {
+  display: none;
+}
+
+.sk-poster img {
+  border-radius: 17px;
+}
+
+.sk-nav-float {
+  width: calc(100% - 20px);
+  max-width: 460px;
+  bottom: 10px;
+  border-radius: 30px;
+  padding: 10px 4px;
+  background: rgba(255,247,249,.96);
+  border: 1px solid #edc7d4;
+  box-shadow: 0 7px 22px rgba(100,30,55,.16);
+}
+
+.sk-nav-float button {
+  color: #641b37;
+  border-radius: 18px;
+  font-family: Georgia, serif;
+}
+
+.sk-nav-float button.active {
+  background: transparent;
+  color: #741d3d;
+}
