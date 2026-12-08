@@ -438,21 +438,13 @@ useEffect(() => {
     localStorage.removeItem("sakura_user_acc");
   };
 
-  const deleteAccount = async () => {
+  
+const deleteAccount = async () => {
   if (!user) return;
 
   if (!window.confirm("Vuoi eliminare il tuo account Firebase e il profilo cloud?")) return;
 
   try {
-    const profileResponse = await dbFetch(
-      "/users/" + user.uid + ".json",
-      { method: "DELETE" }
-    );
-
-    if (!profileResponse.ok) {
-      throw new Error("Eliminazione profilo non riuscita");
-    }
-
     const savedUser = JSON.parse(
       localStorage.getItem("sakura_user_acc") || "null"
     );
@@ -470,12 +462,21 @@ useEffect(() => {
       throw new Error("Eliminazione account Firebase non riuscita");
     }
 
+    try {
+      await fetch(getChatDb() + "/users/" + user.uid + ".json", {
+        method: "DELETE"
+      });
+    } catch (error) {
+      console.error("Errore eliminazione profilo cloud:", error);
+    }
+
     logoutUser();
-    alert("Account Firebase e profilo cloud eliminati.");
+    alert("Account Firebase eliminato.");
   } catch {
-    alert("Non è stato possibile completare l'eliminazione. Riprova.");
+    alert("Non è stato possibile eliminare l'account Firebase. Riprova.");
   }
 };
+  
   
     const loadCommunity = async () => {
     try {
