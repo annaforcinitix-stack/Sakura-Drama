@@ -415,7 +415,9 @@ try {
   avatar,
   cover,
   myStory,
-  user
+      user,
+    profileReady
+  
 ]);
   
   
