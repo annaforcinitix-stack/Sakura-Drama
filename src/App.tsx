@@ -878,7 +878,8 @@ const loadChat = async (dramaId: number) => {
   
   
 
-  const sendChat = async () => {
+  
+const sendChat = async () => {
   if (!user) {
     alert("Accedi o registrati per scrivere nella discussione.");
     return;
@@ -901,11 +902,18 @@ const loadChat = async (dramaId: number) => {
     time: now
   };
 
+  const messageId =
+    user.uid +
+    "_" +
+    Date.now().toString(36) +
+    "_" +
+    Math.random().toString(36).slice(2);
+
   try {
     const response = await dbFetch(
-      "/chats/" + selected.id + ".json",
+      "/chats/" + selected.id + "/" + messageId + ".json",
       {
-        method: "POST",
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(msg)
       }
@@ -918,10 +926,13 @@ const loadChat = async (dramaId: number) => {
     setChatText("");
     setChatSpoiler(false);
     loadChat(selected.id);
-  } catch {
+  } catch (error) {
+    console.error("Errore invio commento:", error);
     alert("Non è stato possibile inviare il commento. Riprova.");
   }
 };
+  
+  
  
 const reportChatMessage = async (m: ChatMsg) => {
   if (!user) {
