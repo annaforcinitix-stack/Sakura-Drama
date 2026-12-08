@@ -241,37 +241,81 @@ useEffect(() => {
   useEffect(() => { localStorage.setItem("sakura_private_profile", isPrivateProfile ? "1" : "0"); }, [isPrivateProfile]);
 
  
+
 useEffect(() => {
   if (!user) return;
 
   const t = window.setTimeout(async () => {
     try {
-      const response = await dbFetch(
-        "/users/" + user.uid + ".json",
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            uid: user.uid,
-            nick: user.nick,
-            avatar,
-            cover,
-            myStory,
-            myDramas,
-            tracker,
-            folders,
-            secretFolders,
-            followingUids,
-            isPrivate: isPrivateProfile
-          })
-        }
-      );
+      const publicDramas = isPrivateProfile
+        ? []
+        : myDramas.filter((drama) => {
+            const progress = tracker[drama.id];
+            const dramaFolders = progress?.folders || [];
 
-      if (!response.ok) {
-        throw new Error("Salvataggio profilo non riuscito.");
+            return !(
+              dramaFolders.length > 0 &&
+              dramaFolders.every((folder) =>
+                secretFolders.includes(folder)
+              )
+            );
+          });
+
+      const activeStory =
+        !isPrivateProfile &&
+        myStory &&
+        Date.now() - myStory.createdAt < 86400000
+          ? myStory
+          : null;
+
+      const publicProfile = {
+        uid: user.uid,
+        nick: user.nick,
+        avatar,
+        cover,
+        isPrivate: isPrivateProfile,
+        myStory: activeStory,
+        myDramas: publicDramas
+      };
+
+      const privateProfile = {
+        uid: user.uid,
+        nick: user.nick,
+        avatar,
+        cover,
+        myStory,
+        myDramas,
+        tracker,
+        folders,
+        secretFolders,
+        followingUids,
+        isPrivate: isPrivateProfile
+      };
+
+      const [publicResponse, privateResponse] = await Promise.all([
+        dbFetch(
+          "/publicProfiles/" + user.uid + ".json",
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(publicProfile)
+          }
+        ),
+        dbFetch(
+          "/privateProfiles/" + user.uid + ".json",
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(privateProfile)
+          }
+        )
+      ]);
+
+      if (!publicResponse.ok || !privateResponse.ok) {
+        throw new Error("Salvataggio dei profili non riuscito.");
       }
     } catch (error) {
-      console.error("Errore sincronizzazione profilo:", error);
+      console.error("Errore sincronizzazione profili:", error);
     }
   }, 1000);
 
@@ -288,6 +332,7 @@ useEffect(() => {
   myStory,
   user
 ]);
+  
   
   
 
