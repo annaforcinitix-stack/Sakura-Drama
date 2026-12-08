@@ -803,7 +803,7 @@ const loadCommunity = async () => {
   }
 
   try {
-    const response = await dbFetch("/publicProfiles.json");
+    const response = await dbFetch("/publicDirectory.json");
 
     if (!response.ok) {
       throw new Error("Caricamento community non riuscito.");
