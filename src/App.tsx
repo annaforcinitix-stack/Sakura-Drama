@@ -232,30 +232,41 @@ useEffect(() => {
   useEffect(() => { localStorage.setItem("sakura_private_profile", isPrivateProfile ? "1" : "0"); }, [isPrivateProfile]);
 
   useEffect(() => {
-    if (!user) return;
-  const t = setTimeout(async () => {
-    
-await dbFetch("/users/" + user.uid + ".json", {
-  method: "PATCH",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({
-    uid: user.uid,
-    nick: user.nick,
-    avatar,
-    cover,
-    myStory,
-    myDramas,
-    tracker,
-    folders,
-    secretFolders,
-    followingUids,
-    isPrivate: isPrivateProfile
-  })
-  }, 1000);
-    
+  if (!user) return;
 
-    return () => clearTimeout(t);
-  }, [myDramas, tracker, folders, secretFolders, followingUids, isPrivateProfile, avatar, cover, myStory, user]);
+  const t = window.setTimeout(() => {
+    dbFetch("/users/" + user.uid + ".json", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        uid: user.uid,
+        nick: user.nick,
+        avatar,
+        cover,
+        myStory,
+        myDramas,
+        tracker,
+        folders,
+        secretFolders,
+        followingUids,
+        isPrivate: isPrivateProfile
+      })
+    }).catch(() => {});
+  }, 1000);
+
+  return () => window.clearTimeout(t);
+}, [
+  myDramas,
+  tracker,
+  folders,
+  secretFolders,
+  followingUids,
+  isPrivateProfile,
+  avatar,
+  cover,
+  myStory,
+  user
+]);
 
   useEffect(() => {
     if (!user) return;
