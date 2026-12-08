@@ -560,15 +560,33 @@ const deleteAccount = async () => {
   
   
   
-    const loadCommunity = async () => {
-    try {
-      const res = await fetch(getChatDb() + "/users.json");
-      const data = await res.json();
-      if (!data) return;
-      const list = Object.keys(data).map((k) => ({ uid: k, ...data[k] })).filter((u) => u.nick && u.uid !== user?.uid);
-      setCommunityUsers(list);
-    } catch {}
-  };
+ 
+const loadCommunity = async () => {
+  try {
+    const response = await fetch(getChatDb() + "/users.json");
+
+    if (!response.ok) {
+      throw new Error("Caricamento community non riuscito.");
+    }
+
+    const data = await response.json();
+
+    if (!data) {
+      setCommunityUsers([]);
+      return;
+    }
+
+    const list = Object.keys(data)
+      .map((k) => ({ uid: k, ...data[k] }))
+      .filter((u) => u.nick && u.uid !== user?.uid);
+
+    setCommunityUsers(list);
+  } catch (error) {
+    console.error("Errore caricamento community:", error);
+    setCommunityUsers([]);
+  }
+};
+  
 
 const reactToStory = async (targetUid: string, emoji: string) => {
   if (!user) {
