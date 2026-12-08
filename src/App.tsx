@@ -557,10 +557,46 @@ if (authMode === "login") {
     } catch { setAuthMsg("Errore di rete durante l'accesso."); }
   };
 
-  const logoutUser = () => {
-    setUser(null);
-    localStorage.removeItem("sakura_user_acc");
-  };
+  
+const logoutUser = () => {
+  setUser(null);
+
+  // Azzera i dati del profilo.
+  setAvatar("");
+  setCover("");
+  setCoverPos("50%");
+  setMyStory(null);
+  setMyDramas([]);
+  setTracker({});
+  setFolders(["Top Drama", "BL", "ANIME"]);
+  setSecretFolders([]);
+  setFollowingUids([]);
+  setIsPrivateProfile(false);
+
+  // Azzera i dati della community e della chat.
+  setChatUser("");
+  setChatMsgs([]);
+  setMyFollowers([]);
+  setCommunityUsers([]);
+  setViewingProfile(null);
+  setViewingStory(null);
+
+  // Rimuove la sessione e i dati locali del profilo.
+  [
+    "sakura_user_acc",
+    "sakura_chat_user",
+    "sakura_avatar",
+    "sakura_cover",
+    "sakura_my_story",
+    "sakura_v3_folders",
+    "sakura_v3_dramas",
+    "sakura_v3_prog",
+    "sakura_following",
+    "sakura_secret_folders",
+    "sakura_private_profile"
+  ].forEach((key) => localStorage.removeItem(key));
+};
+  
 
   
 
