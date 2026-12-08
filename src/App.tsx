@@ -3136,7 +3136,8 @@ useEffect(() => {
       )}
             {selected && (
         <div className="sk-overlay" style={{ zIndex: 10010 }}>
-          <div className="sk-modal">
+                  <div className="sk-modal" style={{ minHeight: "100dvh", width: "100%" }}>
+                      
             <button
               className="sk-back-btn"
               onClick={() => {
