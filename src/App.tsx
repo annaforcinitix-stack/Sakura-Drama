@@ -1182,8 +1182,9 @@ setActorResults([]);
 
               
               <div className="sk-sec-bar">
-                <h2>✿ In primo piano</h2><p>Poster da collezione · I più amati</p></div>
-              </div>
+  <div><h2>🌸 In primo piano</h2><p>Poster da collezione · I più amati</p></div>
+</div>
+              
               <div className="sk-editorial-row">
                 {trending.slice(0, 8).map((d) => (
                   <div className="sk-editorial-card" key={d.id} onClick={() => openDrama(d)}>
