@@ -1336,9 +1336,11 @@ setActorResults([]);
   };
 
   useEffect(() => {
+  if (!user) return;
+
   applyDiscover(1, "KR", "", "", "", "", "", "popularity.desc");
   loadOnAirSchedule();
-}, []);
+}, [user]);
 
 useEffect(() => {
   if (user) {
