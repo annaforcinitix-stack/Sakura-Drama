@@ -439,12 +439,42 @@ useEffect(() => {
   };
 
   
+
 const deleteAccount = async () => {
   if (!user) return;
 
-  if (!window.confirm("Vuoi eliminare il tuo account Firebase e il profilo cloud?")) return;
+  if (!window.confirm("Vuoi eliminare il tuo account Firebase e il profilo cloud?")) {
+    return;
+  }
+
+  let profileData: any = null;
+  let profileDeleted = false;
 
   try {
+    // 1. Recupera il profilo prima di eliminarlo.
+    const profileResponse = await dbFetch(
+      "/users/" + user.uid + ".json"
+    );
+
+    if (!profileResponse.ok) {
+      throw new Error("Impossibile recuperare il profilo cloud.");
+    }
+
+    profileData = await profileResponse.json();
+
+    // 2. Elimina il profilo con autenticazione.
+    const deleteProfileResponse = await dbFetch(
+      "/users/" + user.uid + ".json",
+      { method: "DELETE" }
+    );
+
+    if (!deleteProfileResponse.ok) {
+      throw new Error("Eliminazione del profilo non riuscita.");
+    }
+
+    profileDeleted = true;
+
+    // 3. Recupera il token aggiornato e elimina l'account Firebase.
     const savedUser = JSON.parse(
       localStorage.getItem("sakura_user_acc") || "null"
     );
@@ -454,28 +484,53 @@ const deleteAccount = async () => {
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken: savedUser?.token || user.token })
+        body: JSON.stringify({
+          idToken: savedUser?.token || user.token
+        })
       }
     );
 
     if (!authResponse.ok) {
-      throw new Error("Eliminazione account Firebase non riuscita");
-    }
-
-    try {
-      await fetch(getChatDb() + "/users/" + user.uid + ".json", {
-        method: "DELETE"
-      });
-    } catch (error) {
-      console.error("Errore eliminazione profilo cloud:", error);
+      throw new Error("Eliminazione account Firebase non riuscita.");
     }
 
     logoutUser();
-    alert("Account Firebase eliminato.");
-  } catch {
-    alert("Non è stato possibile eliminare l'account Firebase. Riprova.");
+    alert("Account Firebase e profilo cloud eliminati.");
+  } catch (error) {
+    console.error("Errore eliminazione account:", error);
+
+    // 4. Se l'account Firebase non è stato eliminato,
+    // prova a ripristinare il profilo cloud.
+    if (profileDeleted && profileData) {
+      try {
+        const restoreResponse = await dbFetch(
+          "/users/" + user.uid + ".json",
+          {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(profileData)
+          }
+        );
+
+        if (!restoreResponse.ok) {
+          throw new Error("Ripristino profilo non riuscito.");
+        }
+
+        alert(
+          "Eliminazione account non riuscita. Il profilo cloud è stato ripristinato."
+        );
+      } catch (restoreError) {
+        console.error("Errore ripristino profilo:", restoreError);
+        alert(
+          "Eliminazione non completata. Attenzione: il profilo cloud potrebbe non essere stato ripristinato."
+        );
+      }
+    } else {
+      alert("Non è stato possibile eliminare l'account. Riprova.");
+    }
   }
 };
+  
   
   
     const loadCommunity = async () => {
