@@ -828,7 +828,9 @@ const loadCommunity = async () => {
   }
 
   try {
-    const response = await dbFetch("/publicDirectory.json");
+    const response = await dbFetch(
+  '/publicDirectory.json?orderBy=%22isPrivate%22&equalTo=false'
+);
 
     if (!response.ok) {
       throw new Error("Caricamento community non riuscito.");
