@@ -572,6 +572,9 @@ const deleteAccount = async () => {
     return;
   }
   isDeletingAccount.current = true;
+  if (profileSyncInFlight.current) {
+  await profileSyncInFlight.current;
+  }
 
   const paths = [
     "/publicProfiles/" + user.uid + ".json",
