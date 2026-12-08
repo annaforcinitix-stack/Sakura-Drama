@@ -702,6 +702,7 @@ const loadCommunity = async () => {
   
   
 
+
 const reactToStory = async (targetUid: string, emoji: string) => {
   if (!user) {
     alert("Accedi o registrati per reagire alle storie.");
@@ -710,9 +711,9 @@ const reactToStory = async (targetUid: string, emoji: string) => {
 
   try {
     const response = await dbFetch(
-      "/story_reactions/" + targetUid + ".json",
+      "/story_reactions/" + targetUid + "/" + user.uid + ".json",
       {
-        method: "POST",
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           uid: user.uid,
@@ -730,10 +731,12 @@ const reactToStory = async (targetUid: string, emoji: string) => {
     setViewingStory((prev) =>
       prev ? { ...prev, lastSent: emoji } as any : null
     );
-  } catch {
+  } catch (error) {
+    console.error("Errore invio reazione:", error);
     alert("Non è stato possibile inviare la reazione. Riprova.");
   }
 };
+  
   
 
   
