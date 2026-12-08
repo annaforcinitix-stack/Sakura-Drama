@@ -12,7 +12,15 @@ type ReviewItem = { author: string; content: string; rating?: number; };
 type Drama = { id: number; title: string; country: string; episodes: number; image: string; backdrop?: string; firstAir?: string; nextAirDate?: string; nextEpNum?: number; description: string; score?: string; providers?: Provider[]; watchLink?: string; trailerKey?: string; cast?: CastMember[]; reviews?: ReviewItem[]; similar?: Drama[]; };
 type Prog = { watched: number; watchedList?: number[]; rating: number; mood?: string; note: string; favorite: boolean; watchlist: boolean; paused?: boolean; folders?: string[]; };
 type ChatMsg = { id: string; user: string; avatar?: string; ep: string; text: string; spoiler: boolean; time: string; };
-type UserAcc = { uid: string; email: string; nick: string; avatar?: string; token: string; };
+type UserAcc = {
+  uid: string;
+  email: string;
+  nick: string;
+  avatar?: string;
+  token: string;
+  refreshToken: string;
+  expiresAt: number;
+};
 type StoryItem = { dramaId: number; dramaTitle: string; dramaImage: string; epText: string; caption: string; createdAt: number; };
 
 const emptyP: Prog = { watched: 0, watchedList: [], rating: 0, mood: "", note: "", favorite: false, watchlist: false, paused: false, folders: [] };
@@ -89,6 +97,57 @@ useEffect(() => {
   const [backupText, setBackupText] = useState("");
 
   const [user, setUser] = useState<UserAcc | null>(() => JSON.parse(localStorage.getItem("sakura_user_acc") || "null"));
+  const dbFetch = async (path: string, options: RequestInit = {}) => {
+  if (!user) {
+    throw new Error("Devi accedere per eseguire questa operazione.");
+  }
+
+  let token = user.token;
+  let currentUser = user;
+
+  // Rinnova l'ID token quando sta per scadere.
+  if (!user.refreshToken || Date.now() >= user.expiresAt - 60_000) {
+    if (!user.refreshToken) {
+      throw new Error("Sessione scaduta: esegui nuovamente l'accesso.");
+    }
+
+    const refreshResponse = await fetch(
+      "https://securetoken.googleapis.com/v1/token?key=" + FB_KEY,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: new URLSearchParams({
+          grant_type: "refresh_token",
+          refresh_token: user.refreshToken
+        })
+      }
+    );
+
+    const refreshed = await refreshResponse.json();
+
+    if (!refreshResponse.ok || !refreshed.id_token) {
+      throw new Error("Impossibile rinnovare la sessione Firebase.");
+    }
+
+    currentUser = {
+      ...user,
+      token: refreshed.id_token,
+      refreshToken: refreshed.refresh_token || user.refreshToken,
+      expiresAt: Date.now() + Number(refreshed.expires_in) * 1000
+    };
+
+    setUser(currentUser);
+    localStorage.setItem("sakura_user_acc", JSON.stringify(currentUser));
+    token = currentUser.token;
+  }
+
+  const separator = path.includes("?") ? "&" : "?";
+  const url = getChatDb() + path + separator + "auth=" + encodeURIComponent(token);
+
+  return fetch(url, options);
+};
   const [avatar, setAvatar] = useState<string>(() => localStorage.getItem("sakura_avatar") || "");
   const [cover, setCover] = useState<string>(() => localStorage.getItem("sakura_cover") || "");
   const [coverPos, setCoverPos] = useState<string>(() => localStorage.getItem("sakura_cover_pos") || "50%");
