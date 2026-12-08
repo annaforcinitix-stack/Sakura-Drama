@@ -697,10 +697,11 @@ const deleteAccount = async () => {
   
 
   const paths = [
-    "/publicProfiles/" + user.uid + ".json",
-    "/privateProfiles/" + user.uid + ".json",
-    "/users/" + user.uid + ".json"
-  ];
+  "/publicProfiles/" + user.uid + ".json",
+  "/publicDirectory/" + user.uid + ".json",
+  "/privateProfiles/" + user.uid + ".json",
+  "/users/" + user.uid + ".json"
+];
 
   const backups: Record<string, any> = {};
   const deletedPaths: string[] = [];
