@@ -318,7 +318,7 @@ useEffect(() => {
   
 
 useEffect(() => {
-  if (!user || isDeletingAccount.current) return;
+  if (!user || !profileReady || isDeletingAccount.current) return;
 
   const t = window.setTimeout(async () => {
     try {
