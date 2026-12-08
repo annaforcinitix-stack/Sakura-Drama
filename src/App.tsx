@@ -2809,36 +2809,58 @@ const isMine = !!user && m.uid === user.uid;
                         </div>
                         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                           <span style={{ color: "#7a5c68" }}>{m.time}</span>
-                          {isMine ? (
-                            <>
-    <button
-  onClick={async (e) => {
-    e.stopPropagation();
+                                              {isMine ? (
+                      <>
+                        <button
+                          onClick={async (e) => {
+                            e.stopPropagation();
+                            const ed = window.prompt("Modifica commento:", m.text)?.trim();
+                            if (!ed || !user || m.uid !== user.uid) return;
 
-    const ed = window.prompt("Modifica commento:", m.text)?.trim();
-    if (!ed || !user || m.uid !== user.uid) return;
+                            try {
+                              const response = await dbFetch(
+                                "/chats/" + selected.id + "/" + m.id + ".json",
+                                {
+                                  method: "PATCH",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({ text: ed })
+                                }
+                              );
+                              if (!response.ok) throw new Error();
+                              loadChat(selected.id);
+                            } catch {
+                              alert("Non è stato possibile modificare il commento.");
+                            }
+                          }}
+                          style={{ background: "none", border: "none", color: "#e63973", cursor: "pointer", fontSize: "0.7rem" }}
+                        >
+                          Modifica
+                        </button>
 
-    try {
-      const response = await dbFetch(
-        "/chats/" + selected.id + "/" + m.id + ".json",
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: ed })
-        }
-      );
+                        <button
+                          onClick={async (e) => {
+                            e.stopPropagation();
+                            if (!user || m.uid !== user.uid) return;
+                            if (!window.confirm("Vuoi eliminare questo commento?")) return;
 
-      if (!response.ok) throw new Error("Modifica non riuscita");
-      loadChat(selected.id);
-    } catch {
-      alert("Non è stato possibile modificare il commento. Riprova.");
-    }
-  }}
-  className="..."
->
-  Modifica
-</button>                          
-                          )}
+                            try {
+                              const response = await dbFetch(
+                                "/chats/" + selected.id + "/" + m.id + ".json",
+                                { method: "DELETE" }
+                              );
+                              if (!response.ok) throw new Error();
+                              loadChat(selected.id);
+                            } catch {
+                              alert("Non è stato possibile eliminare il commento.");
+                            }
+                          }}
+                          style={{ background: "none", border: "none", color: "#dc2626", cursor: "pointer", fontSize: "0.7rem" }}
+                        >
+                          Elimina
+                        </button>
+                      </>
+                    ) : null}
+                          
                         </div>
                       </div>
                       {isHidden ? (
