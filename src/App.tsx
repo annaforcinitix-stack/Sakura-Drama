@@ -1336,10 +1336,17 @@ setActorResults([]);
   };
 
   useEffect(() => {
-    applyDiscover(1, "KR", "", "", "", "", "", "popularity.desc");
-    loadOnAirSchedule();
+  applyDiscover(1, "KR", "", "", "", "", "", "popularity.desc");
+  loadOnAirSchedule();
+}, []);
+
+useEffect(() => {
+  if (user) {
     loadCommunity();
-  }, []);
+  } else {
+    setCommunityUsers([]);
+  }
+}, [user]);
     const translateToIt = async (txt: string): Promise<string> => {
     if (!txt || txt === "Trama non disponibile.") return txt;
     try {
