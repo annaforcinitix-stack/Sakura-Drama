@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import "./App.css";
 
 type Provider = { provider_name: string; logo_path: string; };
@@ -106,6 +106,7 @@ useEffect(() => {
   const [backupText, setBackupText] = useState("");
 
   const [user, setUser] = useState<UserAcc | null>(() => JSON.parse(localStorage.getItem("sakura_user_acc") || "null"));
+  const isDeletingAccount = useRef(false);
   const dbFetch = async (path: string, options: RequestInit = {}) => {
   if (!user) {
     throw new Error("Devi accedere per eseguire questa operazione.");
