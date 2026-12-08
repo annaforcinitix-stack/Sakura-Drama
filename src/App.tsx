@@ -233,19 +233,34 @@ useEffect(() => {
 
   useEffect(() => {
     if (!user) return;
-    const t = setTimeout(() => {
-      fetch(getChatDb() + "/users/" + user.uid + ".json", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ uid: user.uid, nick: user.nick, avatar, cover, myStory, myDramas, tracker, folders, secretFolders, followingUids, isPrivate: isPrivateProfile })
-      }).catch(() => {});
-    }, 1000);
+  const t = setTimeout(async () => {
+    
+await dbFetch("/users/" + user.uid + ".json", {
+  method: "PATCH",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    uid: user.uid,
+    nick: user.nick,
+    avatar,
+    cover,
+    myStory,
+    myDramas,
+    tracker,
+    folders,
+    secretFolders,
+    followingUids,
+    isPrivate: isPrivateProfile
+  })
+  }, 1000);
+    
+
     return () => clearTimeout(t);
   }, [myDramas, tracker, folders, secretFolders, followingUids, isPrivateProfile, avatar, cover, myStory, user]);
 
   useEffect(() => {
     if (!user) return;
-    fetch(getChatDb() + "/followers/" + user.uid + ".json")
+    dbFetch("/followers/" + user.uid + ".json")
+      
       .then((r) => r.json())
       .then((d) => {
         if (d) setMyFollowers(Object.keys(d).map((k) => ({ uid: k, ...d[k] })));
@@ -349,9 +364,19 @@ useEffect(() => {
         return;
       }
       const nick = authNick.trim() || chatUser.trim() || authEmail.split("@")[0];
-      const acc: UserAcc = { uid: data.localId, email: data.email, nick, avatar, token: data.idToken };
+      const acc: UserAcc = {
+  uid: data.localId,
+  email: data.email,
+  nick,
+  avatar,
+  token: data.idToken,
+  refreshToken: data.refreshToken,
+  expiresAt: Date.now() + Number(data.expiresIn || 3600) * 1000
+};
       if (authMode === "login") {
-        const cloudRes = await fetch(getChatDb() + "/users/" + acc.uid + ".json");
+        const cloudRes = await fetch(
+  getChatDb() + "/users/" + acc.uid + ".json?auth=" + encodeURIComponent(acc.token)
+);
         const cloud = await cloudRes.json();
         if (cloud) {
           if (cloud.nick) acc.nick = cloud.nick;
@@ -403,36 +428,70 @@ useEffect(() => {
     } catch {}
   };
 
-  const reactToStory = async (targetUid: string, emoji: string) => {
-    const reactor = user?.nick || chatUser.trim() || "Fan";
-    try {
-      await fetch(getChatDb() + "/story_reactions/" + targetUid + ".json", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ emoji, user: reactor, time: Date.now() })
-      });
-      setViewingStory((prev) => prev ? { ...prev, lastSent: emoji } as any : null);
-    } catch {}
-  };
+const reactToStory = async (targetUid: string, emoji: string) => {
+  if (!user) {
+    alert("Accedi o registrati per reagire alle storie.");
+    return;
+  }
+
+  try {
+    await dbFetch("/story_reactions/" + targetUid + ".json", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        uid: user.uid,
+        emoji,
+        user: user.nick,
+        time: Date.now()
+      })
+    });
+
+    setViewingStory((prev) =>
+      prev ? { ...prev, lastSent: emoji } as any : null
+    );
+  } catch (error) {
+    alert("Non è stato possibile inviare la reazione. Riprova.");
+  }
+};
 
   const toggleFollowUser = async (targetUid: string) => {
-    if (!user) { alert("Accedi o registrati nelle Impostazioni per seguire altri utenti!"); return; }
-    const isF = followingUids.includes(targetUid);
-    const next = isF ? followingUids.filter((id) => id !== targetUid) : [...followingUids, targetUid];
-    setFollowingUids(next);
-    try {
-      if (isF) {
-        await fetch(getChatDb() + "/followers/" + targetUid + "/" + user.uid + ".json", { method: "DELETE" });
-      } else {
-        await fetch(getChatDb() + "/followers/" + targetUid + "/" + user.uid + ".json", {
+  if (!user) {
+    alert("Accedi o registrati nelle Impostazioni per seguire altri utenti!");
+    return;
+  }
+
+  const isF = followingUids.includes(targetUid);
+  const next = isF
+    ? followingUids.filter((id) => id !== targetUid)
+    : [...followingUids, targetUid];
+
+  try {
+    if (isF) {
+      await dbFetch(
+        "/followers/" + targetUid + "/" + user.uid + ".json",
+        { method: "DELETE" }
+      );
+    } else {
+      await dbFetch(
+        "/followers/" + targetUid + "/" + user.uid + ".json",
+        {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ nick: user.nick, avatar })
-        });
-      }
-      loadCommunity();
-    } catch {}
-  };
+          body: JSON.stringify({
+            uid: user.uid,
+            nick: user.nick,
+            avatar
+          })
+        }
+      );
+    }
+
+    setFollowingUids(next);
+    loadCommunity();
+  } catch (error) {
+    alert("Non è stato possibile aggiornare i seguiti. Riprova.");
+  }
+};
 
   const toggleSecretFolder = (folderName: string) => {
     setSecretFolders((prev) =>
