@@ -507,11 +507,15 @@ const reactToStory = async (targetUid: string, emoji: string) => {
 };
   
 
-  const toggleFollowUser = async (targetUid: string) => {
+  
+    
+const toggleFollowUser = async (targetUid: string) => {
   if (!user) {
     alert("Accedi o registrati nelle Impostazioni per seguire altri utenti!");
     return;
   }
+
+  if (targetUid === user.uid) return;
 
   const isF = followingUids.includes(targetUid);
   const next = isF
@@ -519,13 +523,15 @@ const reactToStory = async (targetUid: string, emoji: string) => {
     : [...followingUids, targetUid];
 
   try {
+    let response: Response;
+
     if (isF) {
-      await dbFetch(
+      response = await dbFetch(
         "/followers/" + targetUid + "/" + user.uid + ".json",
         { method: "DELETE" }
       );
     } else {
-      await dbFetch(
+      response = await dbFetch(
         "/followers/" + targetUid + "/" + user.uid + ".json",
         {
           method: "PUT",
@@ -539,13 +545,17 @@ const reactToStory = async (targetUid: string, emoji: string) => {
       );
     }
 
+    if (!response.ok) {
+      throw new Error("Aggiornamento seguiti non riuscito.");
+    }
+
     setFollowingUids(next);
     loadCommunity();
-  } catch (error) {
+  } catch {
     alert("Non è stato possibile aggiornare i seguiti. Riprova.");
   }
 };
-
+  
   const toggleSecretFolder = (folderName: string) => {
     setSecretFolders((prev) =>
       prev.includes(folderName) ? prev.filter((f) => f !== folderName) : [...prev, folderName]
