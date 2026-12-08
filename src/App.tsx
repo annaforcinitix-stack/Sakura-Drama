@@ -295,31 +295,40 @@ useEffect(() => {
         isPrivate: isPrivateProfile
       };
 
-      const [publicResponse, privateResponse] = await Promise.all([
-        dbFetch(
-          "/publicProfiles/" + user.uid + ".json",
-          {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(publicProfile)
-          }
-        ),
-        dbFetch(
-          "/privateProfiles/" + user.uid + ".json",
-          {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(privateProfile)
-          }
-        )
-      ]);
-
-      if (!publicResponse.ok || !privateResponse.ok) {
-        throw new Error("Salvataggio dei profili non riuscito.");
+      const syncTask = (async () => {
+  const [publicResponse, privateResponse] = await Promise.all([
+    dbFetch(
+      "/publicProfiles/" + user.uid + ".json",
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(publicProfile)
       }
-    } catch (error) {
-      console.error("Errore sincronizzazione profili:", error);
-    }
+    ),
+    dbFetch(
+      "/privateProfiles/" + user.uid + ".json",
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(privateProfile)
+      }
+    )
+  ]);
+
+  if (!publicResponse.ok || !privateResponse.ok) {
+    throw new Error("Salvataggio dei profili non riuscito.");
+  }
+})();
+
+profileSyncInFlight.current = syncTask;
+
+try {
+  await syncTask;
+} finally {
+  if (profileSyncInFlight.current === syncTask) {
+    profileSyncInFlight.current = null;
+  }
+}
   }, 1000);
 
   return () => window.clearTimeout(t);
