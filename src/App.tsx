@@ -244,7 +244,78 @@ const loadedProfileUid = useRef<string | null>(null);
   useEffect(() => { localStorage.setItem("sakura_secret_folders", JSON.stringify(secretFolders)); }, [secretFolders]);
   useEffect(() => { localStorage.setItem("sakura_private_profile", isPrivateProfile ? "1" : "0"); }, [isPrivateProfile]);
 
- 
+
+useEffect(() => {
+  if (!user) {
+    loadedProfileUid.current = null;
+    setProfileReady(true);
+    return;
+  }
+
+  if (loadedProfileUid.current === user.uid) return;
+
+  let cancelled = false;
+  setProfileReady(false);
+
+  const loadInitialProfile = async () => {
+    try {
+      let response = await dbFetch(
+        "/privateProfiles/" + user.uid + ".json"
+      );
+
+      if (!response.ok) {
+        throw new Error("Caricamento profilo privato non riuscito.");
+      }
+
+      let cloud = await response.json();
+
+      if (!cloud) {
+        response = await dbFetch(
+          "/users/" + user.uid + ".json"
+        );
+
+        if (!response.ok) {
+          throw new Error("Recupero vecchio profilo non riuscito.");
+        }
+
+        cloud = await response.json();
+      }
+
+      if (cancelled) return;
+
+      setAvatar(cloud?.avatar || "");
+      setCover(cloud?.cover || "");
+      setMyStory(
+        cloud?.myStory &&
+        Date.now() - cloud.myStory.createdAt < 86400000
+          ? cloud.myStory
+          : null
+      );
+      setMyDramas(cloud?.myDramas || []);
+      setTracker(cloud?.tracker || {});
+      setFolders(cloud?.folders || ["Top Drama", "BL", "ANIME"]);
+      setSecretFolders(cloud?.secretFolders || []);
+      setFollowingUids(cloud?.followingUids || []);
+      setIsPrivateProfile(
+        typeof cloud?.isPrivate === "boolean"
+          ? cloud.isPrivate
+          : false
+      );
+
+      loadedProfileUid.current = user.uid;
+      setProfileReady(true);
+    } catch (error) {
+      console.error("Errore caricamento profilo iniziale:", error);
+    }
+  };
+
+  loadInitialProfile();
+
+  return () => {
+    cancelled = true;
+  };
+}, [user]);
+  
 
 useEffect(() => {
   if (!user || isDeletingAccount.current) return;
