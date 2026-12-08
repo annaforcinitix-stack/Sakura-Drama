@@ -572,9 +572,7 @@ const deleteAccount = async () => {
     return;
   }
   isDeletingAccount.current = true;
-  if (profileSyncInFlight.current) {
-  await profileSyncInFlight.current;
-  }
+  
 
   const paths = [
     "/publicProfiles/" + user.uid + ".json",
@@ -586,6 +584,9 @@ const deleteAccount = async () => {
   const deletedPaths: string[] = [];
 
   try {
+    if (profileSyncInFlight.current) {
+  await profileSyncInFlight.current;
+    }
     // 1. Salva una copia dei dati prima di eliminarli.
     for (const path of paths) {
       const response = await dbFetch(path);
