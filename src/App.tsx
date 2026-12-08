@@ -650,6 +650,45 @@ const reactToStory = async (targetUid: string, emoji: string) => {
     alert("Non è stato possibile inviare il commento. Riprova.");
   }
 };
+ 
+const reportChatMessage = async (m: ChatMsg) => {
+  if (!user) {
+    alert("Accedi per segnalare un commento.");
+    return;
+  }
+
+  if (m.uid === user.uid) return;
+
+  const reason = window.prompt(
+    "Perché vuoi segnalare questo commento?\nDescrivi brevemente il problema:"
+  )?.trim();
+
+  if (!reason) return;
+
+  try {
+    const response = await dbFetch("/reports.json", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        reporterUid: user.uid,
+        reporterNick: user.nick,
+        reportedUid: m.uid || "",
+        dramaId: selected?.id,
+        messageId: m.id,
+        messageText: m.text,
+        reason,
+        createdAt: Date.now(),
+        status: "pending"
+      })
+    });
+
+    if (!response.ok) throw new Error();
+
+    alert("Segnalazione inviata. Grazie per averci aiutato.");
+  } catch {
+    alert("Non è stato possibile inviare la segnalazione.");
+  }
+};
   
     useEffect(() => {
     const isSubOpen = !!(selected || selectedActor || viewingStory || showStoryCreator || viewingProfile || showSettings || showImport || showPrivacy || nav !== "Discover" || query || fGenre || fSeason || fStatus || fProvider || fYear || fSort !== "popularity.desc");
