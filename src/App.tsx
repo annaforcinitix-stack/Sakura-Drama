@@ -552,41 +552,49 @@ if (authMode === "login") {
 
   
 
+
 const deleteAccount = async () => {
   if (!user) return;
 
-  if (!window.confirm("Vuoi eliminare il tuo account Firebase e il profilo cloud?")) {
+  if (!window.confirm("Vuoi eliminare il tuo account Firebase e tutti i dati cloud associati?")) {
     return;
   }
 
-  let profileData: any = null;
-  let profileDeleted = false;
+  const paths = [
+    "/publicProfiles/" + user.uid + ".json",
+    "/privateProfiles/" + user.uid + ".json",
+    "/users/" + user.uid + ".json"
+  ];
+
+  const backups: Record<string, any> = {};
+  const deletedPaths: string[] = [];
 
   try {
-    // 1. Recupera il profilo prima di eliminarlo.
-    const profileResponse = await dbFetch(
-      "/users/" + user.uid + ".json"
-    );
+    // 1. Salva una copia dei dati prima di eliminarli.
+    for (const path of paths) {
+      const response = await dbFetch(path);
 
-    if (!profileResponse.ok) {
-      throw new Error("Impossibile recuperare il profilo cloud.");
+      if (!response.ok) {
+        throw new Error("Impossibile recuperare i dati cloud.");
+      }
+
+      backups[path] = await response.json();
     }
 
-    profileData = await profileResponse.json();
+    // 2. Elimina i profili nuovi e il vecchio profilo eventualmente presente.
+    for (const path of paths) {
+      const response = await dbFetch(path, {
+        method: "DELETE"
+      });
 
-    // 2. Elimina il profilo con autenticazione.
-    const deleteProfileResponse = await dbFetch(
-      "/users/" + user.uid + ".json",
-      { method: "DELETE" }
-    );
+      if (!response.ok) {
+        throw new Error("Eliminazione dei dati cloud non riuscita.");
+      }
 
-    if (!deleteProfileResponse.ok) {
-      throw new Error("Eliminazione del profilo non riuscita.");
+      deletedPaths.push(path);
     }
 
-    profileDeleted = true;
-
-    // 3. Recupera il token aggiornato e elimina l'account Firebase.
+    // 3. Elimina l'account Firebase Auth.
     const savedUser = JSON.parse(
       localStorage.getItem("sakura_user_acc") || "null"
     );
@@ -607,41 +615,42 @@ const deleteAccount = async () => {
     }
 
     logoutUser();
-    alert("Account Firebase e profilo cloud eliminati.");
+    alert("Account Firebase e dati cloud eliminati.");
   } catch (error) {
     console.error("Errore eliminazione account:", error);
 
-    // 4. Se l'account Firebase non è stato eliminato,
-    // prova a ripristinare il profilo cloud.
-    if (profileDeleted && profileData) {
-      try {
-        const restoreResponse = await dbFetch(
-          "/users/" + user.uid + ".json",
-          {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(profileData)
-          }
-        );
+    // 4. Se l'eliminazione non è riuscita, prova a ripristinare i dati.
+    let restoreFailed = false;
 
-        if (!restoreResponse.ok) {
-          throw new Error("Ripristino profilo non riuscito.");
-        }
-
-        alert(
-          "Eliminazione account non riuscita. Il profilo cloud è stato ripristinato."
-        );
-      } catch (restoreError) {
-        console.error("Errore ripristino profilo:", restoreError);
-        alert(
-          "Eliminazione non completata. Attenzione: il profilo cloud potrebbe non essere stato ripristinato."
-        );
+    for (const path of [...deletedPaths].reverse()) {
+      if (backups[path] === null || backups[path] === undefined) {
+        continue;
       }
+
+      try {
+        const response = await dbFetch(path, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(backups[path])
+        });
+
+        if (!response.ok) {
+          restoreFailed = true;
+        }
+      } catch (restoreError) {
+        console.error("Errore ripristino:", restoreError);
+        restoreFailed = true;
+      }
+    }
+
+    if (restoreFailed) {
+      alert("Eliminazione non completata. Attenzione: alcuni dati cloud potrebbero non essere stati ripristinati.");
     } else {
-      alert("Non è stato possibile eliminare l'account. Riprova.");
+      alert("Eliminazione account non completata. I dati cloud eliminati sono stati ripristinati, ove presenti.");
     }
   }
 };
+  
   
   
   
