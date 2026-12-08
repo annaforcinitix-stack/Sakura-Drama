@@ -244,10 +244,11 @@ useEffect(() => {
  
 
 useEffect(() => {
-  if (!user) return;
+  if (!user || isDeletingAccount.current) return;
 
   const t = window.setTimeout(async () => {
     try {
+      if (isDeletingAccount.current) return;
       const publicDramas = isPrivateProfile
         ? []
         : myDramas.filter((drama) => {
