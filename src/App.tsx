@@ -2923,7 +2923,23 @@ const isMine = !!user && m.uid === user.uid;
                         </button>
                       </>
                     ) : null}
-                          
+ {user && !isMine && m.uid ? (
+  <button
+    onClick={(e) => {
+      e.stopPropagation();
+      reportChatMessage(m);
+    }}
+    style={{
+      background: "none",
+      border: "none",
+      color: "#b45309",
+      cursor: "pointer",
+      fontSize: "0.7rem"
+    }}
+  >
+    Segnala
+  </button>
+) : null}                         
                         </div>
                       </div>
                       {isHidden ? (
