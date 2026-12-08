@@ -479,24 +479,64 @@ useEffect(() => {
   refreshToken: data.refreshToken,
   expiresAt: Date.now() + Number(data.expiresIn || 3600) * 1000
 };
-      if (authMode === "login") {
-        const cloudRes = await fetch(
-  getChatDb() + "/users/" + acc.uid + ".json?auth=" + encodeURIComponent(acc.token)
-);
-        const cloud = await cloudRes.json();
-        if (cloud) {
-          if (cloud.nick) acc.nick = cloud.nick;
-          if (cloud.avatar) setAvatar(cloud.avatar);
-          if (cloud.cover) setCover(cloud.cover);
-          if (cloud.myStory && Date.now() - cloud.myStory.createdAt < 86400000) setMyStory(cloud.myStory);
-          if (cloud.myDramas) setMyDramas(cloud.myDramas);
-          if (cloud.tracker) setTracker(cloud.tracker);
-          if (cloud.folders) setFolders(cloud.folders);
-          if (cloud.secretFolders) setSecretFolders(cloud.secretFolders);
-          if (cloud.followingUids) setFollowingUids(cloud.followingUids);
-          if (typeof cloud.isPrivate === "boolean") setIsPrivateProfile(cloud.isPrivate);
-        }
-      }
+      
+if (authMode === "login") {
+  let cloudRes = await fetch(
+    getChatDb() +
+      "/privateProfiles/" +
+      acc.uid +
+      ".json?auth=" +
+      encodeURIComponent(acc.token)
+  );
+
+  if (!cloudRes.ok) {
+    throw new Error("Caricamento profilo privato non riuscito.");
+  }
+
+  let cloud = await cloudRes.json();
+
+  // Recupera i dati dal vecchio percorso se il nuovo profilo
+  // privato non è ancora stato creato.
+  if (!cloud) {
+    const legacyRes = await fetch(
+      getChatDb() +
+        "/users/" +
+        acc.uid +
+        ".json?auth=" +
+        encodeURIComponent(acc.token)
+    );
+
+    if (!legacyRes.ok) {
+      throw new Error("Recupero vecchio profilo non riuscito.");
+    }
+
+    cloud = await legacyRes.json();
+  }
+
+  if (cloud) {
+    if (cloud.nick) acc.nick = cloud.nick;
+    if (cloud.avatar) setAvatar(cloud.avatar);
+    if (cloud.cover) setCover(cloud.cover);
+
+    if (
+      cloud.myStory &&
+      Date.now() - cloud.myStory.createdAt < 86400000
+    ) {
+      setMyStory(cloud.myStory);
+    }
+
+    if (cloud.myDramas) setMyDramas(cloud.myDramas);
+    if (cloud.tracker) setTracker(cloud.tracker);
+    if (cloud.folders) setFolders(cloud.folders);
+    if (cloud.secretFolders) setSecretFolders(cloud.secretFolders);
+    if (cloud.followingUids) setFollowingUids(cloud.followingUids);
+
+    if (typeof cloud.isPrivate === "boolean") {
+      setIsPrivateProfile(cloud.isPrivate);
+    }
+  }
+}
+      
       setUser(acc);
       setChatUser(acc.nick);
       localStorage.setItem("sakura_user_acc", JSON.stringify(acc));
