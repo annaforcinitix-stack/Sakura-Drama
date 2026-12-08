@@ -1575,6 +1575,121 @@ useEffect(() => {
     outline: "none"
   } as const;
 
+  if (!user) {
+    return (
+      <main className="sk-app" style={{
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "24px"
+      }}>
+        <div className="sk-card" style={{
+          width: "100%",
+          maxWidth: "420px",
+          padding: "24px",
+          borderRadius: "22px",
+          textAlign: "center"
+        }}>
+          <img
+            src="/image_148bab52.jpg"
+            alt="Sakura Universe"
+            style={{
+              width: "76px",
+              height: "76px",
+              objectFit: "cover",
+              borderRadius: "18px",
+              marginBottom: "12px"
+            }}
+          />
+          <h1>SAKURA UNIVERSE</h1>
+          <p className="sk-muted">
+            Uno spazio riservato alla community Sakura.
+            Registrati o accedi per continuare.
+          </p>
+
+          <div style={{
+            display: "flex",
+            gap: "8px",
+            margin: "20px 0 12px"
+          }}>
+            <button
+              className={`sk-pill ${authMode === "signup" ? "active" : ""}`}
+              style={{ flex: 1 }}
+              onClick={() => {
+                setAuthMode("signup");
+                setAuthMsg("");
+              }}
+            >
+              Registrati
+            </button>
+            <button
+              className={`sk-pill ${authMode === "login" ? "active" : ""}`}
+              style={{ flex: 1 }}
+              onClick={() => {
+                setAuthMode("login");
+                setAuthMsg("");
+              }}
+            >
+              Accedi
+            </button>
+          </div>
+
+          {authMode === "signup" && (
+            <input
+              className="sk-area"
+              placeholder="Nickname..."
+              value={authNick}
+              onChange={(e) => setAuthNick(e.target.value)}
+            />
+          )}
+
+          <input
+            className="sk-area"
+            type="email"
+            placeholder="Email..."
+            value={authEmail}
+            onChange={(e) => setAuthEmail(e.target.value)}
+          />
+
+          <input
+            className="sk-area"
+            type="password"
+            placeholder="Password (min. 6 caratteri)..."
+            value={authPass}
+            onChange={(e) => setAuthPass(e.target.value)}
+          />
+
+          {authMsg && (
+            <p className="sk-muted" style={{ color: "#e63973" }}>
+              {authMsg}
+            </p>
+          )}
+
+          <button className="sk-btn-main" onClick={handleAuth}>
+            {authMode === "signup" ? "Crea Account" : "Accedi ora"}
+          </button>
+
+          <button
+            onClick={handleResetPassword}
+            style={{
+              width: "100%",
+              background: "none",
+              border: "none",
+              color: "#e63973",
+              fontSize: "0.78rem",
+              fontWeight: 700,
+              marginTop: "12px",
+              cursor: "pointer"
+            }}
+          >
+            Password dimenticata? Recupera via email
+          </button>
+        </div>
+      </main>
+    );
+  }
+  
   return (
     <main className="sk-app">
       <div className="sk-splash" onClick={playIntroSound}>
