@@ -2762,9 +2762,7 @@ setActorResults([]);
                 <div className="sk-sec-bar">
                   <div><h2>Serie pubbliche di {viewingProfile.nick}</h2><p>Le cartelle segrete sono nascoste</p></div>
                 </div>
-                <div className="sk-grid3">
-                  
-<div className="sk-grid3">
+              <div className="sk-grid3">
   {(viewingProfile.myDramas || [])
     .slice(0, 30)
     .map((d: Drama) => (
@@ -2781,7 +2779,7 @@ setActorResults([]);
         <div className="sk-grid-title">{d.title}</div>
       </div>
     ))}
-</div>
+</div>  
                   
             )}
           </div>
