@@ -845,12 +845,11 @@ const deleteAccount = async () => {
       }
 
       const list = Object.entries(data)
-        .map(([key, value]) => ({
-          ...(value as Record<string, any>),
-          uid: key
-        }))
-        .filter((u) => u.uid !== user.uid && u.isPrivate === false);
-
+  .map(([key, value]) => ({
+    ...(value as { isPrivate?: boolean }),
+    uid: key
+  }))
+  .filter((u) => u.uid !== user.uid && u.isPrivate === false);
       setCommunityUsers(list);
     } catch (error) {
       console.error("Errore caricamento community:", error);
