@@ -1,4 +1,4 @@
-limport { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import "./App.css";
 
 type Provider = { provider_name: string; logo_path: string; };
