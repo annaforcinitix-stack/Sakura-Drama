@@ -369,34 +369,58 @@ useEffect(() => {
       };
 
       
-const syncTask = (async () => {
-  const publicResponse = isPrivateProfile
-    ? await dbFetch(
-        "/publicDirectory/" + user.uid + ".json",
-        { method: "DELETE" }
-      )
-    : await dbFetch(
-        "/publicDirectory/" + user.uid + ".json",
-        {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(publicProfile)
-        }
-      );
 
-  const privateResponse = await dbFetch(
-    "/privateProfiles/" + user.uid + ".json",
-    {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(privateProfile)
+const syncTask = (async () => {
+  let publicResponse: Response;
+  let privateResponse: Response;
+
+  if (isPrivateProfile) {
+    publicResponse = await dbFetch(
+      "/publicDirectory/" + user.uid + ".json",
+      { method: "DELETE" }
+    );
+
+    if (!publicResponse.ok) {
+      throw new Error("Rimozione dal catalogo pubblico non riuscita.");
     }
-  );
+
+    privateResponse = await dbFetch(
+      "/privateProfiles/" + user.uid + ".json",
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(privateProfile)
+      }
+    );
+  } else {
+    privateResponse = await dbFetch(
+      "/privateProfiles/" + user.uid + ".json",
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(privateProfile)
+      }
+    );
+
+    if (!privateResponse.ok) {
+      throw new Error("Salvataggio del profilo privato non riuscito.");
+    }
+
+    publicResponse = await dbFetch(
+      "/publicDirectory/" + user.uid + ".json",
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(publicProfile)
+      }
+    );
+  }
 
   if (!publicResponse.ok || !privateResponse.ok) {
     throw new Error("Salvataggio dei profili non riuscito.");
   }
 })();
+      
       
   
 
