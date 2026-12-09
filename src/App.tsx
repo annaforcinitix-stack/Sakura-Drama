@@ -197,6 +197,8 @@ const loadedProfileUid = useRef<string | null>(null);
   const [authMode, setAuthMode] = useState<"login" | "signup">("signup");
   const [authEmail, setAuthEmail] = useState("");
   const [authPass, setAuthPass] = useState("");
+  const [showPass, setShowPass] = useState(false);
+  
   const [authNick, setAuthNick] = useState("");
   const [authMsg, setAuthMsg] = useState("");
 
@@ -3407,7 +3409,35 @@ useEffect(() => {
                   </div>
                   {authMode === "signup" && <input className="sk-area" placeholder="Nickname..." value={authNick} onChange={(e) => setAuthNick(e.target.value)} />}
                   <input className="sk-area" type="email" placeholder="Email..." value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} />
-                  <input className="sk-area" type="password" placeholder="Password (min. 6 caratteri)..." value={authPass} onChange={(e) => setAuthPass(e.target.value)} />
+                                    <div style={{ position: "relative", marginBottom: "8px" }}>
+                    <input
+                      className="sk-area"
+                      style={{ marginBottom: 0, paddingRight: "44px" }}
+                      type={showPass ? "text" : "password"}
+                      placeholder="Password (min. 6 caratteri)..."
+                      value={authPass}
+                      onChange={(e) => setAuthPass(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPass((v) => !v)}
+                      style={{
+                        position: "absolute",
+                        right: "10px",
+                        top: "50%",
+                        transform: "translateY(-50%)",
+                        background: "none",
+                        border: "none",
+                        fontSize: "1.1rem",
+                        cursor: "pointer",
+                        padding: "4px"
+                      }}
+                      title={showPass ? "Nascondi password" : "Mostra password"}
+                    >
+                      {showPass ? "🙈" : "👁️"}
+                    </button>
+                  </div>
+                  
                   {authMsg && <p className="sk-muted" style={{ color: "#e63973" }}>{authMsg}</p>}
                   <button className="sk-btn-main" onClick={handleAuth}>{authMode === "signup" ? "Crea Account" : "Accedi ora"}</button>
                   <button onClick={handleResetPassword} style={{ width: "100%", background: "none", border: "none", color: "#e63973", fontSize: "0.78rem", fontWeight: 700, marginTop: "10px", cursor: "pointer" }}>
