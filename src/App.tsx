@@ -893,10 +893,7 @@ const openPrivateChat = async (target: any) => {
     setPrivateChatTarget(target);
     setActivePrivateConversation(conversationId);
     setPrivateMessages(messages.sort((a, b) => a.time - b.time));
-    setPrivateConversations((old) => [
-      ...old.filter((c) => c.id !== conversationId),
-      conversation
-    ]);
+    
   } catch (error) {
     console.error(error);
     alert("Non riesco ad aprire la chat privata.");
