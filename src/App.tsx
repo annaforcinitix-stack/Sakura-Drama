@@ -905,6 +905,48 @@ const openPrivateChat = async (target: any) => {
     setPrivateChatLoading(false);
   }
 };
+ const sendPrivateMessage = async () => {
+  if (!user || !activePrivateConversation || !privateMessageText.trim()) return;
+
+  const text = privateMessageText.trim();
+
+  setPrivateChatLoading(true);
+
+  try {
+    const message: PrivateMessage = {
+      id: "",
+      uid: user.uid,
+      user: user.nick,
+      avatar: user.avatar || avatar || "",
+      text,
+      time: Date.now()
+    };
+
+    const response = await dbFetch(
+      `/privateMessages/${activePrivateConversation}/messages.json`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(message)
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Invio del messaggio non riuscito.");
+    }
+
+    const result = await response.json();
+    const savedMessage = { ...message, id: result.name };
+
+    setPrivateMessages((old) => [...old, savedMessage]);
+    setPrivateMessageText("");
+  } catch (error) {
+    console.error(error);
+    alert("Non è stato possibile inviare il messaggio.");
+  } finally {
+    setPrivateChatLoading(false);
+  }
+}; 
   const loadCommunity = async () => {
     if (!user) {
       setCommunityUsers([]);
