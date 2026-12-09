@@ -1,13 +1,13 @@
 {
-  "name": "Sakura Drama",
-  "short_name": "Sakura Drama",
+  "name": "Sakura Universe",
+  "short_name": "Sakura Universe",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f9e3ea",
-  "theme_color": "#0d0d0f",
+  "background_color": "#fce8ef",
+  "theme_color": "#bd3f6b",
   "icons": [
     {
-      "src": "/image_4de3b5d5%20(1).jpg",
+      "src": "/image_148bab52.jpg",
       "sizes": "512x512",
       "type": "image/jpeg",
       "purpose": "any maskable"

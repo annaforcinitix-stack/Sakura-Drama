@@ -1,0 +1,48 @@
+
+/* Sakura K-Drama — Premium Sakura design tokens.
+   Foundation only: existing component styles are intentionally unchanged. */
+:root {
+  color-scheme: light;
+
+  /* Brand palette */
+  --sakura-rose-50: #fff7f9;
+  --sakura-rose-100: #fce8ef;
+  --sakura-rose-200: #f4cbd8;
+  --sakura-rose-300: #e9a9bd;
+  --sakura-rose-500: #d65b83;
+  --sakura-rose-600: #bd3f6b;
+  --sakura-burgundy-700: #8c1d40;
+  --sakura-burgundy-800: #6f1735;
+  --sakura-burgundy-900: #571735;
+  --sakura-ivory: #fffdfb;
+  --sakura-paper: #fdf6f8;
+
+  /* Semantic surfaces and text */
+  --sakura-color-primary: var(--sakura-burgundy-700);
+  --sakura-color-accent: var(--sakura-rose-500);
+  --sakura-color-background: var(--sakura-paper);
+  --sakura-color-surface: #ffffff;
+  --sakura-color-surface-soft: var(--sakura-rose-50);
+  --sakura-color-text: #1f171b;
+  --sakura-color-text-muted: #796a71;
+  --sakura-color-border: #f0cbd8;
+  --sakura-color-focus: #bd3f6b;
+
+  /* Shape, spacing, and elevation */
+  --sakura-radius-sm: 0.625rem;
+  --sakura-radius-md: 1rem;
+  --sakura-radius-lg: 1.375rem;
+  --sakura-radius-pill: 999px;
+  --sakura-shadow-soft: 0 2px 8px rgb(140 29 64 / 8%);
+  --sakura-shadow-card: 0 8px 24px rgb(87 23 53 / 8%);
+
+  /* Motion */
+  --sakura-motion-fast: 140ms;
+  --sakura-motion-standard: 220ms;
+  --sakura-ease-standard: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+:focus-visible {
+  outline: 2px solid var(--sakura-color-focus);
+  outline-offset: 3px;
+}

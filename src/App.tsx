@@ -1,13 +1,54 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import "./App.css";
 
 type Provider = { provider_name: string; logo_path: string; };
-type CastMember = { id?: number; name: string; profile_path: string; };
+type CastMember = {
+  id?: number;
+  name: string;
+  profile_path: string;
+  knownFor?: string;
+};
 type ReviewItem = { author: string; content: string; rating?: number; };
 type Drama = { id: number; title: string; country: string; episodes: number; image: string; backdrop?: string; firstAir?: string; nextAirDate?: string; nextEpNum?: number; description: string; score?: string; providers?: Provider[]; watchLink?: string; trailerKey?: string; cast?: CastMember[]; reviews?: ReviewItem[]; similar?: Drama[]; };
 type Prog = { watched: number; watchedList?: number[]; rating: number; mood?: string; note: string; favorite: boolean; watchlist: boolean; paused?: boolean; folders?: string[]; };
-type ChatMsg = { id: string; user: string; avatar?: string; ep: string; text: string; spoiler: boolean; time: string; };
-type UserAcc = { uid: string; email: string; nick: string; avatar?: string; token: string; };
+type ChatMsg = {
+  id: string;
+  uid?: string;
+  user: string;
+  avatar?: string;
+  ep: string;
+  text: string;
+  spoiler: boolean;
+  time: string;
+};
+type UserAcc = {
+  uid: string;
+  email: string;
+  nick: string;
+  avatar?: string;
+  token: string;
+  refreshToken: string;
+  expiresAt: number;
+};
+
+type PrivateMessage = {
+  id: string;
+  uid: string;
+  user: string;
+  avatar?: string;
+  text: string;
+  time: number;
+};
+
+type PrivateInboxItem = {
+  conversationId: string;
+  otherUid: string;
+  otherNick: string;
+  otherAvatar?: string;
+  lastReadAt?: number;
+  unreadCount?: number;
+};
+
 type StoryItem = { dramaId: number; dramaTitle: string; dramaImage: string; epText: string; caption: string; createdAt: number; };
 
 const emptyP: Prog = { watched: 0, watchedList: [], rating: 0, mood: "", note: "", favorite: false, watchlist: false, paused: false, folders: [] };
@@ -44,6 +85,17 @@ function App() {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [trending, setTrending] = useState<Drama[]>([]);
+  const [heroIndex, setHeroIndex] = useState(0);
+
+useEffect(() => {
+  if (nav !== "Discover" || trending.length < 2) return;
+
+  const timer = window.setInterval(() => {
+    setHeroIndex((current) => (current + 1) % Math.min(trending.length, 5));
+  }, 6000);
+
+  return () => window.clearInterval(timer);
+}, [trending, nav]);
   const [trailers, setTrailers] = useState<Drama[]>([]);
   const [latest, setLatest] = useState<Drama[]>([]);
   const [onAirShows, setOnAirShows] = useState<Drama[]>([]);
@@ -51,6 +103,7 @@ function App() {
   const [romanceRow, setRomanceRow] = useState<Drama[]>([]);
   const [crimeRow, setCrimeRow] = useState<Drama[]>([]);
   const [webResults, setWebResults] = useState<Drama[]>([]);
+  const [actorResults, setActorResults] = useState<CastMember[]>([]);
   const [errMsg, setErrMsg] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -72,6 +125,61 @@ function App() {
   const [backupText, setBackupText] = useState("");
 
   const [user, setUser] = useState<UserAcc | null>(() => JSON.parse(localStorage.getItem("sakura_user_acc") || "null"));
+  const isDeletingAccount = useRef(false);
+  const profileSyncInFlight = useRef<Promise<void> | null>(null);
+  const [profileReady, setProfileReady] = useState(!user);
+const loadedProfileUid = useRef<string | null>(null);
+  const dbFetch = async (path: string, options: RequestInit = {}) => {
+  if (!user) {
+    throw new Error("Devi accedere per eseguire questa operazione.");
+  }
+
+  let token = user.token;
+  let currentUser = user;
+
+  // Rinnova l'ID token quando sta per scadere.
+  if (!user.refreshToken || Date.now() >= user.expiresAt - 60_000) {
+    if (!user.refreshToken) {
+      throw new Error("Sessione scaduta: esegui nuovamente l'accesso.");
+    }
+
+    const refreshResponse = await fetch(
+      "https://securetoken.googleapis.com/v1/token?key=" + FB_KEY,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: new URLSearchParams({
+          grant_type: "refresh_token",
+          refresh_token: user.refreshToken
+        })
+      }
+    );
+
+    const refreshed = await refreshResponse.json();
+
+    if (!refreshResponse.ok || !refreshed.id_token) {
+      throw new Error("Impossibile rinnovare la sessione Firebase.");
+    }
+
+    currentUser = {
+      ...user,
+      token: refreshed.id_token,
+      refreshToken: refreshed.refresh_token || user.refreshToken,
+      expiresAt: Date.now() + Number(refreshed.expires_in) * 1000
+    };
+
+    setUser(currentUser);
+    localStorage.setItem("sakura_user_acc", JSON.stringify(currentUser));
+    token = currentUser.token;
+  }
+
+  const separator = path.includes("?") ? "&" : "?";
+  const url = getChatDb() + path + separator + "auth=" + encodeURIComponent(token);
+
+  return fetch(url, options);
+};
   const [avatar, setAvatar] = useState<string>(() => localStorage.getItem("sakura_avatar") || "");
   const [cover, setCover] = useState<string>(() => localStorage.getItem("sakura_cover") || "");
   const [coverPos, setCoverPos] = useState<string>(() => localStorage.getItem("sakura_cover_pos") || "50%");
@@ -117,6 +225,13 @@ function App() {
   const [myFollowers, setMyFollowers] = useState<any[]>([]);
   const [installPrompt, setInstallPrompt] = useState<any>(null);
 
+const [activePrivateConversation, setActivePrivateConversation] = useState<string | null>(null);
+  const [privateInbox, setPrivateInbox] = useState<PrivateInboxItem[]>([]);
+const [privateInboxLoading, setPrivateInboxLoading] = useState(false);
+const [privateMessages, setPrivateMessages] = useState<PrivateMessage[]>([]);
+const [privateMessageText, setPrivateMessageText] = useState("");
+const [privateChatLoading, setPrivateChatLoading] = useState(false);
+const [privateChatTarget, setPrivateChatTarget] = useState<any | null>(null);
   useEffect(() => {
     const handler = (e: any) => {
       e.preventDefault();
@@ -155,28 +270,258 @@ function App() {
   useEffect(() => { localStorage.setItem("sakura_secret_folders", JSON.stringify(secretFolders)); }, [secretFolders]);
   useEffect(() => { localStorage.setItem("sakura_private_profile", isPrivateProfile ? "1" : "0"); }, [isPrivateProfile]);
 
-  useEffect(() => {
-    if (!user) return;
-    const t = setTimeout(() => {
-      fetch(getChatDb() + "/users/" + user.uid + ".json", {
+
+useEffect(() => {
+  if (!user) {
+    loadedProfileUid.current = null;
+    setProfileReady(true);
+    return;
+  }
+
+  if (loadedProfileUid.current === user.uid) return;
+
+  let cancelled = false;
+  setProfileReady(false);
+
+  const loadInitialProfile = async () => {
+    try {
+      let response = await dbFetch(
+        "/privateProfiles/" + user.uid + ".json"
+      );
+
+      if (!response.ok) {
+        throw new Error("Caricamento profilo privato non riuscito.");
+      }
+
+      let cloud = await response.json();
+
+      if (!cloud) {
+        response = await dbFetch(
+          "/users/" + user.uid + ".json"
+        );
+
+        if (!response.ok) {
+          throw new Error("Recupero vecchio profilo non riuscito.");
+        }
+
+        cloud = await response.json();
+      }
+
+      if (cancelled) return;
+
+      setAvatar(cloud?.avatar || "");
+      setCover(cloud?.cover || "");
+      setMyStory(
+        cloud?.myStory &&
+        Date.now() - cloud.myStory.createdAt < 86400000
+          ? cloud.myStory
+          : null
+      );
+      setMyDramas(cloud?.myDramas || []);
+      setTracker(cloud?.tracker || {});
+      setFolders(cloud?.folders || ["Top Drama", "BL", "ANIME"]);
+      setSecretFolders(cloud?.secretFolders || []);
+      setFollowingUids(cloud?.followingUids || []);
+      setIsPrivateProfile(
+        typeof cloud?.isPrivate === "boolean"
+          ? cloud.isPrivate
+          : false
+      );
+
+      loadedProfileUid.current = user.uid;
+      setProfileReady(true);
+    } catch (error) {
+      console.error("Errore caricamento profilo iniziale:", error);
+    }
+  };
+
+  loadInitialProfile();
+
+  return () => {
+    cancelled = true;
+  };
+}, [user]);
+  
+
+useEffect(() => {
+  if (!user || !profileReady || isDeletingAccount.current) return;
+
+  const t = window.setTimeout(async () => {
+    try {
+      if (isDeletingAccount.current) return;
+      const publicDramas = isPrivateProfile
+        ? []
+        : myDramas.filter((drama) => {
+            const progress = tracker[drama.id];
+            const dramaFolders = progress?.folders || [];
+
+            return !(
+              dramaFolders.length > 0 &&
+              dramaFolders.every((folder) =>
+                secretFolders.includes(folder)
+              )
+            );
+          });
+
+      const activeStory =
+        !isPrivateProfile &&
+        myStory &&
+        Date.now() - myStory.createdAt < 86400000
+          ? myStory
+          : null;
+
+      const publicProfile = {
+        uid: user.uid,
+        nick: user.nick,
+        avatar,
+        cover,
+        isPrivate: isPrivateProfile,
+        myStory: activeStory,
+        myDramas: publicDramas
+      };
+
+      const privateProfile = {
+        uid: user.uid,
+        nick: user.nick,
+        avatar,
+        cover,
+        myStory,
+        myDramas,
+        tracker,
+        folders,
+        secretFolders,
+        followingUids,
+        isPrivate: isPrivateProfile
+      };
+
+      
+
+const syncTask = (async () => {
+  let publicResponse: Response;
+  let privateResponse: Response;
+
+  if (isPrivateProfile) {
+    publicResponse = await dbFetch(
+      "/publicDirectory/" + user.uid + ".json",
+      { method: "DELETE" }
+    );
+
+    if (!publicResponse.ok) {
+      throw new Error("Rimozione dal catalogo pubblico non riuscita.");
+    }
+
+    privateResponse = await dbFetch(
+      "/privateProfiles/" + user.uid + ".json",
+      {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ uid: user.uid, nick: user.nick, avatar, cover, myStory, myDramas, tracker, folders, secretFolders, followingUids, isPrivate: isPrivateProfile })
-      }).catch(() => {});
-    }, 1000);
-    return () => clearTimeout(t);
-  }, [myDramas, tracker, folders, secretFolders, followingUids, isPrivateProfile, avatar, cover, myStory, user]);
+        body: JSON.stringify(privateProfile)
+      }
+    );
+  } else {
+    privateResponse = await dbFetch(
+      "/privateProfiles/" + user.uid + ".json",
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(privateProfile)
+      }
+    );
 
-  useEffect(() => {
-    if (!user) return;
-    fetch(getChatDb() + "/followers/" + user.uid + ".json")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d) setMyFollowers(Object.keys(d).map((k) => ({ uid: k, ...d[k] })));
-        else setMyFollowers([]);
-      })
-      .catch(() => {});
-  }, [user]);
+    if (!privateResponse.ok) {
+      throw new Error("Salvataggio del profilo privato non riuscito.");
+    }
+
+    publicResponse = await dbFetch(
+      "/publicDirectory/" + user.uid + ".json",
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(publicProfile)
+      }
+    );
+  }
+
+  if (!publicResponse.ok || !privateResponse.ok) {
+    throw new Error("Salvataggio dei profili non riuscito.");
+  }
+})();
+      
+      
+  
+
+profileSyncInFlight.current = syncTask;
+
+try {
+  await syncTask;
+} finally {
+  if (profileSyncInFlight.current === syncTask) {
+    profileSyncInFlight.current = null;
+  }
+}
+           } catch (error) {
+        console.error("Errore sincronizzazione profilo:", error);
+    }
+    
+  }, 1000);
+
+  return () => window.clearTimeout(t);
+}, [
+  myDramas,
+  tracker,
+  folders,
+  secretFolders,
+  followingUids,
+  isPrivateProfile,
+  avatar,
+  cover,
+  myStory,
+      user,
+    profileReady
+  
+]);
+  
+  
+  
+
+  
+useEffect(() => {
+  if (!user) {
+    setMyFollowers([]);
+    return;
+  }
+
+  const loadFollowers = async () => {
+    try {
+      const response = await dbFetch(
+        "/followers/" + user.uid + ".json"
+      );
+
+      if (!response.ok) {
+        throw new Error("Lettura follower non riuscita.");
+      }
+
+      const data = await response.json();
+
+      if (data) {
+        setMyFollowers(
+          Object.keys(data).map((k) => ({
+            uid: k,
+            ...data[k]
+          }))
+        );
+      } else {
+        setMyFollowers([]);
+      }
+    } catch (error) {
+      console.error("Errore caricamento follower:", error);
+      setMyFollowers([]);
+    }
+  };
+
+  loadFollowers();
+}, [user]);
+  
 
   const resizeImage = (file: File, w: number, h: number, cb: (url: string) => void) => {
     const reader = new FileReader();
@@ -273,23 +618,73 @@ function App() {
         return;
       }
       const nick = authNick.trim() || chatUser.trim() || authEmail.split("@")[0];
-      const acc: UserAcc = { uid: data.localId, email: data.email, nick, avatar, token: data.idToken };
-      if (authMode === "login") {
-        const cloudRes = await fetch(getChatDb() + "/users/" + acc.uid + ".json");
-        const cloud = await cloudRes.json();
-        if (cloud) {
-          if (cloud.nick) acc.nick = cloud.nick;
-          if (cloud.avatar) setAvatar(cloud.avatar);
-          if (cloud.cover) setCover(cloud.cover);
-          if (cloud.myStory && Date.now() - cloud.myStory.createdAt < 86400000) setMyStory(cloud.myStory);
-          if (cloud.myDramas) setMyDramas(cloud.myDramas);
-          if (cloud.tracker) setTracker(cloud.tracker);
-          if (cloud.folders) setFolders(cloud.folders);
-          if (cloud.secretFolders) setSecretFolders(cloud.secretFolders);
-          if (cloud.followingUids) setFollowingUids(cloud.followingUids);
-          if (typeof cloud.isPrivate === "boolean") setIsPrivateProfile(cloud.isPrivate);
-        }
-      }
+      const acc: UserAcc = {
+  uid: data.localId,
+  email: data.email,
+  nick,
+  avatar,
+  token: data.idToken,
+  refreshToken: data.refreshToken,
+  expiresAt: Date.now() + Number(data.expiresIn || 3600) * 1000
+};
+      
+if (authMode === "login") {
+  let cloudRes = await fetch(
+    getChatDb() +
+      "/privateProfiles/" +
+      acc.uid +
+      ".json?auth=" +
+      encodeURIComponent(acc.token)
+  );
+
+  if (!cloudRes.ok) {
+    throw new Error("Caricamento profilo privato non riuscito.");
+  }
+
+  let cloud = await cloudRes.json();
+
+  // Recupera i dati dal vecchio percorso se il nuovo profilo
+  // privato non è ancora stato creato.
+  if (!cloud) {
+    const legacyRes = await fetch(
+      getChatDb() +
+        "/users/" +
+        acc.uid +
+        ".json?auth=" +
+        encodeURIComponent(acc.token)
+    );
+
+    if (!legacyRes.ok) {
+      throw new Error("Recupero vecchio profilo non riuscito.");
+    }
+
+    cloud = await legacyRes.json();
+  }
+
+  if (cloud) {
+    if (cloud.nick) acc.nick = cloud.nick;
+    if (cloud.avatar) setAvatar(cloud.avatar);
+    if (cloud.cover) setCover(cloud.cover);
+
+    if (
+      cloud.myStory &&
+      Date.now() - cloud.myStory.createdAt < 86400000
+    ) {
+      setMyStory(cloud.myStory);
+    }
+
+    if (cloud.myDramas) setMyDramas(cloud.myDramas);
+    if (cloud.tracker) setTracker(cloud.tracker);
+    if (cloud.folders) setFolders(cloud.folders);
+    if (cloud.secretFolders) setSecretFolders(cloud.secretFolders);
+    if (cloud.followingUids) setFollowingUids(cloud.followingUids);
+
+    if (typeof cloud.isPrivate === "boolean") {
+      setIsPrivateProfile(cloud.isPrivate);
+    }
+  }
+}
+      
       setUser(acc);
       setChatUser(acc.nick);
       localStorage.setItem("sakura_user_acc", JSON.stringify(acc));
@@ -298,66 +693,482 @@ function App() {
     } catch { setAuthMsg("Errore di rete durante l'accesso."); }
   };
 
-  const logoutUser = () => {
-    setUser(null);
-    localStorage.removeItem("sakura_user_acc");
-  };
+  
+const logoutUser = () => {
+  setUser(null);
 
-  const deleteAccount = async () => {
-    if (!user) return;
-    if (!window.confirm("Vuoi eliminare definitivamente il tuo account e tutti i dati salvati nel cloud?")) return;
-    try {
-      await fetch(getChatDb() + "/users/" + user.uid + ".json", { method: "DELETE" });
-      await fetch(getAuthApi() + "/accounts:delete?key=" + FB_KEY, {
+  // Azzera i dati del profilo.
+  setAvatar("");
+  setCover("");
+  setCoverPos("50%");
+  setMyStory(null);
+  setMyDramas([]);
+  setTracker({});
+  setFolders(["Top Drama", "BL", "ANIME"]);
+  setSecretFolders([]);
+  setFollowingUids([]);
+  setIsPrivateProfile(false);
+
+  // Azzera i dati della community e della chat.
+  setChatUser("");
+  setChatMsgs([]);
+  setMyFollowers([]);
+  setCommunityUsers([]);
+  setViewingProfile(null);
+  setViewingStory(null);
+
+  // Rimuove la sessione e i dati locali del profilo.
+  [
+    "sakura_user_acc",
+    "sakura_chat_user",
+    "sakura_avatar",
+    "sakura_cover",
+    "sakura_my_story",
+    "sakura_v3_folders",
+    "sakura_v3_dramas",
+    "sakura_v3_prog",
+    "sakura_following",
+    "sakura_secret_folders",
+    "sakura_private_profile"
+  ].forEach((key) => localStorage.removeItem(key));
+};
+  
+
+  
+
+
+const deleteAccount = async () => {
+  if (!user) return;
+
+  if (!window.confirm("Vuoi eliminare il tuo account Firebase e tutti i dati cloud associati?")) {
+    return;
+  }
+  isDeletingAccount.current = true;
+  
+
+  const paths = [
+  "/publicProfiles/" + user.uid + ".json",
+  "/publicDirectory/" + user.uid + ".json",
+  "/privateProfiles/" + user.uid + ".json",
+  "/users/" + user.uid + ".json"
+];
+
+  const backups: Record<string, any> = {};
+  const deletedPaths: string[] = [];
+
+  try {
+    if (profileSyncInFlight.current) {
+  await profileSyncInFlight.current;
+    }
+    // 1. Salva una copia dei dati prima di eliminarli.
+    for (const path of paths) {
+      const response = await dbFetch(path);
+
+      if (!response.ok) {
+        throw new Error("Impossibile recuperare i dati cloud.");
+      }
+
+      backups[path] = await response.json();
+    }
+
+    // 2. Elimina i profili nuovi e il vecchio profilo eventualmente presente.
+    for (const path of paths) {
+      const response = await dbFetch(path, {
+        method: "DELETE"
+      });
+
+      if (!response.ok) {
+        throw new Error("Eliminazione dei dati cloud non riuscita.");
+      }
+
+      deletedPaths.push(path);
+    }
+
+    // 3. Elimina l'account Firebase Auth.
+    const savedUser = JSON.parse(
+      localStorage.getItem("sakura_user_acc") || "null"
+    );
+
+    const authResponse = await fetch(
+      getAuthApi() + "/accounts:delete?key=" + FB_KEY,
+      {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken: user.token })
-      });
-    } catch {}
+        body: JSON.stringify({
+          idToken: savedUser?.token || user.token
+        })
+      }
+    );
+
+    if (!authResponse.ok) {
+      throw new Error("Eliminazione account Firebase non riuscita.");
+    }
+
     logoutUser();
-    alert("Account e dati cloud eliminati con successo.");
-  };
-    const loadCommunity = async () => {
-    try {
-      const res = await fetch(getChatDb() + "/users.json");
-      const data = await res.json();
-      if (!data) return;
-      const list = Object.keys(data).map((k) => ({ uid: k, ...data[k] })).filter((u) => u.nick && u.uid !== user?.uid);
-      setCommunityUsers(list);
-    } catch {}
-  };
+    alert("Account Firebase e dati cloud eliminati.");
+  } catch (error) {
+    console.error("Errore eliminazione account:", error);
 
-  const reactToStory = async (targetUid: string, emoji: string) => {
-    const reactor = user?.nick || chatUser.trim() || "Fan";
-    try {
-      await fetch(getChatDb() + "/story_reactions/" + targetUid + ".json", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ emoji, user: reactor, time: Date.now() })
-      });
-      setViewingStory((prev) => prev ? { ...prev, lastSent: emoji } as any : null);
-    } catch {}
-  };
+    // 4. Se l'eliminazione non è riuscita, prova a ripristinare i dati.
+    let restoreFailed = false;
 
-  const toggleFollowUser = async (targetUid: string) => {
-    if (!user) { alert("Accedi o registrati nelle Impostazioni per seguire altri utenti!"); return; }
-    const isF = followingUids.includes(targetUid);
-    const next = isF ? followingUids.filter((id) => id !== targetUid) : [...followingUids, targetUid];
-    setFollowingUids(next);
-    try {
-      if (isF) {
-        await fetch(getChatDb() + "/followers/" + targetUid + "/" + user.uid + ".json", { method: "DELETE" });
-      } else {
-        await fetch(getChatDb() + "/followers/" + targetUid + "/" + user.uid + ".json", {
+    for (const path of [...deletedPaths].reverse()) {
+      if (backups[path] === null || backups[path] === undefined) {
+        continue;
+      }
+
+      try {
+        const response = await dbFetch(path, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ nick: user.nick, avatar })
+          body: JSON.stringify(backups[path])
         });
-      }
-      loadCommunity();
-    } catch {}
-  };
 
+        if (!response.ok) {
+          restoreFailed = true;
+        }
+      } catch (restoreError) {
+        console.error("Errore ripristino:", restoreError);
+        restoreFailed = true;
+      }
+    }
+    isDeletingAccount.current = false;
+    
+    if (restoreFailed) {
+      alert("Eliminazione non completata. Attenzione: alcuni dati cloud potrebbero non essere stati ripristinati.");
+    } else {
+      alert("Eliminazione account non completata. I dati cloud eliminati sono stati ripristinati, ove presenti.");
+    }
+  }
+};
+  
+  
+  
+  
+ 
+
+
+
+const openPrivateChat = async (target: any) => {
+  if (!user || !target?.uid || target.uid === user.uid) return;
+
+  const participants = [user.uid, target.uid].sort();
+  const conversationId = participants.join("__");
+
+  setPrivateChatLoading(true);
+
+  try {
+    const response = await dbFetch(
+      `/privateMessages/${conversationId}.json`
+    );
+
+    if (!response.ok) {
+      throw new Error("Impossibile caricare la conversazione.");
+    }
+
+    let conversation = await response.json();
+
+    if (!conversation) {
+      conversation = {
+        id: conversationId,
+        participant1: participants[0],
+        participant2: participants[1],
+        messages: {},
+        updatedAt: Date.now()
+      };
+
+      const createResponse = await dbFetch(
+        `/privateMessages/${conversationId}.json`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(conversation)
+        }
+      );
+
+      if (!createResponse.ok) {
+        throw new Error("Creazione della chat non riuscita.");
+      }
+    }
+
+    const myIndex = {
+      conversationId,
+      otherUid: target.uid,
+      otherNick: target.nick || "Utente",
+      otherAvatar: target.avatar || "",
+      lastReadAt: Date.now()
+    };
+
+    const otherIndex = {
+      conversationId,
+      otherUid: user.uid,
+      otherNick: user.nick || "Utente",
+      otherAvatar: user.avatar || avatar || ""
+    };
+
+    const [myIndexResponse, otherIndexResponse] = await Promise.all([
+      dbFetch(
+        `/userPrivateConversations/${user.uid}/${conversationId}.json`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(myIndex)
+        }
+      ),
+      dbFetch(
+        `/userPrivateConversations/${target.uid}/${conversationId}.json`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(otherIndex)
+        }
+      )
+    ]);
+
+    if (!myIndexResponse.ok || !otherIndexResponse.ok) {
+      throw new Error("Registrazione della conversazione non riuscita.");
+    }
+
+    const messages = Object.values(
+      conversation.messages || {}
+    ) as PrivateMessage[];
+
+    setPrivateChatTarget(target);
+    setActivePrivateConversation(conversationId);
+    setPrivateMessages(messages.sort((a, b) => a.time - b.time));
+
+  } catch (error) {
+    console.error(error);
+    alert("Non riesco ad aprire la chat privata.");
+  } finally {
+    setPrivateChatLoading(false);
+  }
+};
+  
+
+ const loadPrivateInbox = async () => {
+  if (!user) {
+    setPrivateInbox([]);
+    return;
+  }
+
+  setPrivateInboxLoading(true);
+
+  try {
+    const response = await dbFetch(
+      `/userPrivateConversations/${user.uid}.json`
+    );
+
+    if (!response.ok) {
+      throw new Error("Impossibile caricare i messaggi.");
+    }
+
+    const data = await response.json();
+    const items = Object.values(data || {}) as PrivateInboxItem[];
+
+    const updatedItems = await Promise.all(
+      items.map(async (item) => {
+        const chatResponse = await dbFetch(
+          `/privateMessages/${item.conversationId}.json`
+        );
+
+        if (!chatResponse.ok) return { ...item, unreadCount: 0 };
+
+        const chat = await chatResponse.json();
+        const messages = Object.values(chat?.messages || {}) as PrivateMessage[];
+
+        const unreadCount = messages.filter(
+          (message) =>
+            message.uid !== user.uid &&
+            message.time > (item.lastReadAt || 0)
+        ).length;
+
+        return { ...item, unreadCount };
+      })
+    );
+
+    setPrivateInbox(updatedItems);
+  } catch (error) {
+    console.error(error);
+    alert("Non riesco a caricare i tuoi messaggi.");
+  } finally {
+    setPrivateInboxLoading(false);
+  }
+};
+useEffect(() => {
+  if (nav !== "Profile" || !user) return;
+
+  loadPrivateInbox();
+
+  const timer = window.setInterval(() => {
+    loadPrivateInbox();
+  }, 10000);
+
+  return () => window.clearInterval(timer);
+}, [nav, user]);
+ const sendPrivateMessage = async () => {
+  if (!user || !activePrivateConversation || !privateMessageText.trim()) return;
+
+  const text = privateMessageText.trim();
+
+  setPrivateChatLoading(true);
+
+  try {
+    const message: PrivateMessage = {
+      id: "",
+      uid: user.uid,
+      user: user.nick,
+      avatar: user.avatar || avatar || "",
+      text,
+      time: Date.now()
+    };
+
+    const response = await dbFetch(
+      `/privateMessages/${activePrivateConversation}/messages.json`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(message)
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Invio del messaggio non riuscito.");
+    }
+
+    const result = await response.json();
+    const savedMessage = { ...message, id: result.name };
+
+    setPrivateMessages((old) => [...old, savedMessage]);
+    setPrivateMessageText("");
+  } catch (error) {
+    console.error(error);
+    alert("Non è stato possibile inviare il messaggio.");
+  } finally {
+    setPrivateChatLoading(false);
+  }
+}; 
+  const loadCommunity = async () => {
+    if (!user) {
+      setCommunityUsers([]);
+      return;
+    }
+
+    try {
+      const response = await dbFetch(
+        '/publicDirectory.json?orderBy=%22isPrivate%22&equalTo=false'
+      );
+
+      if (!response.ok) {
+        throw new Error("Caricamento community non riuscito.");
+      }
+
+      const data = await response.json();
+
+      if (!data) {
+        setCommunityUsers([]);
+        return;
+      }
+
+      const list = Object.entries(data)
+  .map(([key, value]) => ({
+    ...(value as { isPrivate?: boolean }),
+    uid: key
+  }))
+  .filter((u) => u.uid !== user.uid && u.isPrivate === false);
+      setCommunityUsers(list);
+    } catch (error) {
+      console.error("Errore caricamento community:", error);
+      setCommunityUsers([]);
+    }
+  };
+  
+
+const reactToStory = async (targetUid: string, emoji: string) => {
+  if (!user) {
+    alert("Accedi o registrati per reagire alle storie.");
+    return;
+  }
+
+  try {
+    const response = await dbFetch(
+      "/story_reactions/" + targetUid + "/" + user.uid + ".json",
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          uid: user.uid,
+          emoji,
+          user: user.nick,
+          time: Date.now()
+        })
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Invio della reazione non riuscito.");
+    }
+
+    setViewingStory((prev) =>
+      prev ? { ...prev, lastSent: emoji } as any : null
+    );
+  } catch (error) {
+    console.error("Errore invio reazione:", error);
+    alert("Non è stato possibile inviare la reazione. Riprova.");
+  }
+};
+  
+  
+
+  
+    
+const toggleFollowUser = async (targetUid: string) => {
+  if (!user) {
+    alert("Accedi o registrati nelle Impostazioni per seguire altri utenti!");
+    return;
+  }
+
+  if (targetUid === user.uid) return;
+
+  const isF = followingUids.includes(targetUid);
+  const next = isF
+    ? followingUids.filter((id) => id !== targetUid)
+    : [...followingUids, targetUid];
+
+  try {
+    let response: Response;
+
+    if (isF) {
+      response = await dbFetch(
+        "/followers/" + targetUid + "/" + user.uid + ".json",
+        { method: "DELETE" }
+      );
+    } else {
+      response = await dbFetch(
+        "/followers/" + targetUid + "/" + user.uid + ".json",
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            uid: user.uid,
+            nick: user.nick,
+            avatar
+          })
+        }
+      );
+    }
+
+    if (!response.ok) {
+      throw new Error("Aggiornamento seguiti non riuscito.");
+    }
+
+    setFollowingUids(next);
+    loadCommunity();
+  } catch {
+    alert("Non è stato possibile aggiornare i seguiti. Riprova.");
+  }
+};
+  
   const toggleSecretFolder = (folderName: string) => {
     setSecretFolders((prev) =>
       prev.includes(folderName) ? prev.filter((f) => f !== folderName) : [...prev, folderName]
@@ -416,32 +1227,160 @@ function App() {
     if (activeFolder === oldName) setActiveFolder(nextName);
   };
 
-  const loadChat = async (dramaId: number) => {
-    try {
-      const res = await fetch(getChatDb() + "/chats/" + dramaId + ".json");
-      const data = await res.json();
-      if (!data) { setChatMsgs([]); return; }
-      const list: ChatMsg[] = Object.keys(data).map((k) => ({ id: k, ...data[k] }));
-      setChatMsgs(list);
-    } catch { setChatMsgs([]); }
+  
+
+const loadChat = async (dramaId: number) => {
+  if (!user) {
+    setChatMsgs([]);
+    return;
+  }
+
+  try {
+    const response = await dbFetch(
+      "/chats/" + dramaId + ".json"
+    );
+
+    if (!response.ok) {
+      throw new Error("Caricamento commenti non riuscito.");
+    }
+
+    const data = await response.json();
+
+    if (!data) {
+      setChatMsgs([]);
+      return;
+    }
+
+    const list: ChatMsg[] = Object.keys(data).map((k) => ({
+      id: k,
+      ...data[k]
+    }));
+
+    setChatMsgs(list);
+  } catch (error) {
+    console.error("Errore caricamento commenti:", error);
+    setChatMsgs([]);
+  }
+};
+  
+
+useEffect(() => {
+  if (user && selected) {
+    loadChat(selected.id);
+  } else {
+    setChatMsgs([]);
+  }
+}, [user, selected?.id]);
+  
+  
+  
+
+  
+const sendChat = async () => {
+  if (!user) {
+    alert("Accedi o registrati per scrivere nella discussione.");
+    return;
+  }
+
+  if (!selected || !chatText.trim()) return;
+
+  const now = new Date().toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+
+  const msg = {
+    uid: user.uid,
+    user: user.nick,
+    avatar: avatar.startsWith("data:") ? avatar : "",
+    ep: chatEp,
+    text: chatText.trim(),
+    spoiler: chatSpoiler,
+    time: now
   };
 
-  const sendChat = async () => {
-    if (!selected || !chatText.trim()) return;
-    const nick = user?.nick || chatUser.trim() || "Fan K-Drama";
-    localStorage.setItem("sakura_chat_user", nick);
-    const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    const msg = { user: nick, avatar: avatar.startsWith("data:") ? avatar : "", ep: chatEp, text: chatText.trim(), spoiler: chatSpoiler, time: now };
-    setChatText(""); setChatSpoiler(false);
-    try {
-      await fetch(getChatDb() + "/chats/" + selected.id + ".json", {
-        method: "POST",
+  const messageId =
+    user.uid +
+    "_" +
+    Date.now().toString(36) +
+    "_" +
+    Math.random().toString(36).slice(2);
+
+  try {
+    const response = await dbFetch(
+      "/chats/" + selected.id + "/" + messageId + ".json",
+      {
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(msg)
-      });
-      loadChat(selected.id);
-    } catch {}
-  };
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Invio non riuscito");
+    }
+
+    setChatText("");
+    setChatSpoiler(false);
+    loadChat(selected.id);
+  } catch (error) {
+    console.error("Errore invio commento:", error);
+    alert("Non è stato possibile inviare il commento. Riprova.");
+  }
+};
+  
+  
+ 
+
+const reportChatMessage = async (m: ChatMsg) => {
+  if (!user) {
+    alert("Accedi per segnalare un commento.");
+    return;
+  }
+
+  if (m.uid === user.uid) return;
+
+  const reason = window.prompt(
+    "Perché vuoi segnalare questo commento? (Spam, Offensivo, Spoiler, Altro)"
+  );
+
+  if (!reason) return;
+
+  const reportId =
+    Date.now().toString(36) +
+    "_" +
+    Math.random().toString(36).slice(2);
+
+  try {
+    const response = await dbFetch(
+      "/reports/" + user.uid + "/" + reportId + ".json",
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reporterUid: user.uid,
+          reporterNick: user.nick,
+          reportedUid: m.uid || "",
+          dramaId: selected?.id,
+          messageId: m.id,
+          messageText: m.text,
+          reason,
+          createdAt: Date.now(),
+          status: "pending"
+        })
+      }
+    );
+
+    if (!response.ok) throw new Error("Invio segnalazione non riuscito.");
+
+    alert("Segnalazione inviata. Grazie per averci aiutato.");
+  } catch (error) {
+    console.error("Errore invio segnalazione:", error);
+    alert("Non è stato possibile inviare la segnalazione.");
+  }
+};
+  
+  
     useEffect(() => {
     const isSubOpen = !!(selected || selectedActor || viewingStory || showStoryCreator || viewingProfile || showSettings || showImport || showPrivacy || nav !== "Discover" || query || fGenre || fSeason || fStatus || fProvider || fYear || fSort !== "popularity.desc");
     if (isSubOpen) {
@@ -552,15 +1491,68 @@ function App() {
   const applyDiscover = async (pageNum = 1, customCountry = fCountry, customGenre = fGenre, customStatus = fStatus, customProv = fProvider, customYear = fYear, customSeason = fSeason, customSort = fSort) => {
     setPage(pageNum); setLoading(true); setErrMsg("");
     if (query.trim().length >= 2) {
-      try {
-        const url = getTmdb() + "/search/tv?api_key=" + TMDB_KEY + "&language=en-US&query=" + encodeURIComponent(query.trim());
-        const res = await fetch(url);
-        const data = await res.json();
-        setWebResults(mapTmdb((data.results || []).filter((x: any) => x.poster_path)));
-      } catch { setErrMsg("Errore durante la ricerca."); }
-      setLoading(false);
-      return;
-    }
+  try {
+    const searchTerm = encodeURIComponent(query.trim());
+
+    const [tvRes, peopleRes] = await Promise.all([
+      fetch(getTmdb() + "/search/tv?api_key=" + TMDB_KEY + "&language=en-US&query=" + searchTerm),
+      fetch(getTmdb() + "/search/person?api_key=" + TMDB_KEY + "&language=en-US&query=" + searchTerm)
+    ]);
+
+    const [tvData, peopleData] = await Promise.all([
+      tvRes.json(),
+      peopleRes.json()
+    ]);
+
+    setWebResults(
+      mapTmdb((tvData.results || []).filter((x: any) => x.poster_path))
+    );
+
+    setActorResults(
+  (peopleData.results || [])
+  .filter((x: any) => x.known_for_department === "Acting" && x.profile_path)
+  .sort((a: any, b: any) => {
+  const scoreA =
+    (a.popularity || 0) * 5 +
+    (a.known_for || []).reduce(
+      (sum: number, work: any) => sum + (work.vote_count || 0) / 100,
+      0
+    );
+  const scoreB =
+    (b.popularity || 0) * 5 +
+    (b.known_for || []).reduce(
+      (sum: number, work: any) => sum + (work.vote_count || 0) / 100,
+      0
+    );
+  return scoreB - scoreA;
+})
+      
+  
+  
+  .slice(0, 12)
+    .map((x: any) => ({
+      id: x.id,
+      name: x.name,
+      profile_path: x.profile_path,
+      knownFor: (x.known_for || [])
+        .map((work: any) => work.name || work.title)
+        .filter(Boolean)
+        .slice(0, 2)
+        .join(" · ")
+    }))
+);
+    
+    
+  } catch {
+    setErrMsg("Errore durante la ricerca.");
+  }
+
+  setLoading(false);
+  return;
+}
+
+setActorResults([]);
+    
     const isAnime = customCountry === "ANIME";
     const countries = isAnime ? "JP|CN" : (customCountry || "KR|CN|JP|TH|TW");
     let params = isAnime
@@ -608,10 +1600,19 @@ function App() {
   };
 
   useEffect(() => {
-    applyDiscover(1, "KR", "", "", "", "", "", "popularity.desc");
-    loadOnAirSchedule();
+  if (!user) return;
+
+  applyDiscover(1, "KR", "", "", "", "", "", "popularity.desc");
+  loadOnAirSchedule();
+}, [user]);
+
+useEffect(() => {
+  if (user) {
     loadCommunity();
-  }, []);
+  } else {
+    setCommunityUsers([]);
+  }
+}, [user]);
     const translateToIt = async (txt: string): Promise<string> => {
     if (!txt || txt === "Trama non disponibile.") return txt;
     try {
@@ -840,31 +1841,136 @@ function App() {
     outline: "none"
   } as const;
 
+  if (!user) {
+    return (
+      <main className="sk-app" style={{
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "24px"
+      }}>
+        <div className="sk-card" style={{
+          width: "100%",
+          maxWidth: "420px",
+          padding: "24px",
+          borderRadius: "22px",
+          textAlign: "center"
+        }}>
+          <img
+            src="/image_148bab52.jpg"
+            alt="Sakura Universe"
+            style={{
+              width: "76px",
+              height: "76px",
+              objectFit: "cover",
+              borderRadius: "18px",
+              marginBottom: "12px"
+            }}
+          />
+          <h1>SAKURA UNIVERSE</h1>
+          <p className="sk-muted">
+            Uno spazio riservato alla community Sakura.
+            Registrati o accedi per continuare.
+          </p>
+
+          <div style={{
+            display: "flex",
+            gap: "8px",
+            margin: "20px 0 12px"
+          }}>
+            <button
+              className={`sk-pill ${authMode === "signup" ? "active" : ""}`}
+              style={{ flex: 1 }}
+              onClick={() => {
+                setAuthMode("signup");
+                setAuthMsg("");
+              }}
+            >
+              Registrati
+            </button>
+            <button
+              className={`sk-pill ${authMode === "login" ? "active" : ""}`}
+              style={{ flex: 1 }}
+              onClick={() => {
+                setAuthMode("login");
+                setAuthMsg("");
+              }}
+            >
+              Accedi
+            </button>
+          </div>
+
+          {authMode === "signup" && (
+            <input
+              className="sk-area"
+              placeholder="Nickname..."
+              value={authNick}
+              onChange={(e) => setAuthNick(e.target.value)}
+            />
+          )}
+
+          <input
+            className="sk-area"
+            type="email"
+            placeholder="Email..."
+            value={authEmail}
+            onChange={(e) => setAuthEmail(e.target.value)}
+          />
+
+          <input
+            className="sk-area"
+            type="password"
+            placeholder="Password (min. 6 caratteri)..."
+            value={authPass}
+            onChange={(e) => setAuthPass(e.target.value)}
+          />
+
+          {authMsg && (
+            <p className="sk-muted" style={{ color: "#e63973" }}>
+              {authMsg}
+            </p>
+          )}
+
+          <button className="sk-btn-main" onClick={handleAuth}>
+            {authMode === "signup" ? "Crea Account" : "Accedi ora"}
+          </button>
+
+          <button
+            onClick={handleResetPassword}
+            style={{
+              width: "100%",
+              background: "none",
+              border: "none",
+              color: "#e63973",
+              fontSize: "0.78rem",
+              fontWeight: 700,
+              marginTop: "12px",
+              cursor: "pointer"
+            }}
+          >
+            Password dimenticata? Recupera via email
+          </button>
+        </div>
+      </main>
+    );
+  }
+  
   return (
     <main className="sk-app">
       <div className="sk-splash" onClick={playIntroSound}>
         <div className="sk-splash-logo">
-          <div style={{ width: "92px", height: "92px", borderRadius: "28px", background: "#ffffff", border: "2px solid #f0cbd8", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 14px 32px rgba(230, 57, 115, 0.22)", marginBottom: "14px" }}>
-            <svg width="62" height="62" viewBox="0 0 100 100" fill="none">
-              <defs>
-                <radialGradient id="petalGrad" cx="50%" cy="30%" r="70%">
-                  <stop offset="0%" stopColor="#ffc2d6" />
-                  <stop offset="100%" stopColor="#e63973" />
-                </radialGradient>
-              </defs>
-              {[0, 72, 144, 216, 288].map((deg) => (
-                <path
-                  key={deg}
-                  transform={`rotate(${deg} 50 50)`}
-                  d="M50 48 C36 32, 34 14, 46 8 L50 14 L54 8 C66 14, 64 32, 50 48 Z"
-                  fill="url(#petalGrad)"
-                />
-              ))}
-              <circle cx="50" cy="50" r="6" fill="#fff0f5" />
-              <circle cx="50" cy="50" r="3" fill="#be185d" />
-            </svg>
-          </div>
-          <h1>SAKURA K-DRAMA</h1>
+          <img
+  src="/image_148bab52.jpg"
+  alt="Sakura Universe"
+  style={{
+    width: "62px",
+    height: "62px",
+    objectFit: "cover",
+    borderRadius: "16px"
+  }}
+/>
+          <h1>SAKURA UNIVERSE</h1>
           <div className="sk-splash-bar" />
         </div>
       </div>
@@ -874,18 +1980,277 @@ function App() {
           <div className="sk-top-bar">
             <div className="sk-brand-pill">
               <div className="sk-brand-dot" style={{ background: "#ffffff", border: "1.5px solid #f0cbd8" }}>
-                <svg width="20" height="20" viewBox="0 0 64 64" fill="none">
-                  <path d="M32 10C36 20 45 22 51 16C49 25 55 31 61 33C54 38 52 46 57 53C48 51 42 56 39 64C35 56 29 56 25 64C22 56 16 51 7 53C12 46 10 38 3 33C9 31 15 25 13 16C19 22 28 20 32 10Z" fill="#e63973"/>
-                  <circle cx="32" cy="33" r="6" fill="#ffffff"/>
-                </svg>
+              <img
+  src="/image_148bab52.jpg"
+  alt="Sakura Universe"
+  style={{
+    width: "27px",
+    height: "27px",
+    objectFit: "cover",
+    borderRadius: "8px"
+  }}
+/>
               </div>
-              <strong style={{ fontSize: "1.04rem", letterSpacing: "0.05em", color: "#8c1d40" }}>SAKURA K-DRAMA</strong>
+              <strong className="sakura-logo-title">
+  SAKURA UNIVERSE
+</strong>
             </div>
             <button className="sk-icon-btn" onClick={() => setNav("Calendar")} title="Calendario On Air">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
             </button>
           </div>
+                        {!hasCustomFilter && trending.length > 0 && (() => {
+            const slideCount = Math.min(trending.length, 5);
+            const activeSlide = heroIndex % slideCount;
+            const heroDrama = trending[activeSlide];
 
+            return (
+              <section
+                className="sk-hero-banner"
+                style={{
+                  position: "relative",
+                  minHeight: "360px",
+                  borderRadius: "28px",
+                  overflow: "hidden",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "flex-end",
+                  padding: "24px 20px 18px",
+                  backgroundImage: `linear-gradient(180deg, rgba(48, 12, 29, 0.12) 0%, rgba(48, 12, 29, 0.62) 52%, rgba(48, 12, 29, 0.96) 100%), url("${heroDrama.backdrop || heroDrama.image}")`,
+                  backgroundSize: "cover",
+                  backgroundPosition: "center top",
+                  boxShadow: "0 18px 38px rgba(136, 19, 55, 0.22)",
+                  cursor: "pointer"
+                }}
+                onClick={() => openDrama(heroDrama)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    openDrama(heroDrama);
+                  }
+                }}
+              >
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", zIndex: 2 }}>
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "6px",
+                      padding: "5px 12px",
+                      borderRadius: "999px",
+                      background: "rgba(159, 18, 57, 0.88)",
+                      border: "1px solid rgba(255, 228, 236, 0.35)",
+                      color: "#fff1f5",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      letterSpacing: "0.04em",
+                      marginBottom: "10px"
+                    }}
+                  >
+                    🌸 #{activeSlide + 1} nel tuo universo
+                  </span>
+
+                  <h2
+                    style={{
+                      margin: "0 0 8px",
+                      fontSize: "27px",
+                      lineHeight: 1.12,
+                      fontWeight: 800,
+                      color: "#ffffff",
+                      textShadow: "0 4px 16px rgba(0, 0, 0, 0.45)"
+                    }}
+                  >
+                    {heroDrama.title}
+                  </h2>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexWrap: "wrap",
+                      gap: "8px",
+                      fontSize: "12.5px",
+                      fontWeight: 600,
+                      color: "#ffe4ec",
+                      marginBottom: "16px"
+                    }}
+                  >
+                    <span
+                      style={{
+                        background: "rgba(255, 255, 255, 0.16)",
+                        padding: "2px 8px",
+                        borderRadius: "8px",
+                        color: "#ffffff"
+                      }}
+                    >
+                      ★ {heroDrama.score || "Nuovo"}
+                    </span>
+                    <span>•</span>
+                    <span>{heroDrama.country || "Asia"}</span>
+                  </div>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: "10px",
+                      width: "100%",
+                      maxWidth: "320px",
+                      marginBottom: "16px"
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openDrama(heroDrama);
+                      }}
+                      style={{
+                        flex: 1,
+                        height: "44px",
+                        borderRadius: "14px",
+                        border: "none",
+                        background: "#fff1f5",
+                        color: "#881337",
+                        fontWeight: 800,
+                        fontSize: "14px",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: "6px",
+                        boxShadow: "0 8px 20px rgba(0, 0, 0, 0.25)",
+                        cursor: "pointer"
+                      }}
+                    >
+                      ▶ Scopri la storia
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openDrama(heroDrama);
+                      }}
+                      style={{
+                        width: "48px",
+                        height: "44px",
+                        borderRadius: "14px",
+                        border: "1px solid rgba(255, 228, 236, 0.4)",
+                        background: "rgba(255, 255, 255, 0.16)",
+                        color: "#ffffff",
+                        fontWeight: 800,
+                        fontSize: "20px",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        backdropFilter: "blur(8px)",
+                        cursor: "pointer"
+                      }}
+                      title="Aggiungi alla lista"
+                    >
+                      +
+                    </button>
+                  </div>
+
+                  <div
+                    className="sk-hero-dots"
+                    style={{ position: "static", display: "flex", justifyContent: "center", gap: "6px" }}
+                  >
+                    {trending.slice(0, 5).map((d, index) => (
+                      <span
+                        key={d.id}
+                        className={index === activeSlide ? "active" : ""}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setHeroIndex(index);
+                        }}
+                        style={{ cursor: "pointer" }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </section>
+            );
+          })()}
+          
+          
+<div
+  className="sk-search-bar"
+  style={{
+    margin: "16px 0",
+    display: "flex",
+    width: "100%",
+    minWidth: 0,
+    boxSizing: "border-box",
+  }}
+>
+  <svg
+    width="22"
+    height="22"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    style={{ flexShrink: 0 }}
+  >
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-4-4" />
+  </svg>
+
+  <input
+    type="search"
+    placeholder="Cerca drama, anime e attori..."
+    value={query}
+    onChange={(e) => setQuery(e.target.value)}
+    onKeyDown={(e) => {
+      if (e.key === "Enter") applyDiscover(1);
+    }}
+    style={{
+      display: "block",
+      flex: "1 1 0",
+      width: "100%",
+      minWidth: 0,
+      padding: "8px",
+      pointerEvents: "auto",
+    }}
+  />
+
+  <button
+    type="button"
+    className="sk-btn-main"
+    style={{ flexShrink: 0 }}
+    onClick={() => applyDiscover(1)}
+  >
+    Cerca
+  </button>
+</div>
+   
+<div style={{
+  margin: "8px 0 12px",
+  padding: "4px 2px"
+}}>
+  <h2 style={{
+    margin: 0,
+    color: "#8c1d40",
+    fontSize: "1.12rem",
+    fontWeight: 900,
+    letterSpacing: "-0.02em"
+  }}>
+    Esplora il tuo universo 🌸
+  </h2>
+  <p style={{
+    margin: "4px 0 0",
+    color: "#9b7181",
+    fontSize: "0.76rem",
+    fontWeight: 600
+  }}>
+    Scegli la tua prossima storia da scoprire
+  </p>
+</div>
+          
           <div className="sk-pills">
             {[
               { id: "KR", label: "K-DRAMA" },
@@ -900,7 +2265,12 @@ function App() {
               </button>
             ))}
           </div>
-                    <div className="sk-card" style={{ padding: "14px", marginBottom: "18px", borderRadius: "22px" }}>
+                    <details className="sk-filter-panel">
+  <summary className="sk-filter-trigger">
+    <span>🌸 Filtri e ricerca avanzata</span>
+    <span className="sk-filter-trigger-label">Apri ▾</span>
+  </summary>
+  <div className="sk-filter-content">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
               <strong style={{ fontSize: "0.82rem", letterSpacing: "0.05em", color: "#e63973" }}>RICERCA AVANZATA & CATALOGO</strong>
               {hasCustomFilter && (
@@ -985,11 +2355,17 @@ function App() {
               🔍 Cerca nel Catalogo
             </button>
           </div>
+                      </details>
                     {!hasCustomFilter && trending.length > 0 && (
             <>
+              
+
+
+              
               <div className="sk-sec-bar">
-                <div><h2>In Evidenza</h2><p>Poster da collezione · I più amati</p></div>
-              </div>
+  <div><h2>🌸 In primo piano</h2><p>Poster da collezione · I più amati</p></div>
+</div>
+              
               <div className="sk-editorial-row">
                 {trending.slice(0, 8).map((d) => (
                   <div className="sk-editorial-card" key={d.id} onClick={() => openDrama(d)}>
@@ -1119,11 +2495,76 @@ function App() {
           {hasCustomFilter && (
             <>
               <div className="sk-sec-bar">
-                <div><h2>{query ? `Risultati per "${query}"` : "Catalogo Filtrato"}</h2><p>{webResults.length} titoli trovati</p></div>
+                <div>
+  <h2>{query ? `Risultati per "${query}"` : "Catalogo Filtrato"}</h2>
+  <p>
+    {webResults.length} titoli trovati
+    {query.trim().length >= 2 && ` · ${actorResults.length} attori trovati`}
+  </p>
+</div>
                 <span className="sk-sec-link" onClick={() => { setQuery(""); setFGenre(""); setFSeason(""); setFStatus(""); setFProvider(""); setFYear(""); setFSort("popularity.desc"); applyDiscover(1, fCountry, "", "", "", "", "", "popularity.desc"); }}>Azzera filtri</span>
               </div>
               {errMsg && <p className="sk-muted" style={{ color: "#e63973" }}>{errMsg}</p>}
               {loading && <p className="sk-muted">Caricamento in corso...</p>}
+              
+{actorResults.length > 0 && (
+  <div style={{ marginBottom: "18px" }}>
+    <div className="sk-sec-bar">
+      <div>
+        <h2>Attori trovati</h2>
+        <p>{actorResults.length} persone trovate</p>
+      </div>
+    </div>
+
+    <div style={{
+      display: "grid",
+      gridTemplateColumns: "repeat(auto-fill, minmax(100px, 1fr))",
+      gap: "12px"
+    }}>
+      {actorResults.map((actor) => (
+        <div
+          key={actor.id}
+          onClick={() => openActor(actor)}
+          style={{
+            textAlign: "center",
+            cursor: "pointer",
+            minWidth: 0
+          }}
+        >
+          <img
+            src={getImg(actor.profile_path, "w185")}
+            alt={actor.name}
+            style={{
+              width: "76px",
+              height: "76px",
+              borderRadius: "50%",
+              objectFit: "cover",
+              border: "2px solid #e63973"
+            }}
+          />
+          <p style={{
+            fontSize: "0.78rem",
+            fontWeight: 800,
+            marginTop: "6px"
+          }}>
+            {actor.name}
+          </p>
+                    {actor.knownFor && (
+            <p style={{
+              fontSize: "0.65rem",
+              color: "#9b7181",
+              marginTop: "3px",
+              lineHeight: 1.3
+            }}>
+              {actor.knownFor}
+            </p>
+          )}
+        </div>
+      ))}
+    </div>
+  </div>
+)}
+              
               <div>
                 {webResults.map((d) => (
                   <article className="sk-row" key={d.id} onClick={() => openDrama(d)}>
@@ -1498,7 +2939,84 @@ function App() {
               </button>
             </div>
           </div>
+<div className="sk-card" style={{ padding: "14px", borderRadius: "22px", marginBottom: "14px" }}>
+  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+    <strong style={{ color: "#e63973", fontSize: "0.95rem" }}>
+      💌 I miei messaggi
+    </strong>
+    <button
+      onClick={loadPrivateInbox}
+      className="sk-add-pill"
+      style={{ fontSize: "0.72rem", padding: "6px 10px" }}
+    >
+      Aggiorna
+    </button>
+  </div>
 
+  {!user ? (
+    <p className="sk-muted">Accedi per vedere i tuoi messaggi privati.</p>
+  ) : privateInboxLoading ? (
+    <p className="sk-muted">Caricamento messaggi...</p>
+  ) : privateInbox.length === 0 ? (
+    <p className="sk-muted" style={{ fontSize: "0.82rem" }}>
+      Non hai ancora conversazioni. Puoi iniziare una chat dal profilo di un'altra persona.
+    </p>
+  ) : (
+    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+      {privateInbox.map((item) => (
+        <button
+          key={item.conversationId}
+          onClick={() => openPrivateChat({
+            uid: item.otherUid,
+            nick: item.otherNick,
+            avatar: item.otherAvatar
+          })}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+            width: "100%",
+            padding: "10px",
+            border: "1px solid #efd0dc",
+            borderRadius: "14px",
+            background: "#fdf6f8",
+            color: "#1f171b",
+            textAlign: "left",
+            cursor: "pointer"
+          }}
+        >
+          {item.otherAvatar ? (
+            <img
+              src={item.otherAvatar}
+              alt=""
+              style={{ width: "38px", height: "38px", borderRadius: "50%", objectFit: "cover" }}
+            />
+          ) : (
+            <span style={{ fontSize: "1.5rem" }}>👤</span>
+          )}
+          <strong style={{ fontSize: "0.85rem" }}>{item.otherNick}</strong>
+{item.unreadCount ? (
+  <span style={{
+    background: "#e63973",
+    color: "white",
+    borderRadius: "50%",
+    minWidth: "22px",
+    height: "22px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    fontSize: "0.72rem",
+    fontWeight: 800
+  }}>
+    {item.unreadCount}
+  </span>
+) : null}
+          <span style={{ marginLeft: "auto", color: "#e63973" }}>Apri ›</span>
+        </button>
+      ))}
+    </div>
+  )}
+</div>
           <div className="sk-card" style={{ padding: "14px", borderRadius: "22px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
               <span style={{ fontSize: "0.84rem", fontWeight: 800 }}>Livello {Math.max(1, Math.floor(totEp / 16) + 1)} · Sakura Fan</span>
@@ -1654,7 +3172,7 @@ function App() {
 
           <div className="sk-sec-bar">
             <div><h2>Community Fan & Storie</h2><p>Tocca l'anello rosa per vedere la Storia di un utente</p></div>
-            <span className="sk-sec-link" onClick={loadCommunity}>Aggiorna</span>
+            <button type="button" className="sk-sec-link" onClick={loadCommunity}>Aggiorna</button>
           </div>
           {communityUsers.length === 0 ? (
             <div className="sk-card" style={{ textAlign: "center", padding: "16px", borderRadius: "22px" }}>
@@ -2017,6 +3535,14 @@ function App() {
               >
                 {followingUids.includes(viewingProfile.uid) ? "✓ Seguito" : "+ Segui utente"}
               </button>
+              <button
+  className="sk-btn-main"
+  style={{ marginTop: "12px", width: "100%" }}
+  onClick={() => openPrivateChat(viewingProfile)}
+  disabled={privateChatLoading}
+>
+  {privateChatLoading ? "Apro la chat..." : "✉️ Invia messaggio"}
+</button>
             </div>
 
             {viewingProfile.isPrivate ? (
@@ -2029,30 +3555,119 @@ function App() {
                 <div className="sk-sec-bar">
                   <div><h2>Serie pubbliche di {viewingProfile.nick}</h2><p>Le cartelle segrete sono nascoste</p></div>
                 </div>
-                <div className="sk-grid3">
-                  {(viewingProfile.myDramas || [])
-                    .filter((d: Drama) => {
-                      const uProg = viewingProfile.tracker?.[d.id];
-                      const uFolders = uProg?.folders || [];
-                      const uSecrets = viewingProfile.secretFolders || [];
-                      if (uFolders.length > 0 && uFolders.every((f: string) => uSecrets.includes(f))) return false;
-                      return true;
-                    })
-                    .slice(0, 30)
-                    .map((d: Drama) => (
-                      <div key={d.id} onClick={() => { setViewingProfile(null); openDrama(d); }}>
-                        <div className="sk-grid-item">
-                          {d.image && <img src={d.image} alt={d.title} />}
-                        </div>
-                        <div className="sk-grid-title">{d.title}</div>
-                      </div>
-                    ))}
-                </div>
-              </>
+              <div className="sk-grid3">
+  {(viewingProfile.myDramas || [])
+    .slice(0, 30)
+    .map((d: Drama) => (
+      <div
+        key={d.id}
+        onClick={() => {
+          setViewingProfile(null);
+          openDrama(d);
+        }}
+      >
+        <div className="sk-grid-item">
+          {d.image && <img src={d.image} alt={d.title} />}
+        </div>
+        <div className="sk-grid-title">{d.title}</div>
+      </div>
+    ))}
+</div>  
+                     </>
+          
             )}
           </div>
         </div>
       )}
+      {activePrivateConversation && privateChatTarget && (
+  <div className="sk-overlay" style={{ zIndex: 10030 }}>
+    <div className="sk-modal">
+      <button
+        className="sk-back-btn"
+        onClick={() => {
+          setActivePrivateConversation(null);
+          setPrivateChatTarget(null);
+          setPrivateMessages([]);
+          setPrivateMessageText("");
+        }}
+        title="Chiudi chat"
+      >
+        ✕
+      </button>
+
+      <div style={{ paddingTop: "56px" }}>
+        <h2>Chat con {privateChatTarget.nick}</h2>
+        <p className="sk-muted">Conversazione privata</p>
+
+        <div
+          style={{
+            minHeight: "220px",
+            maxHeight: "50vh",
+            overflowY: "auto",
+            padding: "12px",
+            background: "#fff5f8",
+            borderRadius: "14px",
+            margin: "16px 0"
+          }}
+        >
+          {privateMessages.length === 0 ? (
+            <p className="sk-muted" style={{ textAlign: "center" }}>
+              Nessun messaggio. Scrivi per iniziare la conversazione!
+            </p>
+          ) : (
+            privateMessages.map((message) => (
+              <div
+                key={message.id}
+                style={{
+                  display: "flex",
+                  justifyContent:
+                    message.uid === user?.uid ? "flex-end" : "flex-start",
+                  marginBottom: "10px"
+                }}
+              >
+                <div
+                  style={{
+                    maxWidth: "82%",
+                    padding: "10px 13px",
+                    borderRadius: "14px",
+                    background:
+                      message.uid === user?.uid ? "#f8c5d8" : "#ffffff",
+                    overflowWrap: "anywhere"
+                  }}
+                >
+                  <strong style={{ fontSize: "0.78rem" }}>
+                    {message.user}
+                  </strong>
+                  <p style={{ margin: "4px 0" }}>{message.text}</p>
+                  <span className="sk-muted" style={{ fontSize: "0.68rem" }}>
+                    {new Date(message.time).toLocaleString("it-IT")}
+                  </span>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <textarea
+          className="sk-area"
+          placeholder="Scrivi un messaggio..."
+          value={privateMessageText}
+          onChange={(e) => setPrivateMessageText(e.target.value)}
+          rows={3}
+        />
+
+        <button
+          className="sk-btn-main"
+          style={{ width: "100%", marginTop: "10px" }}
+          onClick={sendPrivateMessage}
+          disabled={privateChatLoading || !privateMessageText.trim()}
+        >
+          {privateChatLoading ? "Invio..." : "Invia messaggio"}
+        </button>
+      </div>
+    </div>
+  </div>
+)}
             {showImport && (
         <div className="sk-overlay">
           <div className="sk-modal">
@@ -2090,7 +3705,8 @@ function App() {
       )}
             {selected && (
         <div className="sk-overlay" style={{ zIndex: 10010 }}>
-          <div className="sk-modal">
+                  <div className="sk-modal" style={{ minHeight: "100dvh", width: "100%" }}>
+                      
             <button
               className="sk-back-btn"
               onClick={() => {
@@ -2347,20 +3963,176 @@ function App() {
                 </div>
               </div>
             )}
-                        <div style={{ marginTop: "14px", borderTop: "1px solid #efd0dc", paddingTop: "12px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                <strong style={{ fontSize: "0.9rem", color: "#e63973" }}>Discussione Fan ({chatMsgs.length})</strong>
-                <button onClick={() => loadChat(selected.id)} style={{ background: "none", border: "none", color: "#7a5c68", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}>Aggiorna</button>
+                        
+<div style={{ marginTop: "14px", borderTop: "1px solid #efd0dc", paddingTop: "12px" }}>
+  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+    <strong style={{ fontSize: "0.9rem", color: "#e63973" }}>
+      Discussione Fan
+    </strong>
+    {user && (
+      <button
+        onClick={() => loadChat(selected.id)}
+        style={{ background: "none", border: "none", color: "#7a5c68", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}
+      >
+        Aggiorna
+      </button>
+    )}
+  </div>
+
+  {!user ? (
+    <p className="sk-muted" style={{ fontSize: "0.82rem" }}>
+      Accedi o registrati per leggere e partecipare alla discussione.
+    </p>
+  ) : (
+    <>
+      <div style={{ display: "flex", gap: "6px", marginBottom: "6px" }}>
+        <input
+          className="sk-area"
+          style={{ marginBottom: 0, padding: "7px 10px", fontSize: "0.8rem" }}
+          value={user.nick}
+          readOnly
+        />
+        <select
+          value={chatEp}
+          onChange={(e) => setChatEp(e.target.value)}
+          style={{ background: "#fdf6f8", color: "#1f171b", border: "1px solid #efd0dc", borderRadius: "12px", padding: "0 8px", fontSize: "0.78rem", fontWeight: 700 }}
+        >
+          <option value="Generale">Generale</option>
+          {Array.from({ length: selected.episodes }, (_, i) => `Ep. ${i + 1}`).map((ep) => (
+            <option key={ep} value={ep}>{ep}</option>
+          ))}
+        </select>
+      </div>
+
+      <div style={{ display: "flex", gap: "6px", marginBottom: "10px" }}>
+        <input
+          className="sk-area"
+          style={{ marginBottom: 0, padding: "8px 12px", fontSize: "0.82rem" }}
+          placeholder="Scrivi un commento..."
+          value={chatText}
+          onChange={(e) => setChatText(e.target.value)}
+        />
+        <button
+          onClick={() => setChatSpoiler(!chatSpoiler)}
+          className={`sk-pill ${chatSpoiler ? "active" : ""}`}
+          style={{ padding: "0 10px" }}
+        >
+          {chatSpoiler ? "Spoiler ON" : "Spoiler"}
+        </button>
+        <button className="sk-add-pill" onClick={sendChat}>Invia</button>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "180px", overflowY: "auto" }}>
+        {chatMsgs.length === 0 ? (
+          <p className="sk-muted" style={{ fontSize: "0.78rem" }}>
+            Nessun commento ancora. Scrivi il primo.
+          </p>
+        ) : chatMsgs.map((m) => {
+          const isHidden = m.spoiler && !revealedIds.includes(m.id);
+          const isMine = m.uid === user.uid;
+          const msgAv = m.avatar || "";
+
+          return (
+            <div
+              key={m.id}
+              onClick={() => isHidden && setRevealedIds([...revealedIds, m.id])}
+              className="sk-card"
+              style={{ padding: "9px 11px", marginBottom: 0, cursor: isHidden ? "pointer" : "default" }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.72rem", color: "#8c1d40", marginBottom: "4px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                  {msgAv.startsWith("data:") && (
+                    <img src={msgAv} alt="" style={{ width: "20px", height: "20px", borderRadius: "50%", objectFit: "cover" }} />
+                  )}
+                  <strong>{m.user} · {m.ep}</strong>
+                </div>
+
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <span style={{ color: "#7a5c68" }}>{m.time}</span>
+
+                  {isMine && (
+                    <>
+                      <button
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          const ed = window.prompt("Modifica commento:", m.text)?.trim();
+                          if (!ed || m.uid !== user.uid) return;
+
+                          try {
+                            const response = await dbFetch(
+                              "/chats/" + selected.id + "/" + m.id + ".json",
+                              {
+                                method: "PATCH",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ text: ed })
+                              }
+                            );
+                            if (!response.ok) throw new Error();
+                            loadChat(selected.id);
+                          } catch {
+                            alert("Non è stato possibile modificare il commento.");
+                          }
+                        }}
+                        style={{ background: "none", border: "none", color: "#e63973", cursor: "pointer", fontSize: "0.7rem" }}
+                      >
+                        Modifica
+                      </button>
+
+                      <button
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          if (m.uid !== user.uid) return;
+                          if (!window.confirm("Vuoi eliminare questo commento?")) return;
+
+                          try {
+                            const response = await dbFetch(
+                              "/chats/" + selected.id + "/" + m.id + ".json",
+                              { method: "DELETE" }
+                            );
+                            if (!response.ok) throw new Error();
+                            loadChat(selected.id);
+                          } catch {
+                            alert("Non è stato possibile eliminare il commento.");
+                          }
+                        }}
+                        style={{ background: "none", border: "none", color: "#dc2626", cursor: "pointer", fontSize: "0.7rem" }}
+                      >
+                        Elimina
+                      </button>
+                    </>
+                  )}
+
+                  {!isMine && m.uid && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        reportChatMessage(m);
+                      }}
+                      style={{ background: "none", border: "none", color: "#b45309", cursor: "pointer", fontSize: "0.7rem" }}
+                    >
+                      Segnala
+                    </button>
+                  )}
+                </div>
               </div>
-              <div style={{ display: "flex", gap: "6px", marginBottom: "6px" }}>
-                <input className="sk-area" style={{ marginBottom: 0, padding: "7px 10px", fontSize: "0.8rem" }} placeholder="Il tuo nickname..." value={user ? user.nick : chatUser} readOnly={!!user} onChange={(e) => setChatUser(e.target.value)} />
-                <select value={chatEp} onChange={(e) => setChatEp(e.target.value)} style={{ background: "#fdf6f8", color: "#1f171b", border: "1px solid #efd0dc", borderRadius: "12px", padding: "0 8px", fontSize: "0.78rem", fontWeight: 700 }}>
-                  <option value="Generale">Generale</option>
-                  {Array.from({ length: selected.episodes }, (_, i) => `Ep. ${i + 1}`).map((ep) => <option key={ep} value={ep}>{ep}</option>)}
-                </select>
-              </div>
-              <div style={{ display: "flex", gap: "6px", marginBottom: "10px" }}>
-                <input className="sk-area" style={{ marginBottom: 0, padding: "8px 12px", fontSize: "0.82rem" }} placeholder="Scrivi un commento..." value={chatText} onChange={(e) => setChatText(e.target.value)} />
+
+              {isHidden ? (
+                <div style={{ fontSize: "0.78rem", color: "#e63973", fontWeight: 700 }}>
+                  Contiene spoiler ({m.ep}) — Tocca per leggere
+                </div>
+              ) : (
+                <p style={{ fontSize: "0.82rem", lineHeight: 1.4, color: "#1f171b" }}>
+                  {m.text}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </>
+  )}
+</div>
+            
                 <button onClick={() => setChatSpoiler(!chatSpoiler)} className={`sk-pill ${chatSpoiler ? "active" : ""}`} style={{ padding: "0 10px" }}>
                   {chatSpoiler ? "Spoiler ON" : "Spoiler"}
                 </button>
@@ -2369,7 +4141,8 @@ function App() {
               <div style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "180px", overflowY: "auto" }}>
                 {chatMsgs.length === 0 ? <p className="sk-muted" style={{ fontSize: "0.78rem" }}>Nessun commento ancora. Scrivi il primo.</p> : chatMsgs.map((m) => {
                   const isHidden = m.spoiler && !revealedIds.includes(m.id);
-                  const isMine = m.user === (user?.nick || chatUser.trim() || "Fan K-Drama");
+const isMine = !!user && m.uid === user.uid;
+          
                   const msgAv = m.avatar || "";
                   return (
                     <div key={m.id} onClick={() => isHidden && setRevealedIds([...revealedIds, m.id])} className="sk-card" style={{ padding: "9px 11px", marginBottom: 0, cursor: isHidden ? "pointer" : "default" }}>
@@ -2380,14 +4153,74 @@ function App() {
                         </div>
                         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                           <span style={{ color: "#7a5c68" }}>{m.time}</span>
-                          {isMine ? (
-                            <>
-                              <button onClick={async (e) => { e.stopPropagation(); const ed = window.prompt("Modifica commento:", m.text)?.trim(); if (ed) { await fetch(getChatDb() + "/chats/" + selected.id + "/" + m.id + ".json", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: ed }) }); loadChat(selected.id); } }} style={{ background: "none", border: "none", color: "#e63973", fontSize: "0.78rem", cursor: "pointer" }}>Modifica</button>
-                              <button onClick={async (e) => { e.stopPropagation(); await fetch(getChatDb() + "/chats/" + selected.id + "/" + m.id + ".json", { method: "DELETE" }); loadChat(selected.id); }} style={{ background: "none", border: "none", color: "#7a5c68", fontSize: "0.78rem", cursor: "pointer" }}>Elimina</button>
-                            </>
-                          ) : (
-                            <button onClick={async (e) => { e.stopPropagation(); if (window.confirm("Segnalare questo commento come inappropriato o spoiler?")) { await fetch(getChatDb() + "/reports.json", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dramaId: selected.id, msgId: m.id, text: m.text, user: m.user, date: new Date().toISOString() }) }); alert("Segnalazione inviata."); } }} style={{ background: "none", border: "none", color: "#7a5c68", fontSize: "0.75rem", cursor: "pointer" }}>Segnala</button>
-                          )}
+                                              {isMine ? (
+                      <>
+                        <button
+                          onClick={async (e) => {
+                            e.stopPropagation();
+                            const ed = window.prompt("Modifica commento:", m.text)?.trim();
+                            if (!ed || !user || m.uid !== user.uid) return;
+
+                            try {
+                              const response = await dbFetch(
+                                "/chats/" + selected.id + "/" + m.id + ".json",
+                                {
+                                  method: "PATCH",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({ text: ed })
+                                }
+                              );
+                              if (!response.ok) throw new Error();
+                              loadChat(selected.id);
+                            } catch {
+                              alert("Non è stato possibile modificare il commento.");
+                            }
+                          }}
+                          style={{ background: "none", border: "none", color: "#e63973", cursor: "pointer", fontSize: "0.7rem" }}
+                        >
+                          Modifica
+                        </button>
+
+                        <button
+                          onClick={async (e) => {
+                            e.stopPropagation();
+                            if (!user || m.uid !== user.uid) return;
+                            if (!window.confirm("Vuoi eliminare questo commento?")) return;
+
+                            try {
+                              const response = await dbFetch(
+                                "/chats/" + selected.id + "/" + m.id + ".json",
+                                { method: "DELETE" }
+                              );
+                              if (!response.ok) throw new Error();
+                              loadChat(selected.id);
+                            } catch {
+                              alert("Non è stato possibile eliminare il commento.");
+                            }
+                          }}
+                          style={{ background: "none", border: "none", color: "#dc2626", cursor: "pointer", fontSize: "0.7rem" }}
+                        >
+                          Elimina
+                        </button>
+                      </>
+                    ) : null}
+ {user && !isMine && m.uid ? (
+  <button
+    onClick={(e) => {
+      e.stopPropagation();
+      reportChatMessage(m);
+    }}
+    style={{
+      background: "none",
+      border: "none",
+      color: "#b45309",
+      cursor: "pointer",
+      fontSize: "0.7rem"
+    }}
+  >
+    Segnala
+  </button>
+) : null}                         
                         </div>
                       </div>
                       {isHidden ? (
@@ -2397,11 +4230,10 @@ function App() {
                       )}
                     </div>
                   );
-                })}
-              </div>
+                                                     })}
+
             </div>
           </div>
-        </div>
       )}
 
       <nav className="sk-nav-float">
