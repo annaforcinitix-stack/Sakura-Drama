@@ -42,7 +42,8 @@ type PrivateMessage = {
 
 type PrivateConversation = {
   id: string;
-  participants: Record<string, true>;
+  participant1: string;
+  participant2: string;
   messages?: Record<string, PrivateMessage>;
   updatedAt?: number;
 };
