@@ -2767,7 +2767,68 @@ useEffect(() => {
               </button>
             </div>
           </div>
+<div className="sk-card" style={{ padding: "14px", borderRadius: "22px", marginBottom: "14px" }}>
+  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+    <strong style={{ color: "#e63973", fontSize: "0.95rem" }}>
+      💌 I miei messaggi
+    </strong>
+    <button
+      onClick={loadPrivateInbox}
+      className="sk-add-pill"
+      style={{ fontSize: "0.72rem", padding: "6px 10px" }}
+    >
+      Aggiorna
+    </button>
+  </div>
 
+  {!user ? (
+    <p className="sk-muted">Accedi per vedere i tuoi messaggi privati.</p>
+  ) : privateInboxLoading ? (
+    <p className="sk-muted">Caricamento messaggi...</p>
+  ) : privateInbox.length === 0 ? (
+    <p className="sk-muted" style={{ fontSize: "0.82rem" }}>
+      Non hai ancora conversazioni. Puoi iniziare una chat dal profilo di un'altra persona.
+    </p>
+  ) : (
+    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+      {privateInbox.map((item) => (
+        <button
+          key={item.conversationId}
+          onClick={() => openPrivateChat({
+            uid: item.otherUid,
+            nick: item.otherNick,
+            avatar: item.otherAvatar
+          })}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+            width: "100%",
+            padding: "10px",
+            border: "1px solid #efd0dc",
+            borderRadius: "14px",
+            background: "#fdf6f8",
+            color: "#1f171b",
+            textAlign: "left",
+            cursor: "pointer"
+          }}
+        >
+          {item.otherAvatar ? (
+            <img
+              src={item.otherAvatar}
+              alt=""
+              style={{ width: "38px", height: "38px", borderRadius: "50%", objectFit: "cover" }}
+            />
+          ) : (
+            <span style={{ fontSize: "1.5rem" }}>👤</span>
+          )}
+          <strong style={{ fontSize: "0.85rem" }}>{item.otherNick}</strong>
+          <span style={{ marginLeft: "auto", color: "#e63973" }}>Apri ›</span>
+        </button>
+      ))}
+    </div>
+  )}
+</div>
           <div className="sk-card" style={{ padding: "14px", borderRadius: "22px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
               <span style={{ fontSize: "0.84rem", fontWeight: 800 }}>Livello {Math.max(1, Math.floor(totEp / 16) + 1)} · Sakura Fan</span>
