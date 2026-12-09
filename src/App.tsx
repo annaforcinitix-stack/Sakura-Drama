@@ -1999,11 +1999,10 @@ useEffect(() => {
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
             </button>
           </div>
-              {!hasCustomFilter && trending.length > 0 && (() => {
+                        {!hasCustomFilter && trending.length > 0 && (() => {
             const slideCount = Math.min(trending.length, 5);
             const activeSlide = heroIndex % slideCount;
             const heroDrama = trending[activeSlide];
-            const inWatchlist = items.some((x) => String(x.id) === String(heroDrama.id));
 
             return (
               <section
@@ -2090,12 +2089,6 @@ useEffect(() => {
                     </span>
                     <span>•</span>
                     <span>{heroDrama.country || "Asia"}</span>
-                    {heroDrama.genre && (
-                      <>
-                        <span>•</span>
-                        <span>{heroDrama.genre.split(",")[0]}</span>
-                      </>
-                    )}
                   </div>
 
                   <div
@@ -2132,36 +2125,21 @@ useEffect(() => {
                         cursor: "pointer"
                       }}
                     >
-                      ▶ Scopri
+                      ▶ Scopri la storia
                     </button>
 
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (!inWatchlist) {
-                          setItems((prev) => [
-                            {
-                              id: String(heroDrama.id),
-                              title: heroDrama.title,
-                              image: heroDrama.image || "",
-                              backdrop: heroDrama.backdrop || "",
-                              country: heroDrama.country || "",
-                              genre: heroDrama.genre || "",
-                              score: heroDrama.score || "",
-                              status: "watchlist",
-                              folder: "Watchlist"
-                            },
-                            ...prev
-                          ]);
-                        }
+                        openDrama(heroDrama);
                       }}
                       style={{
                         width: "48px",
                         height: "44px",
                         borderRadius: "14px",
                         border: "1px solid rgba(255, 228, 236, 0.4)",
-                        background: inWatchlist ? "rgba(159, 18, 57, 0.9)" : "rgba(255, 255, 255, 0.16)",
+                        background: "rgba(255, 255, 255, 0.16)",
                         color: "#ffffff",
                         fontWeight: 800,
                         fontSize: "20px",
@@ -2171,9 +2149,9 @@ useEffect(() => {
                         backdropFilter: "blur(8px)",
                         cursor: "pointer"
                       }}
-                      title={inWatchlist ? "Già in Watchlist" : "Aggiungi a Watchlist"}
+                      title="Aggiungi alla lista"
                     >
-                      {inWatchlist ? "✓" : "+"}
+                      +
                     </button>
                   </div>
 
@@ -2197,6 +2175,7 @@ useEffect(() => {
               </section>
             );
           })()}
+          
           
 <div
   className="sk-search-bar"
