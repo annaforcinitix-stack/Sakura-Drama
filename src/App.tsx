@@ -992,7 +992,7 @@ const openPrivateChat = async (target: any) => {
     setPrivateInbox(updatedItems);
   } catch (error) {
     console.error(error);
-    alert("Non riesco a caricare i tuoi messaggi.");
+    
   } finally {
     setPrivateInboxLoading(false);
   }
