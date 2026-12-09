@@ -210,9 +210,9 @@ const loadedProfileUid = useRef<string | null>(null);
   const [revealedIds, setRevealedIds] = useState<string[]>([]);
 
   const [folders, setFolders] = useState<string[]>(() => JSON.parse(localStorage.getItem("sakura_v3_folders") || '["Top Drama","BL","ANIME"]'));
-  const [dragFolder, setDragFolder] = useState<string | null>(null);
-  const [touchStartPos, setTouchStartPos] = useState<{ name: string; x: number; y: number } | null>(null);
-    const [activeFolder, setActiveFolder] = useState("");
+  
+     const [activeFolder, setActiveFolder] = useState("");
+  
   
   const [listSearch, setListSearch] = useState("");
   const [newFolder, setNewFolder] = useState("");
