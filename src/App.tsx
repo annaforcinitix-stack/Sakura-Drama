@@ -1999,49 +1999,205 @@ useEffect(() => {
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
             </button>
           </div>
-    {!hasCustomFilter && trending.length > 0 && (() => {
+              {!hasCustomFilter && trending.length > 0 && (() => {
+            const slideCount = Math.min(trending.length, 5);
+            const activeSlide = heroIndex % slideCount;
+            const heroDrama = trending[activeSlide];
+            const inWatchlist = items.some((x) => String(x.id) === String(heroDrama.id));
+
+            return (
+              <section
+                className="sk-hero-banner"
+                style={{
+                  position: "relative",
+                  minHeight: "360px",
+                  borderRadius: "28px",
+                  overflow: "hidden",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "flex-end",
+                  padding: "24px 20px 18px",
+                  backgroundImage: `linear-gradient(180deg, rgba(48, 12, 29, 0.12) 0%, rgba(48, 12, 29, 0.62) 52%, rgba(48, 12, 29, 0.96) 100%), url("${heroDrama.backdrop || heroDrama.image}")`,
+                  backgroundSize: "cover",
+                  backgroundPosition: "center top",
+                  boxShadow: "0 18px 38px rgba(136, 19, 55, 0.22)",
+                  cursor: "pointer"
+                }}
+                onClick={() => openDrama(heroDrama)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    openDrama(heroDrama);
+                  }
+                }}
+              >
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", zIndex: 2 }}>
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "6px",
+                      padding: "5px 12px",
+                      borderRadius: "999px",
+                      background: "rgba(159, 18, 57, 0.88)",
+                      border: "1px solid rgba(255, 228, 236, 0.35)",
+                      color: "#fff1f5",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      letterSpacing: "0.04em",
+                      marginBottom: "10px"
+                    }}
+                  >
+                    🌸 #{activeSlide + 1} nel tuo universo
+                  </span>
+
+                  <h2
+                    style={{
+                      margin: "0 0 8px",
+                      fontSize: "27px",
+                      lineHeight: 1.12,
+                      fontWeight: 800,
+                      color: "#ffffff",
+                      textShadow: "0 4px 16px rgba(0, 0, 0, 0.45)"
+                    }}
+                  >
+                    {heroDrama.title}
+                  </h2>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexWrap: "wrap",
+                      gap: "8px",
+                      fontSize: "12.5px",
+                      fontWeight: 600,
+                      color: "#ffe4ec",
+                      marginBottom: "16px"
+                    }}
+                  >
+                    <span
+                      style={{
+                        background: "rgba(255, 255, 255, 0.16)",
+                        padding: "2px 8px",
+                        borderRadius: "8px",
+                        color: "#ffffff"
+                      }}
+                    >
+                      ★ {heroDrama.score || "Nuovo"}
+                    </span>
+                    <span>•</span>
+                    <span>{heroDrama.country || "Asia"}</span>
+                    {heroDrama.genre && (
+                      <>
+                        <span>•</span>
+                        <span>{heroDrama.genre.split(",")[0]}</span>
+                      </>
+                    )}
+                  </div>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: "10px",
+                      width: "100%",
+                      maxWidth: "320px",
+                      marginBottom: "16px"
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openDrama(heroDrama);
+                      }}
+                      style={{
+                        flex: 1,
+                        height: "44px",
+                        borderRadius: "14px",
+                        border: "none",
+                        background: "#fff1f5",
+                        color: "#881337",
+                        fontWeight: 800,
+                        fontSize: "14px",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: "6px",
+                        boxShadow: "0 8px 20px rgba(0, 0, 0, 0.25)",
+                        cursor: "pointer"
+                      }}
+                    >
+                      ▶ Scopri
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (!inWatchlist) {
+                          setItems((prev) => [
+                            {
+                              id: String(heroDrama.id),
+                              title: heroDrama.title,
+                              image: heroDrama.image || "",
+                              backdrop: heroDrama.backdrop || "",
+                              country: heroDrama.country || "",
+                              genre: heroDrama.genre || "",
+                              score: heroDrama.score || "",
+                              status: "watchlist",
+                              folder: "Watchlist"
+                            },
+                            ...prev
+                          ]);
+                        }
+                      }}
+                      style={{
+                        width: "48px",
+                        height: "44px",
+                        borderRadius: "14px",
+                        border: "1px solid rgba(255, 228, 236, 0.4)",
+                        background: inWatchlist ? "rgba(159, 18, 57, 0.9)" : "rgba(255, 255, 255, 0.16)",
+                        color: "#ffffff",
+                        fontWeight: 800,
+                        fontSize: "20px",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        backdropFilter: "blur(8px)",
+                        cursor: "pointer"
+                      }}
+                      title={inWatchlist ? "Già in Watchlist" : "Aggiungi a Watchlist"}
+                    >
+                      {inWatchlist ? "✓" : "+"}
+                    </button>
+                  </div>
+
+                  <div
+                    className="sk-hero-dots"
+                    style={{ position: "static", display: "flex", justifyContent: "center", gap: "6px" }}
+                  >
+                    {trending.slice(0, 5).map((d, index) => (
+                      <span
+                        key={d.id}
+                        className={index === activeSlide ? "active" : ""}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setHeroIndex(index);
+                        }}
+                        style={{ cursor: "pointer" }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </section>
+            );
+          })()}
           
-  const heroDrama = trending[heroIndex % Math.min(trending.length, 5)];
-
-  return (
-    <section
-      className="sk-hero-banner"
-      style={{
-        backgroundImage: `linear-gradient(90deg, rgba(48, 12, 29, 0.88), rgba(48, 12, 29, 0.18)), url("${heroDrama.backdrop || heroDrama.image}")`
-      }}
-      onClick={() => openDrama(heroDrama)}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") openDrama(heroDrama);
-      }}
-    >
-      <div className="sk-hero-content">
-        <span className="sk-hero-label">🌸 IN EVIDENZA NEL TUO UNIVERSO</span>
-        <h2>{heroDrama.title}</h2>
-        <p>
-          {heroDrama.description
-            ? heroDrama.description.slice(0, 115) + "…"
-            : "Una nuova storia ti aspetta nel mondo Sakura."}
-        </p>
-        <span className="sk-hero-rating">
-          ★ {heroDrama.score || "Da scoprire"} · {heroDrama.country}
-        </span>
-        <span className="sk-hero-cta">Scopri la storia →</span>
-      </div>
-
-      <div className="sk-hero-dots">
-        {trending.slice(0, 5).map((d, index) => (
-          <span
-            key={d.id}
-            className={index === heroIndex ? "active" : ""}
-          />
-        ))}
-      </div>
-    </section>
-  );
-})()}
-
 <div
   className="sk-search-bar"
   style={{
