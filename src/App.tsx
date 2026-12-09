@@ -2860,6 +2860,22 @@ useEffect(() => {
             <span style={{ fontSize: "1.5rem" }}>👤</span>
           )}
           <strong style={{ fontSize: "0.85rem" }}>{item.otherNick}</strong>
+{item.unreadCount ? (
+  <span style={{
+    background: "#e63973",
+    color: "white",
+    borderRadius: "50%",
+    minWidth: "22px",
+    height: "22px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    fontSize: "0.72rem",
+    fontWeight: 800
+  }}>
+    {item.unreadCount}
+  </span>
+) : null}
           <span style={{ marginLeft: "auto", color: "#e63973" }}>Apri ›</span>
         </button>
       ))}
