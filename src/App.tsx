@@ -3471,23 +3471,26 @@ useEffect(() => {
               >
                 Pulisci titoli importati male (senza foto)
               </button>
-                              <button
+                              
+                  
+                               <button
                   className="sk-pill"
                   style={{ width: "100%", justifyContent: "center", marginTop: "8px", marginBottom: "8px", color: "#9f1239", borderColor: "#9f1239" }}
                   onClick={() => {
-                    const wlCount = myDramas.filter((d) => (getP(d.id).status || "watchlist") === "watchlist" && (getP(d.id).watched || 0) === 0).length;
+                    const wlCount = myDramas.filter((d) => (getP(d.id).watched || 0) === 0).length;
                     if (wlCount === 0) {
                       alert("La tua Watchlist è già vuota!");
                       return;
                     }
                     if (!window.confirm(`Vuoi cancellare tutti i ${wlCount} titoli dalla Watchlist? I Completati e le serie già iniziate resteranno intatti.`)) return;
-                    const kept = myDramas.filter((d) => !((getP(d.id).status || "watchlist") === "watchlist" && (getP(d.id).watched || 0) === 0));
+                    const kept = myDramas.filter((d) => (getP(d.id).watched || 0) > 0);
                     setMyDramas(kept);
                     alert("Watchlist svuotata! I tuoi Completati e le serie iniziate sono rimasti intatti.");
                   }}
                 >
                   🗑️ Svuota tutta la Watchlist
                 </button>
+              
               
               <textarea className="sk-area" style={{ minHeight: "52px" }} placeholder="Incolla qui un codice backup..." value={backupText} onChange={(e) => setBackupText(e.target.value)} />
               {backupText && <button className="sk-add-pill" onClick={restoreBackup}>Ripristina ora</button>}
