@@ -866,10 +866,8 @@ const openPrivateChat = async (target: any) => {
     if (!conversation) {
       conversation = {
         id: conversationId,
-        participants: {
-          [participants[0]]: true,
-          [participants[1]]: true
-        },
+        participant1: participants[0],
+        participant2: participants[1],
         messages: {},
         updatedAt: Date.now()
       };
@@ -906,6 +904,7 @@ const openPrivateChat = async (target: any) => {
     setPrivateChatLoading(false);
   }
 };
+
  const sendPrivateMessage = async () => {
   if (!user || !activePrivateConversation || !privateMessageText.trim()) return;
 
