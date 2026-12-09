@@ -1058,32 +1058,34 @@ useEffect(() => {
     }
 
     try {
-      const response = await dbFetch(
-        '/publicDirectory.json?orderBy=%22isPrivate%22&equalTo=false'
-      );
+      const [dirRes, profRes] = await Promise.all([
+        dbFetch('/publicDirectory.json'),
+        dbFetch('/publicProfiles.json')
+      ]);
 
-      if (!response.ok) {
-        throw new Error("Caricamento community non riuscito.");
+      const dirData = dirRes.ok ? await dirRes.json() : null;
+      const profData = profRes.ok ? await profRes.json() : null;
+
+      const merged: Record<string, any> = {};
+      if (profData && typeof profData === "object") {
+        Object.entries(profData).forEach(([k, v]) => {
+          if (v && typeof v === "object") merged[k] = { ...v, uid: k };
+        });
+      }
+      if (dirData && typeof dirData === "object") {
+        Object.entries(dirData).forEach(([k, v]) => {
+          if (v && typeof v === "object") merged[k] = { ...(merged[k] || {}), ...v, uid: k };
+        });
       }
 
-      const data = await response.json();
-
-      if (!data) {
-        setCommunityUsers([]);
-        return;
-      }
-
-      const list = Object.entries(data)
-  .map(([key, value]) => ({
-    ...(value as { isPrivate?: boolean }),
-    uid: key
-  }))
-  .filter((u) => u.uid !== user.uid && u.isPrivate === false);
+      const list = Object.values(merged)
+        .filter((u: any) => u && u.uid && u.uid !== user.uid && u.isPrivate !== true);
       setCommunityUsers(list);
     } catch (error) {
       console.error("Errore caricamento community:", error);
       setCommunityUsers([]);
     }
+    
   };
   
 
