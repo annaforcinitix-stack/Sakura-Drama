@@ -962,14 +962,35 @@ const openPrivateChat = async (target: any) => {
     const data = await response.json();
     const items = Object.values(data || {}) as PrivateInboxItem[];
 
-    setPrivateInbox(items);
+    const updatedItems = await Promise.all(
+      items.map(async (item) => {
+        const chatResponse = await dbFetch(
+          `/privateMessages/${item.conversationId}.json`
+        );
+
+        if (!chatResponse.ok) return { ...item, unreadCount: 0 };
+
+        const chat = await chatResponse.json();
+        const messages = Object.values(chat?.messages || {}) as PrivateMessage[];
+
+        const unreadCount = messages.filter(
+          (message) =>
+            message.uid !== user.uid &&
+            message.time > (item.lastReadAt || 0)
+        ).length;
+
+        return { ...item, unreadCount };
+      })
+    );
+
+    setPrivateInbox(updatedItems);
   } catch (error) {
     console.error(error);
     alert("Non riesco a caricare i tuoi messaggi.");
   } finally {
     setPrivateInboxLoading(false);
   }
-}; 
+};
 
  const sendPrivateMessage = async () => {
   if (!user || !activePrivateConversation || !privateMessageText.trim()) return;
