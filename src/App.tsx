@@ -838,6 +838,7 @@ const deleteAccount = async () => {
   
  
 
+
 const openPrivateChat = async (target: any) => {
   if (!user || !target?.uid || target.uid === user.uid) return;
 
@@ -880,6 +881,43 @@ const openPrivateChat = async (target: any) => {
       }
     }
 
+    const myIndex = {
+      conversationId,
+      otherUid: target.uid,
+      otherNick: target.nick || "Utente",
+      otherAvatar: target.avatar || ""
+    };
+
+    const otherIndex = {
+      conversationId,
+      otherUid: user.uid,
+      otherNick: user.nick || "Utente",
+      otherAvatar: user.avatar || avatar || ""
+    };
+
+    const [myIndexResponse, otherIndexResponse] = await Promise.all([
+      dbFetch(
+        `/userPrivateConversations/${user.uid}/${conversationId}.json`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(myIndex)
+        }
+      ),
+      dbFetch(
+        `/userPrivateConversations/${target.uid}/${conversationId}.json`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(otherIndex)
+        }
+      )
+    ]);
+
+    if (!myIndexResponse.ok || !otherIndexResponse.ok) {
+      throw new Error("Registrazione della conversazione non riuscita.");
+    }
+
     const messages = Object.values(
       conversation.messages || {}
     ) as PrivateMessage[];
@@ -887,7 +925,7 @@ const openPrivateChat = async (target: any) => {
     setPrivateChatTarget(target);
     setActivePrivateConversation(conversationId);
     setPrivateMessages(messages.sort((a, b) => a.time - b.time));
-    
+
   } catch (error) {
     console.error(error);
     alert("Non riesco ad aprire la chat privata.");
@@ -895,6 +933,7 @@ const openPrivateChat = async (target: any) => {
     setPrivateChatLoading(false);
   }
 };
+  
 
  const sendPrivateMessage = async () => {
   if (!user || !activePrivateConversation || !privateMessageText.trim()) return;
