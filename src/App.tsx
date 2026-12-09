@@ -2734,7 +2734,7 @@ useEffect(() => {
 
           <div className="sk-sec-bar">
             <div><h2>Community Fan & Storie</h2><p>Tocca l'anello rosa per vedere la Storia di un utente</p></div>
-            <span className="sk-sec-link" onClick={loadCommunity}>Aggiorna</span>
+            <button type="button" className="sk-sec-link" onClick={loadCommunity}>Aggiorna</button>
           </div>
           {communityUsers.length === 0 ? (
             <div className="sk-card" style={{ textAlign: "center", padding: "16px", borderRadius: "22px" }}>
