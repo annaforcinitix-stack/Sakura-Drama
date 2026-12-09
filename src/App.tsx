@@ -30,6 +30,23 @@ type UserAcc = {
   refreshToken: string;
   expiresAt: number;
 };
+
+type PrivateMessage = {
+  id: string;
+  uid: string;
+  user: string;
+  avatar?: string;
+  text: string;
+  time: number;
+};
+
+type PrivateConversation = {
+  id: string;
+  participants: Record<string, true>;
+  messages?: Record<string, PrivateMessage>;
+  updatedAt?: number;
+};
+
 type StoryItem = { dramaId: number; dramaTitle: string; dramaImage: string; epText: string; caption: string; createdAt: number; };
 
 const emptyP: Prog = { watched: 0, watchedList: [], rating: 0, mood: "", note: "", favorite: false, watchlist: false, paused: false, folders: [] };
