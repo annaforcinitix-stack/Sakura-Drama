@@ -40,7 +40,12 @@ type PrivateMessage = {
   time: number;
 };
 
-
+type PrivateInboxItem = {
+  conversationId: string;
+  otherUid: string;
+  otherNick: string;
+  otherAvatar?: string;
+};
 
 type StoryItem = { dramaId: number; dramaTitle: string; dramaImage: string; epText: string; caption: string; createdAt: number; };
 
