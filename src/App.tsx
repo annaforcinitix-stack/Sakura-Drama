@@ -3266,6 +3266,95 @@ useEffect(() => {
           </div>
         </div>
       )}
+      {activePrivateConversation && privateChatTarget && (
+  <div className="sk-overlay" style={{ zIndex: 10030 }}>
+    <div className="sk-modal">
+      <button
+        className="sk-back-btn"
+        onClick={() => {
+          setActivePrivateConversation(null);
+          setPrivateChatTarget(null);
+          setPrivateMessages([]);
+          setPrivateMessageText("");
+        }}
+        title="Chiudi chat"
+      >
+        ✕
+      </button>
+
+      <div style={{ paddingTop: "56px" }}>
+        <h2>Chat con {privateChatTarget.nick}</h2>
+        <p className="sk-muted">Conversazione privata</p>
+
+        <div
+          style={{
+            minHeight: "220px",
+            maxHeight: "50vh",
+            overflowY: "auto",
+            padding: "12px",
+            background: "#fff5f8",
+            borderRadius: "14px",
+            margin: "16px 0"
+          }}
+        >
+          {privateMessages.length === 0 ? (
+            <p className="sk-muted" style={{ textAlign: "center" }}>
+              Nessun messaggio. Scrivi per iniziare la conversazione!
+            </p>
+          ) : (
+            privateMessages.map((message) => (
+              <div
+                key={message.id}
+                style={{
+                  display: "flex",
+                  justifyContent:
+                    message.uid === user?.uid ? "flex-end" : "flex-start",
+                  marginBottom: "10px"
+                }}
+              >
+                <div
+                  style={{
+                    maxWidth: "82%",
+                    padding: "10px 13px",
+                    borderRadius: "14px",
+                    background:
+                      message.uid === user?.uid ? "#f8c5d8" : "#ffffff",
+                    overflowWrap: "anywhere"
+                  }}
+                >
+                  <strong style={{ fontSize: "0.78rem" }}>
+                    {message.user}
+                  </strong>
+                  <p style={{ margin: "4px 0" }}>{message.text}</p>
+                  <span className="sk-muted" style={{ fontSize: "0.68rem" }}>
+                    {new Date(message.time).toLocaleString("it-IT")}
+                  </span>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <textarea
+          className="sk-area"
+          placeholder="Scrivi un messaggio..."
+          value={privateMessageText}
+          onChange={(e) => setPrivateMessageText(e.target.value)}
+          rows={3}
+        />
+
+        <button
+          className="sk-btn-main"
+          style={{ width: "100%", marginTop: "10px" }}
+          onClick={sendPrivateMessage}
+          disabled={privateChatLoading || !privateMessageText.trim()}
+        >
+          {privateChatLoading ? "Invio..." : "Invia messaggio"}
+        </button>
+      </div>
+    </div>
+  </div>
+)}
             {showImport && (
         <div className="sk-overlay">
           <div className="sk-modal">
