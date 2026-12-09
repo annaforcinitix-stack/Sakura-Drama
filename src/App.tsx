@@ -995,7 +995,17 @@ const openPrivateChat = async (target: any) => {
     setPrivateInboxLoading(false);
   }
 };
+useEffect(() => {
+  if (nav !== "Profile" || !user) return;
 
+  loadPrivateInbox();
+
+  const timer = window.setInterval(() => {
+    loadPrivateInbox();
+  }, 10000);
+
+  return () => window.clearInterval(timer);
+}, [nav, user]);
  const sendPrivateMessage = async () => {
   if (!user || !activePrivateConversation || !privateMessageText.trim()) return;
 
