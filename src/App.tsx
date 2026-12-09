@@ -1920,13 +1920,35 @@ useEffect(() => {
             onChange={(e) => setAuthEmail(e.target.value)}
           />
 
+                  <div style={{ position: "relative", marginBottom: "8px" }}>
           <input
             className="sk-area"
-            type="password"
+            style={{ marginBottom: 0, paddingRight: "44px" }}
+            type={showPass ? "text" : "password"}
             placeholder="Password (min. 6 caratteri)..."
             value={authPass}
             onChange={(e) => setAuthPass(e.target.value)}
           />
+          <button
+            type="button"
+            onClick={() => setShowPass((v) => !v)}
+            style={{
+              position: "absolute",
+              right: "10px",
+              top: "50%",
+              transform: "translateY(-50%)",
+              background: "none",
+              border: "none",
+              fontSize: "1.1rem",
+              cursor: "pointer",
+              padding: "4px"
+            }}
+            title={showPass ? "Nascondi password" : "Mostra password"}
+          >
+            {showPass ? "🙈" : "👁️"}
+          </button>
+        </div>
+          
 
           {authMsg && (
             <p className="sk-muted" style={{ color: "#e63973" }}>
