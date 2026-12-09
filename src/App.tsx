@@ -848,6 +848,7 @@ const deleteAccount = async () => {
  
 
 
+
 const openPrivateChat = async (target: any) => {
   if (!user || !target?.uid || target.uid === user.uid) return;
 
@@ -894,7 +895,8 @@ const openPrivateChat = async (target: any) => {
       conversationId,
       otherUid: target.uid,
       otherNick: target.nick || "Utente",
-      otherAvatar: target.avatar || ""
+      otherAvatar: target.avatar || "",
+      lastReadAt: Date.now()
     };
 
     const otherIndex = {
@@ -908,7 +910,7 @@ const openPrivateChat = async (target: any) => {
       dbFetch(
         `/userPrivateConversations/${user.uid}/${conversationId}.json`,
         {
-          method: "PUT",
+          method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(myIndex)
         }
@@ -916,7 +918,7 @@ const openPrivateChat = async (target: any) => {
       dbFetch(
         `/userPrivateConversations/${target.uid}/${conversationId}.json`,
         {
-          method: "PUT",
+          method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(otherIndex)
         }
@@ -942,6 +944,8 @@ const openPrivateChat = async (target: any) => {
     setPrivateChatLoading(false);
   }
 };
+  
+
  const loadPrivateInbox = async () => {
   if (!user) {
     setPrivateInbox([]);
