@@ -843,7 +843,68 @@ const deleteAccount = async () => {
   
  
 
+const openPrivateChat = async (target: any) => {
+  if (!user || !target?.uid || target.uid === user.uid) return;
 
+  const participants = [user.uid, target.uid].sort();
+  const conversationId = participants.join("__");
+
+  setPrivateChatLoading(true);
+
+  try {
+    const response = await dbFetch(
+      `/privateMessages/${conversationId}.json`
+    );
+
+    if (!response.ok) {
+      throw new Error("Impossibile caricare la conversazione.");
+    }
+
+    let conversation = await response.json();
+
+    if (!conversation) {
+      conversation = {
+        id: conversationId,
+        participants: {
+          [participants[0]]: true,
+          [participants[1]]: true
+        },
+        messages: {},
+        updatedAt: Date.now()
+      };
+
+      const createResponse = await dbFetch(
+        `/privateMessages/${conversationId}.json`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(conversation)
+        }
+      );
+
+      if (!createResponse.ok) {
+        throw new Error("Creazione della chat non riuscita.");
+      }
+    }
+
+    const messages = Object.values(
+      conversation.messages || {}
+    ) as PrivateMessage[];
+
+    setPrivateChatTarget(target);
+    setActivePrivateConversation(conversationId);
+    setPrivateMessages(messages.sort((a, b) => a.time - b.time));
+    setPrivateConversations((old) => [
+      ...old.filter((c) => c.id !== conversationId),
+      conversation
+    ]);
+  } catch (error) {
+    console.error(error);
+    alert("Non riesco ad aprire la chat privata.");
+  } finally {
+    setPrivateChatLoading(false);
+  }
+};
   const loadCommunity = async () => {
     if (!user) {
       setCommunityUsers([]);
