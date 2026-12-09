@@ -40,13 +40,7 @@ type PrivateMessage = {
   time: number;
 };
 
-type PrivateConversation = {
-  id: string;
-  participant1: string;
-  participant2: string;
-  messages?: Record<string, PrivateMessage>;
-  updatedAt?: number;
-};
+
 
 type StoryItem = { dramaId: number; dramaTitle: string; dramaImage: string; epText: string; caption: string; createdAt: number; };
 
