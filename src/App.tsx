@@ -226,6 +226,8 @@ const loadedProfileUid = useRef<string | null>(null);
   const [viewingProfile, setViewingProfile] = useState<any | null>(null);
   const [isPrivateProfile, setIsPrivateProfile] = useState<boolean>(() => localStorage.getItem("sakura_private_profile") === "1");
   const [myFollowers, setMyFollowers] = useState<any[]>([]);
+    const [followBoxTab, setFollowBoxTab] = useState<"followers" | "following" | null>(null);
+  
   const [installPrompt, setInstallPrompt] = useState<any>(null);
 
 const [activePrivateConversation, setActivePrivateConversation] = useState<string | null>(null);
@@ -3107,10 +3109,109 @@ useEffect(() => {
                     <div style={{ textAlign: "center", marginBottom: "14px" }}>
             <h2 style={{ fontSize: "1.28rem", fontWeight: 900, color: "#1f171b" }}>{user ? user.nick : (chatUser || "Fan K-Drama")}</h2>
             <p style={{ fontSize: "0.78rem", color: "#7a5c68", fontWeight: 600, marginBottom: "8px" }}>@{user ? user.nick.toLowerCase().replace(/\s+/g, "") : "sakurafan"}</p>
-            <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "16px", marginBottom: "10px" }}>
-              <span style={{ fontSize: "0.8rem", fontWeight: 800 }}><strong>{myFollowers.length}</strong> <span style={{ color: "#7a5c68" }}>Follower</span></span>
-              <span style={{ fontSize: "0.8rem", fontWeight: 800 }}><strong>{followingUids.length}</strong> <span style={{ color: "#7a5c68" }}>Seguiti</span></span>
-            </div>
+                           <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "12px", marginBottom: "10px" }}>
+                  <button
+                    type="button"
+                    onClick={() => setFollowBoxTab((prev) => (prev === "followers" ? null : "followers"))}
+                    style={{
+                      background: followBoxTab === "followers" ? "#fce8ef" : "transparent",
+                      border: followBoxTab === "followers" ? "1px solid #f0cbd8" : "1px solid transparent",
+                      borderRadius: "99px",
+                      padding: "4px 12px",
+                      fontSize: "0.82rem",
+                      fontWeight: 800,
+                      cursor: "pointer",
+                      color: "#1f171b"
+                    }}
+                  >
+                    <strong>{myFollowers.length}</strong> <span style={{ color: "#7a5c68" }}>Follower</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFollowBoxTab((prev) => (prev === "following" ? null : "following"))}
+                    style={{
+                      background: followBoxTab === "following" ? "#fce8ef" : "transparent",
+                      border: followBoxTab === "following" ? "1px solid #f0cbd8" : "1px solid transparent",
+                      borderRadius: "99px",
+                      padding: "4px 12px",
+                      fontSize: "0.82rem",
+                      fontWeight: 800,
+                      cursor: "pointer",
+                      color: "#1f171b"
+                    }}
+                  >
+                    <strong>{followingUids.length}</strong> <span style={{ color: "#7a5c68" }}>Seguiti</span>
+                  </button>
+                </div>
+
+                {followBoxTab && (
+                  <div className="sk-card" style={{ textAlign: "left", padding: "12px", borderRadius: "20px", marginBottom: "12px", border: "1px solid #f0cbd8" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                      <strong style={{ fontSize: "0.88rem", color: "#9f1239" }}>
+                        {followBoxTab === "followers" ? `I tuoi Follower (${myFollowers.length})` : `Persone che segui (${followingUids.length})`}
+                      </strong>
+                      <button
+                        type="button"
+                        onClick={() => setFollowBoxTab(null)}
+                        style={{ background: "none", border: "none", color: "#7a5c68", fontWeight: 800, cursor: "pointer", fontSize: "0.85rem" }}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                    {(() => {
+                      const items = followBoxTab === "followers"
+                        ? myFollowers.map((f: any) => {
+                            const full = communityUsers.find((c: any) => c.uid === f.uid);
+                            return full || f;
+                          })
+                        : followingUids.map((uid: string) => {
+                            const full = communityUsers.find((c: any) => c.uid === uid);
+                            const fromFoll = myFollowers.find((f: any) => f.uid === uid);
+                            return full || fromFoll || { uid, nick: "Utente Sakura" };
+                          });
+
+                      if (items.length === 0) {
+                        return <p className="sk-muted" style={{ fontSize: "0.8rem", margin: 0 }}>Nessun utente in questo elenco al momento.</p>;
+                      }
+
+                      return (
+                        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                          {items.map((person: any) => (
+                            <div
+                              key={person.uid}
+                              style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 8px", borderRadius: "14px", background: "#fdf6f8" }}
+                            >
+                              <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
+                                {person.avatar && person.avatar.startsWith("data:") ? (
+                                  <img src={person.avatar} alt="" style={{ width: "32px", height: "32px", borderRadius: "50%", objectFit: "cover" }} />
+                                ) : (
+                                  <div style={{ width: "32px", height: "32px", borderRadius: "50%", background: "#fce8ef", color: "#e63973", fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.8rem" }}>
+                                    {(person.nick || "S").slice(0, 1).toUpperCase()}
+                                  </div>
+                                )}
+                                <strong style={{ fontSize: "0.84rem", color: "#1f171b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                  {person.nick || "Utente Sakura"}
+                                </strong>
+                              </div>
+                              <button
+                                type="button"
+                                className="sk-add-pill"
+                                style={{ fontSize: "0.72rem", padding: "4px 10px" }}
+                                onClick={() => {
+                                  setFollowBoxTab(null);
+                                  setViewingProfile(person);
+                                }}
+                              >
+                                Vedi profilo
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    })()}
+                  </div>
+                )}
+                      
             <div style={{ display: "flex", justifyContent: "center", gap: "8px", flexWrap: "wrap" }}>
               <label className="sk-pill" style={{ padding: "6px 12px", fontSize: "0.74rem", cursor: "pointer" }}>
                 📷 Cambia foto
