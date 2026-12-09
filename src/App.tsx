@@ -222,7 +222,12 @@ const loadedProfileUid = useRef<string | null>(null);
   const [isPrivateProfile, setIsPrivateProfile] = useState<boolean>(() => localStorage.getItem("sakura_private_profile") === "1");
   const [myFollowers, setMyFollowers] = useState<any[]>([]);
   const [installPrompt, setInstallPrompt] = useState<any>(null);
-
+const [privateConversations, setPrivateConversations] = useState<PrivateConversation[]>([]);
+const [activePrivateConversation, setActivePrivateConversation] = useState<string | null>(null);
+const [privateMessages, setPrivateMessages] = useState<PrivateMessage[]>([]);
+const [privateMessageText, setPrivateMessageText] = useState("");
+const [privateChatLoading, setPrivateChatLoading] = useState(false);
+const [privateChatTarget, setPrivateChatTarget] = useState<any | null>(null);
   useEffect(() => {
     const handler = (e: any) => {
       e.preventDefault();
