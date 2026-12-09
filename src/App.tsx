@@ -224,6 +224,8 @@ const loadedProfileUid = useRef<string | null>(null);
   const [installPrompt, setInstallPrompt] = useState<any>(null);
 
 const [activePrivateConversation, setActivePrivateConversation] = useState<string | null>(null);
+  const [privateInbox, setPrivateInbox] = useState<PrivateInboxItem[]>([]);
+const [privateInboxLoading, setPrivateInboxLoading] = useState(false);
 const [privateMessages, setPrivateMessages] = useState<PrivateMessage[]>([]);
 const [privateMessageText, setPrivateMessageText] = useState("");
 const [privateChatLoading, setPrivateChatLoading] = useState(false);
