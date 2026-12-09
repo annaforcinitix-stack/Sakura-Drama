@@ -2745,51 +2745,95 @@ useEffect(() => {
       )}
             {nav === "Lists" && (
         <>
-          <header className="sk-header">
-            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-              <button className="sk-icon-btn" onClick={() => setNav("Profile")} title="Torna al Profilo">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-              </button>
-              <h1>{activeFolder} {secretFolders.includes(activeFolder) ? "🔒" : ""}</h1>
-            </div>
-            <div style={{ display: "flex", gap: "8px" }}>
-              {folderDramas.length > 1 && (
-                <button className="sk-icon-btn" onClick={pickRandomDrama} title="Pesca un titolo a caso">
-                  🎲
-                </button>
-              )}
-              {folderDramas.length > 0 && !secretFolders.includes(activeFolder) && (
-                <button className="sk-icon-btn" onClick={() => shareFolderList(activeFolder, folderDramas)} title="Condividi lista">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-                </button>
-              )}
-              <button className="sk-icon-btn" onClick={() => setEditLists(!editLists)} title="Gestisci liste">
-                {editLists ? (
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                ) : (
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                )}
-              </button>
-            </div>
-          </header>
+                       {!activeFolder ? (
+                <>
+                  <header className="sk-header">
+                    <div>
+                      <h1>Le mie liste</h1>
+                      <p style={{ fontSize: "0.78rem", color: "#7a5c68", margin: "2px 0 0" }}>Scegli una raccolta o crea una nuova lista</p>
+                    </div>
+                    <button className="sk-add-pill" onClick={() => setEditLists(!editLists)}>
+                      {editLists ? "Chiudi" : "+ Nuova lista"}
+                    </button>
+                  </header>
 
-          <div className="sk-pills">
-            {["Watchlist", "Preferiti", "Completati", "In pausa", ...folders].map((f) => {
-              const cnt = myDramas.filter((d) => {
-                const p = getP(d.id);
-                if (f === "Watchlist") return true;
-                if (f === "Preferiti") return p.favorite;
-                if (f === "Completati") return p.watched === d.episodes;
-                if (f === "In pausa") return p.paused;
-                return (p.folders || []).includes(f);
-              }).length;
-              return (
-                <button key={f} className={`sk-pill ${activeFolder === f ? "active" : ""}`} onClick={() => { setActiveFolder(f); setListSearch(""); }}>
-                  {secretFolders.includes(f) ? "🔒 " : ""}{f} ({cnt})
-                </button>
-              );
-            })}
-          </div>
+                  {editLists && (
+                    <div className="sk-card" style={{ marginBottom: "14px" }}>
+                      <div style={{ display: "flex", gap: "8px" }}>
+                        <input
+                          style={{ flex: 1, background: "#fdf6f8", color: "#1f171b", border: "1px solid #efd0dc", borderRadius: "99px", padding: "8px 14px", fontSize: "0.84rem", outline: "none" }}
+                          placeholder="Nuova lista personale..."
+                          value={newFolder}
+                          onChange={(e) => setNewFolder(e.target.value)}
+                        />
+                        <button className="sk-add-pill" onClick={createFolder}>+ Crea</button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "12px", marginBottom: "22px" }}>
+                    {["Watchlist", "Preferiti", "Completati", "In pausa", ...folders].map((f) => {
+                      const isCustom = folders.includes(f);
+                      const itemsInFolder = myDramas.filter((d) => {
+                        const p = getP(d.id);
+                        if (f === "Watchlist") return true;
+                        if (f === "Preferiti") return p.favorite;
+                        if (f === "Completati") return p.watched === d.episodes;
+                        if (f === "In pausa") return p.paused;
+                        return (p.folders || []).includes(f);
+                      });
+                      if (!isCustom && itemsInFolder.length === 0 && f !== "Watchlist" && f !== "Completati") return null;
+                      const thumbs = itemsInFolder.slice(0, 3);
+
+                      return (
+                        <div
+                          key={f}
+                          className="sk-card"
+                          style={{ padding: "12px", marginBottom: 0, cursor: "pointer", overflow: "hidden", borderRadius: "28px", border: "1px solid #f0cbd8", boxShadow: "0 6px 18px rgba(230, 57, 115, 0.08)" }}
+                          onClick={() => { setActiveFolder(f); setListSearch(""); setEditLists(false); }}
+                        >
+                          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "5px", height: "80px", borderRadius: "18px", overflow: "hidden", background: "#fce8ef", marginBottom: "9px" }}>
+                            {[0, 1, 2].map((idx) => (
+                              <div key={idx} style={{ width: "100%", height: "100%", background: "#f8d7e3" }}>
+                                {thumbs[idx]?.image && <img src={thumbs[idx].image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
+                              </div>
+                            ))}
+                          </div>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "4px" }}>
+                            <div style={{ minWidth: 0 }}>
+                              <strong style={{ display: "block", fontSize: "0.94rem", color: "#1f171b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                {secretFolders.includes(f) ? "🔒 " : ""}{f}
+                              </strong>
+                              <span style={{ fontSize: "0.74rem", color: "#7a5c68", fontWeight: 700 }}>{itemsInFolder.length} titoli</span>
+                            </div>
+                            {isCustom && (
+                              <div style={{ display: "flex", gap: "3px", flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
+                                {folders.length > 1 && (
+                                  <>
+                                    <button onClick={() => { const i = folders.indexOf(f); if (i > 0) reorderFolders(f, folders[i - 1]); }} style={{ width: "22px", height: "22px", borderRadius: "50%", border: "1px solid #efd0dc", background: "#fdf6f8", color: "#e63973", fontSize: "0.65rem", fontWeight: 900, cursor: "pointer" }}>◀</button>
+                                    <button onClick={() => { const i = folders.indexOf(f); if (i < folders.length - 1) reorderFolders(f, folders[i + 1]); }} style={{ width: "22px", height: "22px", borderRadius: "50%", border: "1px solid #efd0dc", background: "#fdf6f8", color: "#e63973", fontSize: "0.65rem", fontWeight: 900, cursor: "pointer" }}>▶</button>
+                                  </>
+                                )}
+                                <button onClick={() => { if (window.confirm(`Vuoi eliminare la cartella "${f}"?`)) setFolders((prev) => prev.filter((item) => item !== f)); }} style={{ width: "22px", height: "22px", borderRadius: "50%", border: "1px solid #efd0dc", background: "#fff1f5", color: "#9f1239", fontSize: "0.65rem", cursor: "pointer" }}>🗑️</button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <header className="sk-header">
+                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                      <button className="sk-icon-btn" onClick={() => setActiveFolder("")} title="Tutte le liste">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                      </button>
+                      <h1>{activeFolder}{secretFolders.includes(activeFolder) ? " 🔒" : ""}</h1>
+                    </div>
+                  </header>
+                  
 
           <div className="sk-search-bar" style={{ marginBottom: "14px" }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9e7b89" strokeWidth="2.3"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -2854,6 +2898,9 @@ useEffect(() => {
               })}
             </div>
           )}
+                                  </>
+              )}
+          
         </>
       )}
             {nav === "Calendar" && (
