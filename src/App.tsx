@@ -3065,134 +3065,138 @@ useEffect(() => {
               <span style={{ fontSize: "0.72rem", color: "#7a5c68", fontWeight: 700 }}>Tempo totale</span>
             </div>
           </div>
-                    <div className="sk-sec-bar">
-            <div><h2>Le mie liste e cartelle</h2><p>Trascina con il dito o usa le frecce per spostarle</p></div>
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "12px", marginBottom: "22px" }}>
-            {["Watchlist", "Preferiti", "Completati", "In pausa", ...folders].map((f) => {
-              const isCustom = folders.includes(f);
-              const itemsInFolder = myDramas.filter((d) => {
-                const p = getP(d.id);
-                if (f === "Watchlist") return true;
-                if (f === "Preferiti") return p.favorite;
-                if (f === "Completati") return p.watched === d.episodes;
-                if (f === "In pausa") return p.paused;
-                return (p.folders || []).includes(f);
-              });
-              const thumbs = itemsInFolder.slice(0, 3);
-              return (
-                <div
-                  key={f}
-                  onTouchStart={(e) => {
-                    if (!isCustom) return;
-                    const t = e.touches[0];
-                    setTouchStartPos({ name: f, x: t.clientX, y: t.clientY });
-                  }}
-                  onTouchEnd={(e) => {
-                    if (!isCustom || !touchStartPos || touchStartPos.name !== f) return;
-                    const t = e.changedTouches[0];
-                    const dx = t.clientX - touchStartPos.x;
-                    const dy = t.clientY - touchStartPos.y;
-                    setTouchStartPos(null);
-                    if (Math.abs(dx) > 45 || Math.abs(dy) > 45) {
-                      const idx = folders.indexOf(f);
-                      if (Math.abs(dy) > Math.abs(dx)) {
-                        const step = dy > 0 ? 2 : -2;
-                        const target = Math.max(0, Math.min(folders.length - 1, idx + step));
-                        reorderFolders(f, folders[target]);
-                      } else {
-                        const step = dx > 0 ? 1 : -1;
-                        const target = Math.max(0, Math.min(folders.length - 1, idx + step));
-                        reorderFolders(f, folders[target]);
-                      }
-                    }
-                  }}
-                  draggable={isCustom}
-                  onDragStart={() => isCustom && setDragFolder(f)}
-                  onDragOver={(e) => { if (isCustom && dragFolder) e.preventDefault(); }}
-                  onDrop={() => {
-                    if (isCustom && dragFolder && dragFolder !== f) {
-                      reorderFolders(dragFolder, f);
-                    }
-                    setDragFolder(null);
-                  }}
-                  onDragEnd={() => setDragFolder(null)}
-                  className="sk-card"
-                  style={{
-                    padding: "12px",
-                    marginBottom: 0,
-                    cursor: "pointer",
-                    overflow: "hidden",
-                    borderRadius: "28px",
-                    userSelect: "none",
-                    WebkitUserSelect: "none",
-                    WebkitTouchCallout: "none",
-                    border: dragFolder === f || touchStartPos?.name === f ? "2px dashed #e63973" : "1px solid #f0cbd8",
-                    boxShadow: "0 6px 18px rgba(230, 57, 115, 0.08)"
-                  }}
-                  onClick={() => { setActiveFolder(f); setListSearch(""); setNav("Lists"); }}
-                >
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "5px", height: "80px", borderRadius: "18px", overflow: "hidden", background: "#fce8ef", marginBottom: "9px", pointerEvents: "none" }}>
-                    {[0, 1, 2].map((idx) => (
-                      <div key={idx} style={{ width: "100%", height: "100%", background: "#f8d7e3" }}>
-                        {thumbs[idx]?.image && (
-                          <img src={thumbs[idx].image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", pointerEvents: "none" }} />
+                         <div className="sk-sec-bar">
+                <div><h2>Le mie liste e cartelle</h2><p>Trascina con il dito o usa le frecce per spostarle</p></div>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "12px", marginBottom: "22px" }}>
+                {["Watchlist", "Preferiti", "Completati", "In pausa", ...folders].map((f) => {
+                  const isCustom = folders.includes(f);
+                  const itemsInFolder = myDramas.filter((d) => {
+                    const p = getP(d.id);
+                    if (f === "Watchlist") return true;
+                    if (f === "Preferiti") return p.favorite;
+                    if (f === "Completati") return p.watched === d.episodes;
+                    if (f === "In pausa") return p.paused;
+                    return (p.folders || []).includes(f);
+                  });
+                  if (!isCustom && itemsInFolder.length === 0 && f !== "Watchlist" && f !== "Completati") {
+                    return null;
+                  }
+                  const thumbs = itemsInFolder.slice(0, 3);
+
+                  return (
+                    <div
+                      key={f}
+                      onTouchStart={(e) => {
+                        if (!isCustom) return;
+                        const t = e.touches[0];
+                        setTouchStartPos({ name: f, x: t.clientX, y: t.clientY });
+                      }}
+                      onTouchEnd={(e) => {
+                        if (!isCustom || !touchStartPos || touchStartPos.name !== f) return;
+                        const t = e.changedTouches[0];
+                        const dx = t.clientX - touchStartPos.x;
+                        const dy = t.clientY - touchStartPos.y;
+                        setTouchStartPos(null);
+                        if (Math.abs(dx) > 45 || Math.abs(dy) > 45) {
+                          const idx = folders.indexOf(f);
+                          if (Math.abs(dy) > Math.abs(dx)) {
+                            const step = dy > 0 ? 2 : -2;
+                            const target = Math.max(0, Math.min(folders.length - 1, idx + step));
+                            reorderFolders(f, folders[target]);
+                          } else {
+                            const step = dx > 0 ? 1 : -1;
+                            const target = Math.max(0, Math.min(folders.length - 1, idx + step));
+                            reorderFolders(f, folders[target]);
+                          }
+                        }
+                      }}
+                      draggable={isCustom}
+                      onDragStart={() => isCustom && setDragFolder(f)}
+                      onDragOver={(e) => { if (isCustom && dragFolder) e.preventDefault(); }}
+                      onDrop={() => {
+                        if (isCustom && dragFolder && dragFolder !== f) {
+                          reorderFolders(dragFolder, f);
+                        }
+                        setDragFolder(null);
+                      }}
+                      onDragEnd={() => setDragFolder(null)}
+                      className="sk-card"
+                      style={{
+                        padding: "12px",
+                        marginBottom: 0,
+                        cursor: "pointer",
+                        overflow: "hidden",
+                        borderRadius: "28px",
+                        userSelect: "none",
+                        WebkitUserSelect: "none",
+                        WebkitTouchCallout: "none",
+                        border: dragFolder === f || touchStartPos?.name === f ? "2px dashed #e63973" : "1px solid #f0cbd8",
+                        boxShadow: "0 6px 18px rgba(230, 57, 115, 0.08)"
+                      }}
+                      onClick={() => { setActiveFolder(f); setListSearch(""); setNav("Lists"); }}
+                    >
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "5px", height: "80px", borderRadius: "18px", overflow: "hidden", background: "#fce8ef", marginBottom: "9px", pointerEvents: "none" }}>
+                        {[0, 1, 2].map((idx) => (
+                          <div key={idx} style={{ width: "100%", height: "100%", background: "#f8d7e3" }}>
+                            {thumbs[idx]?.image && (
+                              <img src={thumbs[idx].image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", pointerEvents: "none" }} />
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "4px" }}>
+                        <div style={{ minWidth: 0 }}>
+                          <strong style={{ display: "block", fontSize: "0.94rem", color: "#1f171b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                            {secretFolders.includes(f) ? "🔒 " : ""}{f}
+                          </strong>
+                          <span style={{ fontSize: "0.74rem", color: "#7a5c68", fontWeight: 700 }}>{itemsInFolder.length} titoli</span>
+                        </div>
+                        {isCustom && (
+                          <div style={{ display: "flex", gap: "3px", flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
+                            {folders.length > 1 && (
+                              <>
+                                <button
+                                  onClick={() => {
+                                    const i = folders.indexOf(f);
+                                    if (i > 0) reorderFolders(f, folders[i - 1]);
+                                  }}
+                                  style={{ width: "22px", height: "22px", borderRadius: "50%", border: "1px solid #efd0dc", background: "#fdf6f8", color: "#e63973", fontSize: "0.65rem", fontWeight: 900, cursor: "pointer" }}
+                                  title="Sposta indietro"
+                                >
+                                  ◀
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    const i = folders.indexOf(f);
+                                    if (i < folders.length - 1) reorderFolders(f, folders[i + 1]);
+                                  }}
+                                  style={{ width: "22px", height: "22px", borderRadius: "50%", border: "1px solid #efd0dc", background: "#fdf6f8", color: "#e63973", fontSize: "0.65rem", fontWeight: 900, cursor: "pointer" }}
+                                  title="Sposta avanti"
+                                >
+                                  ▶
+                                </button>
+                              </>
+                            )}
+                            <button
+                              onClick={() => {
+                                if (!window.confirm(`Vuoi eliminare la cartella "${f}"? I drama al suo interno non verranno cancellati.`)) return;
+                                setFolders((prev) => prev.filter((item) => item !== f));
+                              }}
+                              style={{ width: "22px", height: "22px", borderRadius: "50%", border: "1px solid #efd0dc", background: "#fff1f5", color: "#9f1239", fontSize: "0.65rem", cursor: "pointer" }}
+                              title="Elimina cartella"
+                            >
+                              🗑️
+                            </button>
+                          </div>
                         )}
                       </div>
-                    ))}
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "4px" }}>
-                    <div style={{ minWidth: 0 }}>
-                      <strong style={{ display: "block", fontSize: "0.94rem", color: "#1f171b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                        {secretFolders.includes(f) ? "🔒 " : ""}{f}
-                      </strong>
-                      <span style={{ fontSize: "0.74rem", color: "#7a5c68", fontWeight: 700 }}>{itemsInFolder.length} titoli</span>
                     </div>
-                    {isCustom && folders.length > 1 && (
-                      <div style={{ display: "flex", gap: "3px", flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
-                        <button
-                          onClick={() => {
-                            const i = folders.indexOf(f);
-                            if (i > 0) reorderFolders(f, folders[i - 1]);
-                          }}
-                          style={{ width: "22px", height: "22px", borderRadius: "50%", border: "1px solid #efd0dc", background: "#fdf6f8", color: "#e63973", fontSize: "0.65rem", fontWeight: 900, cursor: "pointer" }}
-                          title="Sposta indietro"
-                        >
-                          ◀
-                        </button>
-                        <button
-                          onClick={() => {
-                            const i = folders.indexOf(f);
-                            if (i < folders.length - 1) reorderFolders(f, folders[i + 1]);
-                          }}
-                          style={{ width: "22px", height: "22px", borderRadius: "50%", border: "1px solid #efd0dc", background: "#fdf6f8", color: "#e63973", fontSize: "0.65rem", fontWeight: 900, cursor: "pointer" }}
-                          title="Sposta avanti"
-                        >
-                          ▶
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                  );
+                })}
+              </div>
+          
 
-          {myDramas.length > 0 && (
-            <>
-              <div className="sk-sec-bar">
-                <div><h2>Le mie serie</h2></div>
-                <span className="sk-sec-link" onClick={() => setNav("Lists")}>Vedi tutto ({myDramas.length})</span>
-              </div>
-              <div className="sk-carousel">
-                {myDramas.slice(0, 15).map((d) => (
-                  <div className="sk-poster" key={d.id} onClick={() => openDrama(d)}>
-                    <img src={d.image} alt={d.title} />
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
 
           <div className="sk-sec-bar">
             <div><h2>Community Fan & Storie</h2><p>Tocca l'anello rosa per vedere la Storia di un utente</p></div>
