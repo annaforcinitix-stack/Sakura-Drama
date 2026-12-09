@@ -940,7 +940,34 @@ const openPrivateChat = async (target: any) => {
     setPrivateChatLoading(false);
   }
 };
-  
+ const loadPrivateInbox = async () => {
+  if (!user) {
+    setPrivateInbox([]);
+    return;
+  }
+
+  setPrivateInboxLoading(true);
+
+  try {
+    const response = await dbFetch(
+      `/userPrivateConversations/${user.uid}.json`
+    );
+
+    if (!response.ok) {
+      throw new Error("Impossibile caricare i messaggi.");
+    }
+
+    const data = await response.json();
+    const items = Object.values(data || {}) as PrivateInboxItem[];
+
+    setPrivateInbox(items);
+  } catch (error) {
+    console.error(error);
+    alert("Non riesco a caricare i tuoi messaggi.");
+  } finally {
+    setPrivateInboxLoading(false);
+  }
+}; 
 
  const sendPrivateMessage = async () => {
   if (!user || !activePrivateConversation || !privateMessageText.trim()) return;
