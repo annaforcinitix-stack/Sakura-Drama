@@ -3222,6 +3222,14 @@ useEffect(() => {
               >
                 {followingUids.includes(viewingProfile.uid) ? "✓ Seguito" : "+ Segui utente"}
               </button>
+              <button
+  className="sk-btn-main"
+  style={{ marginTop: "12px", width: "100%" }}
+  onClick={() => openPrivateChat(viewingProfile)}
+  disabled={privateChatLoading}
+>
+  {privateChatLoading ? "Apro la chat..." : "✉️ Invia messaggio"}
+</button>
             </div>
 
             {viewingProfile.isPrivate ? (
