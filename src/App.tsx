@@ -45,6 +45,8 @@ type PrivateInboxItem = {
   otherUid: string;
   otherNick: string;
   otherAvatar?: string;
+  lastReadAt?: number;
+  unreadCount?: number;
 };
 
 type StoryItem = { dramaId: number; dramaTitle: string; dramaImage: string; epText: string; caption: string; createdAt: number; };
