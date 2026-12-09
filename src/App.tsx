@@ -2275,20 +2275,119 @@ useEffect(() => {
   </p>
 </div>
           
-          <div className="sk-pills">
-            {[
-              { id: "KR", label: "K-DRAMA" },
-              { id: "ANIME", label: "ANIME" },
-              { id: "TH|TW", label: "BL & THAI" },
-              { id: "CN", label: "C-DRAMA" },
-              { id: "JP", label: "J-DRAMA" },
-              { id: "", label: "TUTTI" }
-            ].map((c) => (
-              <button key={c.label} className={`sk-pill ${fCountry === c.id && !hasCustomFilter ? "active" : ""}`} onClick={() => { setFCountry(c.id); setQuery(""); setFGenre(""); setFSeason(""); setFStatus(""); setFProvider(""); setFYear(""); applyDiscover(1, c.id, "", "", "", "", "", fSort); }}>
-                {c.label}
-              </button>
-            ))}
-          </div>
+                        <div style={{ marginTop: "8px", marginBottom: "14px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+                  <strong style={{ fontSize: "0.95rem", color: "#581128" }}>Regioni</strong>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFCountry(""); setQuery(""); setFGenre(""); setFSeason("");
+                      setFStatus(""); setFProvider(""); setFYear("");
+                      applyDiscover(1, "", "", "", "", "", "", fSort);
+                    }}
+                    style={{ background: "none", border: "none", color: "#be185d", fontSize: "0.78rem", fontWeight: 700, cursor: "pointer" }}
+                  >
+                    Tutte le regioni
+                  </button>
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "10px", marginBottom: "10px" }}>
+                  {[
+                    { id: "KR", label: "Corea del Sud", sub: "K-Drama", bg: "linear-gradient(135deg, #9f1239 0%, #e11d48 100%)" },
+                    { id: "CN", label: "Cina", sub: "C-Drama", bg: "linear-gradient(135deg, #be185d 0%, #f43f5e 100%)" },
+                    { id: "JP", label: "Giappone", sub: "J-Drama", bg: "linear-gradient(135deg, #c2410c 0%, #fb7185 100%)" },
+                    { id: "TH|TW", label: "BL & Thailandia", sub: "Thai & Taiwan", bg: "linear-gradient(135deg, #86198f 0%, #db2777 100%)" }
+                  ].map((reg) => {
+                    const isActive = fCountry === reg.id && !hasCustomFilter;
+                    return (
+                      <button
+                        key={reg.id}
+                        type="button"
+                        onClick={() => {
+                          setFCountry(reg.id); setQuery(""); setFGenre(""); setFSeason("");
+                          setFStatus(""); setFProvider(""); setFYear("");
+                          applyDiscover(1, reg.id, "", "", "", "", "", fSort);
+                        }}
+                        style={{
+                          background: reg.bg,
+                          border: isActive ? "2.5px solid #4c0519" : "1px solid rgba(255,255,255,0.25)",
+                          borderRadius: "16px",
+                          padding: "14px 12px",
+                          textAlign: "left",
+                          color: "#ffffff",
+                          boxShadow: isActive ? "0 8px 18px rgba(159, 18, 57, 0.32)" : "0 4px 12px rgba(159, 18, 57, 0.14)",
+                          cursor: "pointer",
+                          position: "relative",
+                          overflow: "hidden"
+                        }}
+                      >
+                        <span style={{ display: "block", fontSize: "0.92rem", fontWeight: 800, lineHeight: 1.2 }}>
+                          {reg.label}
+                        </span>
+                        <span style={{ display: "block", fontSize: "0.72rem", opacity: 0.88, marginTop: "3px", fontWeight: 600 }}>
+                          {reg.sub}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="sk-pills" style={{ marginBottom: "14px" }}>
+                  {[
+                    { id: "ANIME", label: "🌸 ANIME" },
+                    { id: "", label: "✨ TUTTI I TITOLI" }
+                  ].map((c) => (
+                    <button
+                      key={c.label}
+                      className={`sk-pill ${fCountry === c.id && !hasCustomFilter ? "active" : ""}`}
+                      onClick={() => {
+                        setFCountry(c.id); setQuery(""); setFGenre(""); setFSeason("");
+                        setFStatus(""); setFProvider(""); setFYear("");
+                        applyDiscover(1, c.id, "", "", "", "", "", fSort);
+                      }}
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                  <strong style={{ fontSize: "0.95rem", color: "#581128" }}>Generi</strong>
+                </div>
+                <div style={{ display: "flex", gap: "8px", overflowX: "auto", paddingBottom: "4px" }}>
+                  {[
+                    { id: "35", label: "Commedia romantica" },
+                    { id: "18", label: "Drama" },
+                    { id: "10765", label: "Fantasia & Sci-Fi" },
+                    { id: "80", label: "Crime & Mistero" },
+                    { id: "10759", label: "Azione" }
+                  ].map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => {
+                        setFCountry(""); setQuery(""); setFGenre(g.id); setFSeason("");
+                        setFStatus(""); setFProvider(""); setFYear("");
+                        applyDiscover(1, "", g.id, "", "", "", "", fSort);
+                      }}
+                      style={{
+                        flexShrink: 0,
+                        padding: "11px 16px",
+                        borderRadius: "14px",
+                        border: fGenre === g.id ? "1.5px solid #9f1239" : "1px solid #f0cbd8",
+                        background: fGenre === g.id ? "#9f1239" : "#fff5f8",
+                        color: fGenre === g.id ? "#ffffff" : "#6b1530",
+                        fontSize: "0.82rem",
+                        fontWeight: 700,
+                        cursor: "pointer"
+                      }}
+                    >
+                      {g.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+          
                     <details className="sk-filter-panel">
   <summary className="sk-filter-trigger">
     <span>🌸 Filtri e ricerca avanzata</span>
