@@ -1833,8 +1833,10 @@ setActorResults([]);
 useEffect(() => {
   if (user) {
     loadCommunity();
+    loadCommunityPosts();
   } else {
     setCommunityUsers([]);
+    setCommunityPosts([]);
   }
 }, [user]);
     const translateToIt = async (txt: string): Promise<string> => {
