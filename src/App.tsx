@@ -3639,8 +3639,7 @@ useEffect(() => {
               <span style={{ fontSize: "0.72rem", color: "#7a5c68", fontWeight: 700 }}>Tempo totale</span>
                     </div>
       </div>
-      </div>
-      </div>
+      
       </>
       )}
       {nav === "Community" && (
