@@ -3572,7 +3572,10 @@ useEffect(() => {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px", marginBottom: "18px" }}>
             <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0, borderRadius: "22px" }}>
               <strong style={{ display: "block", fontSize: "1.25rem", color: "#1f171b" }}>{totEp}</strong>
-                                            
+                  </div>
+          </div>
+        </>
+      )}                                      
               {nav === "Community" && (
         <>
           
