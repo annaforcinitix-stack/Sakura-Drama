@@ -3526,9 +3526,13 @@ useEffect(() => {
                     </div>
         </>
       )}
-      
-  }}>
-    IL MONDO SAKURA
+              {nav === "Community" && (
+          <>
+            <div style={{ padding: "8px 4px 18px", marginBottom: "8px" }}>
+              <p style={{ margin: "0 0 6px", color: "#89647f", fontSize: "0.72rem", fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase" }}>
+                IL MONDO SAKURA
+                
+        
   </p>
   <h1 style={{
     margin: "0 0 8px",
