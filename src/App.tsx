@@ -3894,10 +3894,11 @@ useEffect(() => {
           </div>
         )}
 
-         </>
-            
+                 </>
+        )}
+
         </>
-      )}
+      )} 
             {showStoryCreator && (
         <div className="sk-overlay" style={{ zIndex: 10025 }}>
           <div className="sk-modal">
