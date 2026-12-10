@@ -3651,10 +3651,42 @@ useEffect(() => {
           <div style={{ fontSize: "0.7rem", color: "#9b7886" }}>{new Date(post.createdAt).toLocaleString("it-IT")}</div>
         </div>
       </div>
-      {post.text && <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: "0 0 12px", lineHeight: 1.5 }}>{post.text}</p>}
-      {post.imageUrl && (
-        <img src={post.imageUrl} alt="Foto del post" style={{ width: "100%", maxHeight: "420px", objectFit: "contain", borderRadius: "14px", background: "#fce8ef", marginBottom: "10px" }} />
-      )}
+      {post.spoiler && !revealedCommunityPostIds.includes(post.id) ? (
+  <button
+    type="button"
+    onClick={() => setRevealedCommunityPostIds((old) => [...old, post.id])}
+    style={{
+      width: "100%",
+      padding: "28px 16px",
+      border: "1px solid #e8b8ca",
+      borderRadius: "16px",
+      background: "linear-gradient(135deg, #fce8ef, #f8d5e3)",
+      color: "#8c1d40",
+      cursor: "pointer",
+      textAlign: "center",
+      marginBottom: "12px"
+    }}
+  >
+    <span style={{ display: "block", fontSize: "2rem" }}>🙈</span>
+    <strong>Questo post contiene spoiler</strong>
+    <span style={{ display: "block", marginTop: "6px", fontSize: "0.85rem" }}>
+      {post.spoilerEpisode ? post.spoilerEpisode + " · " : ""}
+      Tocca per mostrare
+    </span>
+  </button>
+) : (
+  <>
+    {post.spoiler && (
+      <div style={{ color: "#9b7886", fontSize: "0.78rem", marginBottom: "8px" }}>
+        👀 Spoiler mostrato
+      </div>
+    )}
+    {post.text && <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: "0 0 12px", lineHeight: 1.5 }}>{post.text}</p>}
+    {post.imageUrl && (
+      <img src={post.imageUrl} alt="Foto del post" style={{ width: "100%", maxHeight: "420px", objectFit: "contain", borderRadius: "14px", background: "#fce8ef", marginBottom: "10px" }} />
+    )}
+  </>
+)}
       <button
         type="button"
         onClick={() => toggleCommunityLike(post)}
