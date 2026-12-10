@@ -5,17 +5,17 @@
   color-scheme: light;
 
   /* Brand palette */
-  --sakura-rose-50: #fff7f9;
-  --sakura-rose-100: #fce8ef;
-  --sakura-rose-200: #f4cbd8;
-  --sakura-rose-300: #e9a9bd;
-  --sakura-rose-500: #d65b83;
-  --sakura-rose-600: #bd3f6b;
-  --sakura-burgundy-700: #8c1d40;
-  --sakura-burgundy-800: #6f1735;
-  --sakura-burgundy-900: #571735;
-  --sakura-ivory: #fffdfb;
-  --sakura-paper: #fdf6f8;
+--sakura-rose-50: #fbf7f5;
+--sakura-rose-100: #f2e9ee;
+--sakura-rose-200: #e5d5df;
+--sakura-rose-300: #d3b8ca;
+--sakura-rose-500: #a982a0;
+--sakura-rose-600: #89647f;
+--sakura-burgundy-700: #69485f;
+--sakura-burgundy-800: #53394f;
+--sakura-burgundy-900: #3f2d3d;
+--sakura-ivory: #fffaf5;
+--sakura-paper: #f7f1ed;
 
   /* Semantic surfaces and text */
   --sakura-color-primary: var(--sakura-burgundy-700);
@@ -25,8 +25,9 @@
   --sakura-color-surface-soft: var(--sakura-rose-50);
   --sakura-color-text: #1f171b;
   --sakura-color-text-muted: #796a71;
-  --sakura-color-border: #f0cbd8;
-  --sakura-color-focus: #bd3f6b;
+    --sakura-color-border: #e8dce2;
+  --sakura-color-focus: #89647f;
+   
 
   /* Shape, spacing, and elevation */
   --sakura-radius-sm: 0.625rem;
