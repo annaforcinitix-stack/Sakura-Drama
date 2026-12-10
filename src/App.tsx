@@ -3315,9 +3315,8 @@ useEffect(() => {
           </div>
         </>
       )}
-            {(nav === "Profile" || nav === "Community") && (
-        <>
-          {nav === "Profile" && (
+                   {nav === "Profile" && (
+            
           <div style={{ position: "relative", marginBottom: "56px" }}>
             <div style={{ height: "205px", borderRadius: "24px", overflow: "hidden", background: "linear-gradient(135deg, #ffd1e2, #ffeaf1)", position: "relative" }}>
               {cover && (
@@ -3640,9 +3639,11 @@ useEffect(() => {
             </div>
           </div>
                                                  
-           )}
-          {nav === "Community" && (
-            <>    
+                   </div>
+      )}
+      {nav === "Community" && (
+        <div style={{ position: "relative", marginBottom: "56px" }}>
+          
 <div className="sk-card" style={{ padding: "16px", borderRadius: "22px", marginBottom: "18px" }}>
   <h2 style={{ margin: "0 0 12px", color: "#8c1d40", fontSize: "1.1rem" }}>💗 Bacheca Community</h2>
   <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
@@ -4939,10 +4940,8 @@ const isMine = !!user && m.uid === user.uid;
 
             </div>
           </div>
-             </>
-)}
-</>
-)} 
+                   )}
+
       <nav className="sk-nav-float">
         <button className={nav === "Discover" ? "active" : ""} onClick={() => setNav("Discover")}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
