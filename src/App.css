@@ -1232,3 +1232,42 @@ h1, h2, h3, strong {
   background: #f2e9ee !important;
   color: #69485f !important;
 }
+/* ===== NAVIGAZIONE SAKURA — 6 SEZIONI ===== */
+
+.sk-nav-float {
+  display: flex !important;
+  justify-content: space-between !important;
+  gap: 2px !important;
+  padding: 7px 5px !important;
+  overflow: hidden;
+}
+
+.sk-nav-float button {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  padding: 6px 1px !important;
+  gap: 4px !important;
+  font-size: 0.58rem !important;
+  white-space: nowrap !important;
+}
+
+.sk-nav-float button span {
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+}
+
+.sk-nav-float button svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+@media (max-width: 360px) {
+  .sk-nav-float button {
+    font-size: 0.53rem !important;
+  }
+
+  .sk-nav-float button svg {
+    width: 16px !important;
+    height: 16px !important;
+  }
+}
