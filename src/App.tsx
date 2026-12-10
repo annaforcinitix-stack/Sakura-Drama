@@ -66,6 +66,8 @@ type CommunityPost = {
   avatar: string;
   text: string;
   imageUrl: string;
+  spoiler?: boolean;
+  spoilerEpisode?: string;
   createdAt: number;
   likes?: Record<string, boolean>;
   comments?: Record<string, CommunityComment>;
