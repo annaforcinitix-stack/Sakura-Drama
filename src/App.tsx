@@ -2287,8 +2287,9 @@ useEffect(() => {
   }
   
   return (
-    <main className="sk-app">
-  onClick={introMusicEnabled ? playIntroSound : undefined}
+          <main className="sk-app">
+        <div className="sk-splash" onClick={introMusicEnabled ? playIntroSound : undefined}>
+          
       
         <div className="sk-splash-logo">
           <img
