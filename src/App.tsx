@@ -1207,13 +1207,15 @@ const publishCommunityPost = async () => {
 
   try {
     const post = {
-      authorUid: user.uid,
-      nick: user.nick,
-      avatar: avatar || user.avatar || "",
-      text,
-      imageUrl: communityPostImage,
-      createdAt: Date.now()
-    };
+  authorUid: user.uid,
+  nick: user.nick,
+  avatar: avatar || user.avatar || "",
+  text,
+  imageUrl: communityPostImage,
+  spoiler: communityPostSpoiler,
+  spoilerEpisode: communityPostSpoiler ? communityPostSpoilerEpisode.trim() : "",
+  createdAt: Date.now()
+};
 
     const response = await dbFetch("/communityPosts.json", {
       method: "POST",
@@ -1225,6 +1227,8 @@ const publishCommunityPost = async () => {
 
     setCommunityPostText("");
     setCommunityPostImage("");
+    setCommunityPostSpoiler(false);
+setCommunityPostSpoilerEpisode("");
     await loadCommunityPosts();
   } catch (error) {
     console.error(error);
