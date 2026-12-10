@@ -3300,8 +3300,9 @@ useEffect(() => {
           </div>
         </>
       )}
-            {nav === "Profile" && (
+            {(nav === "Profile" || nav === "Community") && (
         <>
+          {nav === "Profile" && (
           <div style={{ position: "relative", marginBottom: "56px" }}>
             <div style={{ height: "205px", borderRadius: "24px", overflow: "hidden", background: "linear-gradient(135deg, #ffd1e2, #ffeaf1)", position: "relative" }}>
               {cover && (
@@ -3521,6 +3522,8 @@ useEffect(() => {
               </button>
             </div>
           </div>
+            )}
+            {nav === "Community" && (
 <div className="sk-card" style={{ padding: "14px", borderRadius: "22px", marginBottom: "14px" }}>
   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
     <strong style={{ color: "#e63973", fontSize: "0.95rem" }}>
@@ -3599,6 +3602,9 @@ useEffect(() => {
     </div>
   )}
 </div>
+  )}
+                    {nav === "Profile" && (
+            
           <div className="sk-card" style={{ padding: "14px", borderRadius: "22px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
               <span style={{ fontSize: "0.84rem", fontWeight: 800 }}>Livello {Math.max(1, Math.floor(totEp / 16) + 1)} · Sakura Fan</span>
@@ -3623,8 +3629,9 @@ useEffect(() => {
               <span style={{ fontSize: "0.72rem", color: "#7a5c68", fontWeight: 700 }}>Tempo totale</span>
             </div>
           </div>
-                                                 
-     
+     )}                                            
+              {nav === "Community" && (
+                
 <div className="sk-card" style={{ padding: "16px", borderRadius: "22px", marginBottom: "18px" }}>
   <h2 style={{ margin: "0 0 12px", color: "#8c1d40", fontSize: "1.1rem" }}>💗 Bacheca Community</h2>
   <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
@@ -3859,6 +3866,8 @@ useEffect(() => {
               );
             })
           )}
+    )}
+    
         </>
       )}
             {showStoryCreator && (
@@ -4939,6 +4948,15 @@ const isMine = !!user && m.uid === user.uid;
         <button className={nav === "Calendar" ? "active" : ""} onClick={() => setNav("Calendar")}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
           <span>Calendario</span>
+        </button>
+                <button className={nav === "Community" ? "active" : ""} onClick={() => setNav("Community")}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="10" cy="7" r="4"/>
+            <path d="M20 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          <span>Community</span>
         </button>
         <button className={nav === "Profile" ? "active" : ""} onClick={() => setNav("Profile")}>
           {avatar.startsWith("data:") ? (
