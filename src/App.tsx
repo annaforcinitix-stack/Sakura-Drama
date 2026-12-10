@@ -50,6 +50,26 @@ type PrivateInboxItem = {
 };
 
 type StoryItem = { dramaId: number; dramaTitle: string; dramaImage: string; epText: string; caption: string; createdAt: number; };
+type CommunityComment = {
+  id: string;
+  authorUid: string;
+  nick: string;
+  avatar: string;
+  text: string;
+  createdAt: number;
+};
+
+type CommunityPost = {
+  id: string;
+  authorUid: string;
+  nick: string;
+  avatar: string;
+  text: string;
+  imageUrl: string;
+  createdAt: number;
+  likes?: Record<string, boolean>;
+  comments?: Record<string, CommunityComment>;
+};
 
 const emptyP: Prog = { watched: 0, watchedList: [], rating: 0, mood: "", note: "", favorite: false, watchlist: false, paused: false, folders: [] };
 const TMDB_KEY = "aa42ad4e52389dea86cb075582175d0d";
