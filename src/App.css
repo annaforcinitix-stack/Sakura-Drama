@@ -1145,3 +1145,90 @@ h1, h2, h3, strong {
   background: transparent;
   color: #741d3d;
 }
+/* ===== SAKURA UNIVERSE — STREAMING REFINEMENT ===== */
+
+.sk-app {
+  background: #f7f1ed !important;
+  color: #3f2d3d;
+}
+
+.sk-top-bar {
+  background: #fbf7f5 !important;
+  border: 1px solid #e8dce2;
+  border-radius: 20px;
+  box-shadow: 0 5px 18px rgba(83, 57, 79, 0.06);
+}
+
+.sk-brand-dot {
+  border-radius: 50% !important;
+  background: #fffaf5 !important;
+  border: 2px solid #d3b8ca !important;
+  box-shadow: 0 4px 14px rgba(83, 57, 79, 0.10) !important;
+}
+
+.sk-brand-pill strong,
+.sk-sec-bar h2 {
+  color: #53394f !important;
+}
+
+.sk-card {
+  background: #fffaf5 !important;
+  border: 1px solid #e8dce2 !important;
+  border-radius: 18px !important;
+  box-shadow: 0 5px 18px rgba(83, 57, 79, 0.06) !important;
+}
+
+.sk-search-bar {
+  background: #fffaf5 !important;
+  border-color: #e5d5df !important;
+  box-shadow: none !important;
+}
+
+.sk-pill {
+  background: #fbf7f5 !important;
+  color: #69485f !important;
+  border: 1px solid #e5d5df !important;
+  box-shadow: none !important;
+}
+
+.sk-pill.active {
+  background: #69485f !important;
+  color: #fffaf5 !important;
+  border-color: #69485f !important;
+}
+
+.sk-btn-main {
+  background: linear-gradient(135deg, #69485f, #89647f) !important;
+  box-shadow: 0 5px 14px rgba(83, 57, 79, 0.14) !important;
+}
+
+.sk-nav-float {
+  background: rgba(255, 250, 245, 0.97) !important;
+  border: 1px solid #e5d5df !important;
+  box-shadow: 0 8px 26px rgba(83, 57, 79, 0.12) !important;
+}
+
+.sk-nav-float button {
+  color: #89647f !important;
+}
+
+.sk-nav-float button.active {
+  color: #53394f !important;
+  background: #f2e9ee !important;
+}
+
+.sk-editorial-card {
+  background: #fffaf5 !important;
+  border-color: #e5d5df !important;
+  box-shadow: 0 5px 15px rgba(83, 57, 79, 0.10) !important;
+}
+
+.sk-set-row {
+  background: #fffaf5 !important;
+  border-color: #e5d5df !important;
+}
+
+.sk-set-ico {
+  background: #f2e9ee !important;
+  color: #69485f !important;
+}
