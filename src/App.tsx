@@ -3523,9 +3523,11 @@ useEffect(() => {
                 {isPrivateProfile ? "🔒 Privato" : "🌍 Pubblico"}
               </button>
             </div>
-          </div>
-            )}
-            {nav === "Community" && (
+                    </div>
+        </>
+      )}
+      {nav === "Community" && (
+          
 <div className="sk-card" style={{ padding: "14px", borderRadius: "22px", marginBottom: "14px" }}>
   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
     <strong style={{ color: "#e63973", fontSize: "0.95rem" }}>
