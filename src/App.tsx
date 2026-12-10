@@ -3552,85 +3552,9 @@ useEffect(() => {
     Condividi emozioni, scopri nuovi fan e parla dei tuoi drama preferiti. 🌸
   </p>
 </div>    
-<div className="sk-card" style={{ padding: "14px", borderRadius: "22px", marginBottom: "14px" }}>
-  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
-    <strong style={{ color: "#e63973", fontSize: "0.95rem" }}>
-      💌 I miei messaggi
-    </strong>
-    <button
-      onClick={loadPrivateInbox}
-      className="sk-add-pill"
-      style={{ fontSize: "0.72rem", padding: "6px 10px" }}
-    >
-      Aggiorna
-    </button>
-  </div>
-
-  {!user ? (
-    <p className="sk-muted">Accedi per vedere i tuoi messaggi privati.</p>
-  ) : privateInboxLoading ? (
-    <p className="sk-muted">Caricamento messaggi...</p>
-  ) : privateInbox.length === 0 ? (
-    <p className="sk-muted" style={{ fontSize: "0.82rem" }}>
-      Non hai ancora conversazioni. Puoi iniziare una chat dal profilo di un'altra persona.
-    </p>
-  ) : (
-    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-      {privateInbox.map((item) => (
-        <button
-          key={item.conversationId}
-          onClick={() => openPrivateChat({
-            uid: item.otherUid,
-            nick: item.otherNick,
-            avatar: item.otherAvatar
-          })}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "10px",
-            width: "100%",
-            padding: "10px",
-            border: "1px solid #efd0dc",
-            borderRadius: "14px",
-            background: "#fdf6f8",
-            color: "#1f171b",
-            textAlign: "left",
-            cursor: "pointer"
-          }}
-        >
-          {item.otherAvatar ? (
-            <img
-              src={item.otherAvatar}
-              alt=""
-              style={{ width: "38px", height: "38px", borderRadius: "50%", objectFit: "cover" }}
-            />
-          ) : (
-            <span style={{ fontSize: "1.5rem" }}>👤</span>
-          )}
-          <strong style={{ fontSize: "0.85rem" }}>{item.otherNick}</strong>
-{item.unreadCount ? (
-  <span style={{
-    background: "#e63973",
-    color: "white",
-    borderRadius: "50%",
-    minWidth: "22px",
-    height: "22px",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: "0.72rem",
-    fontWeight: 800
-  }}>
-    {item.unreadCount}
-  </span>
-) : null}
-          <span style={{ marginLeft: "auto", color: "#e63973" }}>Apri ›</span>
-        </button>
-      ))}
-    </div>
-  )}
-</div>
-  )}
+          </>
+        )}
+          
                     {nav === "Profile" && (
             <>
               
@@ -3648,19 +3572,7 @@ useEffect(() => {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px", marginBottom: "18px" }}>
             <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0, borderRadius: "22px" }}>
               <strong style={{ display: "block", fontSize: "1.25rem", color: "#1f171b" }}>{totEp}</strong>
-              <span style={{ fontSize: "0.72rem", color: "#7a5c68", fontWeight: 700 }}>Episodi</span>
-            </div>
-            <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0, borderRadius: "22px" }}>
-              <strong style={{ display: "block", fontSize: "1.25rem", color: "#1f171b" }}>{doneCount}</strong>
-              <span style={{ fontSize: "0.72rem", color: "#7a5c68", fontWeight: 700 }}>Completati</span>
-            </div>
-            <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0, borderRadius: "22px" }}>
-              <strong style={{ display: "block", fontSize: "1.25rem", color: "#1f171b" }}>{totEp}h</strong>
-              <span style={{ fontSize: "0.72rem", color: "#7a5c68", fontWeight: 700 }}>Tempo totale</span>
-            </div>
-          </div>
-              </>
-     )}                                            
+                                            
               {nav === "Community" && (
         <>
           
