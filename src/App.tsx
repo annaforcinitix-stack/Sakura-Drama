@@ -277,82 +277,14 @@ const [privateChatTarget, setPrivateChatTarget] = useState<any | null>(null);
     return () => window.removeEventListener("beforeinstallprompt", handler);
   }, []);
     
-  const playIntroSound = () => {
+    const playIntroSound = () => {
     try {
-      const Ctx = window.AudioContext || (window as any).webkitAudioContext;
-      if (!Ctx) return;
-      const ctx = new Ctx();
-      if (ctx.state === "suspended") ctx.resume();
-
-      const master = ctx.createGain();
-      master.gain.setValueAtTime(0.42, ctx.currentTime);
-      master.connect(ctx.destination);
-
-      const delay = ctx.createDelay();
-      delay.delayTime.setValueAtTime(0.28, ctx.currentTime);
-      const feedback = ctx.createGain();
-      feedback.gain.setValueAtTime(0.32, ctx.currentTime);
-      const filter = ctx.createBiquadFilter();
-      filter.type = "lowpass";
-      filter.frequency.setValueAtTime(1400, ctx.currentTime);
-
-      delay.connect(filter);
-      filter.connect(feedback);
-      feedback.connect(delay);
-      filter.connect(master);
-
-      const playVelvetNote = (freq: number, start: number, dur: number, vol: number) => {
-        const osc1 = ctx.createOscillator();
-        const osc2 = ctx.createOscillator();
-        const env = ctx.createGain();
-
-        osc1.type = "sine";
-        osc1.frequency.setValueAtTime(freq, start);
-
-        osc2.type = "sine";
-        osc2.frequency.setValueAtTime(freq * 1.002, start);
-
-        env.gain.setValueAtTime(0.0001, start);
-        env.gain.exponentialRampToValueAtTime(vol, start + 0.06);
-        env.gain.exponentialRampToValueAtTime(vol * 0.45, start + dur * 0.45);
-        env.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-
-        osc1.connect(env);
-        osc2.connect(env);
-        env.connect(master);
-        env.connect(delay);
-
-        osc1.start(start);
-        osc2.start(start);
-        osc1.stop(start + dur + 0.08);
-        osc2.stop(start + dur + 0.08);
-      };
-
-      const now = ctx.currentTime + 0.05;
-
-      const chords = [
-        { notes: [174.61, 261.63, 329.63], t: 0.0, dur: 1.5 },
-        { notes: [196.00, 293.66, 392.00], t: 1.35, dur: 1.5 },
-        { notes: [164.81, 246.94, 392.00], t: 2.70, dur: 1.7 }
-      ];
-      chords.forEach(({ notes, t, dur }) => {
-        notes.forEach((f) => playVelvetNote(f, now + t, dur, 0.045));
-      });
-
-      const melody = [
-        [659.25, 0.05, 0.7],
-        [783.99, 0.35, 0.7],
-        [987.77, 0.65, 0.9],
-        [880.00, 1.05, 0.8],
-        [783.99, 1.40, 0.7],
-        [659.25, 1.75, 0.8],
-        [587.33, 2.10, 0.8],
-        [659.25, 2.45, 0.9],
-        [783.99, 2.85, 1.4]
-      ];
-      melody.forEach(([f, t, dur]) => playVelvetNote(f, now + t, dur, 0.12));
+      const audio = new Audio("/intro.mp3");
+      audio.volume = 0.85;
+      audio.play().catch(() => {});
     } catch {}
   };
+  
   
   
 
