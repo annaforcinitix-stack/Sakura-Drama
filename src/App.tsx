@@ -267,6 +267,7 @@ const [privateMessages, setPrivateMessages] = useState<PrivateMessage[]>([]);
 const [privateMessageText, setPrivateMessageText] = useState("");
 const [privateChatLoading, setPrivateChatLoading] = useState(false);
 const [privateChatTarget, setPrivateChatTarget] = useState<any | null>(null);
+  const [introMusicEnabled, setIntroMusicEnabled] = useState(true);
   useEffect(() => {
     const handler = (e: any) => {
       e.preventDefault();
@@ -275,25 +276,73 @@ const [privateChatTarget, setPrivateChatTarget] = useState<any | null>(null);
     window.addEventListener("beforeinstallprompt", handler);
     return () => window.removeEventListener("beforeinstallprompt", handler);
   }, []);
-    const playIntroSound = () => {
-    try {
-      const Ctx = window.AudioContext || (window as any).webkitAudioContext;
-      const ctx = new Ctx();
-      [261.63, 329.63, 392.00, 523.25].forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.09);
-        gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.09);
-        gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + i * 0.09 + 0.05);
-        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.09 + 1.1);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + i * 0.09);
-        osc.stop(ctx.currentTime + i * 0.09 + 1.15);
-      });
-    } catch {}
-  };
+    
+const playIntroSound = () => {
+  try {
+    const Ctx = window.AudioContext || (window as any).webkitAudioContext;
+    const ctx = new Ctx();
+
+    const playNote = (
+      frequency: number,
+      start: number,
+      duration: number,
+      volume: number,
+      type: OscillatorType
+    ) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(frequency, start);
+
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.exponentialRampToValueAtTime(volume, start + 0.035);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(start);
+      osc.stop(start + duration + 0.05);
+    };
+
+    if (ctx.state === "suspended") {
+      ctx.resume();
+    }
+
+    const now = ctx.currentTime;
+
+    // Melodia romantica di pianoforte
+    const pianoNotes = [
+      [523.25, 0],
+      [659.25, 0.32],
+      [783.99, 0.64],
+      [659.25, 0.96],
+      [587.33, 1.28],
+      [698.46, 1.60],
+      [880.00, 1.92],
+      [783.99, 2.24],
+      [659.25, 2.65]
+    ];
+
+    pianoNotes.forEach(([freq, delay]) => {
+      playNote(freq, now + delay, 0.75, 0.10, "triangle");
+    });
+
+    // Piccoli campanellini delicati
+    const bells = [
+      [1046.50, 0.48],
+      [1318.51, 1.45],
+      [1567.98, 2.35],
+      [1318.51, 3.05]
+    ];
+
+    bells.forEach(([freq, delay]) => {
+      playNote(freq, now + delay, 1.1, 0.045, "sine");
+    });
+  } catch {}
+};
+  
 
   useEffect(() => { localStorage.setItem("sakura_v3_folders", JSON.stringify(folders)); }, [folders]);
   useEffect(() => { localStorage.setItem("sakura_v3_dramas", JSON.stringify(myDramas)); }, [myDramas]);
@@ -2239,7 +2288,8 @@ useEffect(() => {
   
   return (
     <main className="sk-app">
-      <div className="sk-splash" onClick={playIntroSound}>
+  onClick={introMusicEnabled ? playIntroSound : undefined}
+      
         <div className="sk-splash-logo">
           <img
   src="/image_148bab52.jpg"
@@ -2252,8 +2302,28 @@ useEffect(() => {
   }}
 />
           <h1>SAKURA UNIVERSE</h1>
-          <div className="sk-splash-bar" />
-        </div>
+          <div className="sk-splash-bar" /></div>
+          <button
+  type="button"
+  onClick={(e) => {
+    e.stopPropagation();
+    setIntroMusicEnabled((enabled) => !enabled);
+  }}
+  style={{
+    position: "absolute",
+    bottom: "38px",
+    border: "1px solid #cdb5c5",
+    borderRadius: "24px",
+    padding: "9px 18px",
+    background: "#fffaf7cc",
+    color: "#69485f",
+    fontSize: "13px",
+    cursor: "pointer"
+  }}
+>
+  {introMusicEnabled ? "♫ Musica attiva · Disattiva" : "♫ Musica disattivata · Attiva"}
+</button>
+      
       </div>
 
       {nav === "Discover" && (
