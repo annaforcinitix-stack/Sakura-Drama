@@ -267,7 +267,9 @@ const [privateMessages, setPrivateMessages] = useState<PrivateMessage[]>([]);
 const [privateMessageText, setPrivateMessageText] = useState("");
 const [privateChatLoading, setPrivateChatLoading] = useState(false);
 const [privateChatTarget, setPrivateChatTarget] = useState<any | null>(null);
-  const [introMusicEnabled, setIntroMusicEnabled] = useState(true);
+   const [introMusicEnabled, setIntroMusicEnabled] = useState(() => localStorage.getItem("sakura_intro_music") !== "off");
+  const introAudioRef = useRef<HTMLAudioElement | null>(null);
+
   useEffect(() => {
     const handler = (e: any) => {
       e.preventDefault();
@@ -276,24 +278,36 @@ const [privateChatTarget, setPrivateChatTarget] = useState<any | null>(null);
     window.addEventListener("beforeinstallprompt", handler);
     return () => window.removeEventListener("beforeinstallprompt", handler);
   }, []);
-    
-    const playIntroSound = () => {
+
+  const playIntroSound = () => {
+    if (!introMusicEnabled) return;
     try {
-      const audio = new Audio("/intro.mp3");
-      audio.volume = 0.85;
-      audio.play().catch(() => {});
+      if (!introAudioRef.current) {
+        introAudioRef.current = new Audio("/intro.mp3");
+        introAudioRef.current.volume = 0.85;
+      }
+      introAudioRef.current.play().catch(() => {});
     } catch {}
   };
-  
-    useEffect(() => {
-    if (!introMusicEnabled) return;
+
+  useEffect(() => {
+    localStorage.setItem("sakura_intro_music", introMusicEnabled ? "on" : "off");
+    if (!introMusicEnabled) {
+      if (introAudioRef.current) {
+        introAudioRef.current.pause();
+        introAudioRef.current.currentTime = 0;
+      }
+      return;
+    }
     let played = false;
     const tryPlay = () => {
-      if (played) return;
+      if (played || !introMusicEnabled) return;
       try {
-        const audio = new Audio("/intro.mp3");
-        audio.volume = 0.85;
-        const p = audio.play();
+        if (!introAudioRef.current) {
+          introAudioRef.current = new Audio("/intro.mp3");
+          introAudioRef.current.volume = 0.85;
+        }
+        const p = introAudioRef.current.play();
         if (p !== undefined) {
           p.then(() => {
             played = true;
@@ -305,7 +319,8 @@ const [privateChatTarget, setPrivateChatTarget] = useState<any | null>(null);
     tryPlay();
     window.addEventListener("pointerdown", tryPlay, { passive: true });
     return () => window.removeEventListener("pointerdown", tryPlay);
-  }, []);
+  }, [introMusicEnabled]);
+  
   
   
 
