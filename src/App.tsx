@@ -3639,10 +3639,7 @@ useEffect(() => {
             </div>
           </div>
                                                  
-           </>
-      )}
-      {nav === "Community" && (
-        <>  
+     
 <div className="sk-card" style={{ padding: "16px", borderRadius: "22px", marginBottom: "18px" }}>
   <h2 style={{ margin: "0 0 12px", color: "#8c1d40", fontSize: "1.1rem" }}>💗 Bacheca Community</h2>
   <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
@@ -4939,9 +4936,8 @@ const isMine = !!user && m.uid === user.uid;
 
             </div>
           </div>
-      
-        </>
       )}
+
       <nav className="sk-nav-float">
         <button className={nav === "Discover" ? "active" : ""} onClick={() => setNav("Discover")}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -4959,17 +4955,6 @@ const isMine = !!user && m.uid === user.uid;
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
           <span>Calendario</span>
         </button>
-        <button
-  className={nav === "Community" ? "active" : ""}
-  onClick={() => setNav("Community")}
->
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-    <circle cx="10" cy="7" r="4" />
-    <path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
-  </svg>
-  <span>Community</span>
-</button>
         <button className={nav === "Profile" ? "active" : ""} onClick={() => setNav("Profile")}>
           {avatar.startsWith("data:") ? (
             <img src={avatar} alt="Profilo" style={{ width: "20px", height: "20px", borderRadius: "50%", objectFit: "cover" }} />
