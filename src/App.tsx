@@ -3634,7 +3634,8 @@ useEffect(() => {
               </>
      )}                                            
               {nav === "Community" && (
-                
+        <>
+          
 <div className="sk-card" style={{ padding: "16px", borderRadius: "22px", marginBottom: "18px" }}>
   <h2 style={{ margin: "0 0 12px", color: "#8c1d40", fontSize: "1.1rem" }}>💗 Bacheca Community</h2>
   <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
@@ -3869,6 +3870,8 @@ useEffect(() => {
               );
             })
           )}
+          </>
+            
     )}
     
         </>
