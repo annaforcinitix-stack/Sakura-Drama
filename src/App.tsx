@@ -277,71 +277,83 @@ const [privateChatTarget, setPrivateChatTarget] = useState<any | null>(null);
     return () => window.removeEventListener("beforeinstallprompt", handler);
   }, []);
     
-const playIntroSound = () => {
-  try {
-    const Ctx = window.AudioContext || (window as any).webkitAudioContext;
-    const ctx = new Ctx();
+  const playIntroSound = () => {
+    try {
+      const Ctx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      if (ctx.state === "suspended") ctx.resume();
 
-    const playNote = (
-      frequency: number,
-      start: number,
-      duration: number,
-      volume: number,
-      type: OscillatorType
-    ) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.42, ctx.currentTime);
+      master.connect(ctx.destination);
 
-      osc.type = type;
-      osc.frequency.setValueAtTime(frequency, start);
+      const delay = ctx.createDelay();
+      delay.delayTime.setValueAtTime(0.28, ctx.currentTime);
+      const feedback = ctx.createGain();
+      feedback.gain.setValueAtTime(0.32, ctx.currentTime);
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(1400, ctx.currentTime);
 
-      gain.gain.setValueAtTime(0.001, start);
-      gain.gain.exponentialRampToValueAtTime(volume, start + 0.035);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      delay.connect(filter);
+      filter.connect(feedback);
+      feedback.connect(delay);
+      filter.connect(master);
 
-      osc.connect(gain);
-      gain.connect(ctx.destination);
+      const playVelvetNote = (freq: number, start: number, dur: number, vol: number) => {
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const env = ctx.createGain();
 
-      osc.start(start);
-      osc.stop(start + duration + 0.05);
-    };
+        osc1.type = "sine";
+        osc1.frequency.setValueAtTime(freq, start);
 
-    if (ctx.state === "suspended") {
-      ctx.resume();
-    }
+        osc2.type = "sine";
+        osc2.frequency.setValueAtTime(freq * 1.002, start);
 
-    const now = ctx.currentTime;
+        env.gain.setValueAtTime(0.0001, start);
+        env.gain.exponentialRampToValueAtTime(vol, start + 0.06);
+        env.gain.exponentialRampToValueAtTime(vol * 0.45, start + dur * 0.45);
+        env.gain.exponentialRampToValueAtTime(0.0001, start + dur);
 
-    // Melodia romantica di pianoforte
-    const pianoNotes = [
-      [523.25, 0],
-      [659.25, 0.32],
-      [783.99, 0.64],
-      [659.25, 0.96],
-      [587.33, 1.28],
-      [698.46, 1.60],
-      [880.00, 1.92],
-      [783.99, 2.24],
-      [659.25, 2.65]
-    ];
+        osc1.connect(env);
+        osc2.connect(env);
+        env.connect(master);
+        env.connect(delay);
 
-    pianoNotes.forEach(([freq, delay]) => {
-      playNote(freq, now + delay, 0.75, 0.10, "triangle");
-    });
+        osc1.start(start);
+        osc2.start(start);
+        osc1.stop(start + dur + 0.08);
+        osc2.stop(start + dur + 0.08);
+      };
 
-    // Piccoli campanellini delicati
-    const bells = [
-      [1046.50, 0.48],
-      [1318.51, 1.45],
-      [1567.98, 2.35],
-      [1318.51, 3.05]
-    ];
+      const now = ctx.currentTime + 0.05;
 
-    bells.forEach(([freq, delay]) => {
-      playNote(freq, now + delay, 1.1, 0.045, "sine");
-    });
-  } catch {}
-};
+      const chords = [
+        { notes: [174.61, 261.63, 329.63], t: 0.0, dur: 1.5 },
+        { notes: [196.00, 293.66, 392.00], t: 1.35, dur: 1.5 },
+        { notes: [164.81, 246.94, 392.00], t: 2.70, dur: 1.7 }
+      ];
+      chords.forEach(({ notes, t, dur }) => {
+        notes.forEach((f) => playVelvetNote(f, now + t, dur, 0.045));
+      });
+
+      const melody = [
+        [659.25, 0.05, 0.7],
+        [783.99, 0.35, 0.7],
+        [987.77, 0.65, 0.9],
+        [880.00, 1.05, 0.8],
+        [783.99, 1.40, 0.7],
+        [659.25, 1.75, 0.8],
+        [587.33, 2.10, 0.8],
+        [659.25, 2.45, 0.9],
+        [783.99, 2.85, 1.4]
+      ];
+      melody.forEach(([f, t, dur]) => playVelvetNote(f, now + t, dur, 0.12));
+    } catch {}
+  };
+  
   
 
   useEffect(() => { localStorage.setItem("sakura_v3_folders", JSON.stringify(folders)); }, [folders]);
