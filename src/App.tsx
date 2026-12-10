@@ -1317,6 +1317,30 @@ const addCommunityComment = async (post: CommunityPost) => {
     alert("Non è stato possibile inviare il commento.");
   }
 };
+  const deleteCommunityPost = async (post: CommunityPost) => {
+  if (!user || post.authorUid !== user.uid) return;
+
+  const confirmed = window.confirm(
+    "Vuoi davvero eliminare questo post? Non potrai recuperarlo."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const response = await dbFetch(
+      "/communityPosts/" + post.id + ".json",
+      { method: "DELETE" }
+    );
+
+    if (!response.ok) throw new Error("Eliminazione non riuscita.");
+
+    setCommunityPosts((old) => old.filter((item) => item.id !== post.id));
+    setRevealedCommunityPostIds((old) => old.filter((id) => id !== post.id));
+  } catch (error) {
+    console.error(error);
+    alert("Non è stato possibile eliminare il post.");
+  }
+};
 const reactToStory = async (targetUid: string, emoji: string) => {
   if (!user) {
     alert("Accedi o registrati per reagire alle storie.");
