@@ -3526,8 +3526,28 @@ useEffect(() => {
                     </div>
         </>
       )}
-      {nav === "Community" && (
-          
+      
+  }}>
+    IL MONDO SAKURA
+  </p>
+  <h1 style={{
+    margin: "0 0 8px",
+    color: "#53394f",
+    fontSize: "1.8rem",
+    fontWeight: 900,
+    letterSpacing: "-0.04em"
+  }}>
+    Community Sakura
+  </h1>
+  <p style={{
+    margin: 0,
+    color: "#89647f",
+    fontSize: "0.88rem",
+    lineHeight: 1.6
+  }}>
+    Condividi emozioni, scopri nuovi fan e parla dei tuoi drama preferiti. 🌸
+  </p>
+</div>    
 <div className="sk-card" style={{ padding: "14px", borderRadius: "22px", marginBottom: "14px" }}>
   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
     <strong style={{ color: "#e63973", fontSize: "0.95rem" }}>
@@ -3877,7 +3897,84 @@ useEffect(() => {
           </>
             
     )}
-    
+            {nav === "Community" && (
+          <div className="sk-card" style={{ padding: "14px", borderRadius: "22px", marginBottom: "14px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+              <strong style={{ color: "#e63973", fontSize: "0.95rem" }}>
+                💌 I miei messaggi
+              </strong>
+              <button
+                onClick={loadPrivateInbox}
+                className="sk-add-pill"
+                style={{ fontSize: "0.72rem", padding: "6px 10px" }}
+              >
+                Aggiorna
+              </button>
+            </div>
+            {privateInbox.length === 0 ? (
+              <p className="sk-muted" style={{ margin: 0, fontSize: "0.82rem" }}>
+                Nessun messaggio privato ancora. Apri il profilo di un&apos;amica dalla Community per scriverle!
+              </p>
+            ) : (
+              <div style={{ display: "grid", gap: "8px" }}>
+                {privateInbox.map((item) => (
+                  <button
+                    key={item.otherUid}
+                    type="button"
+                    onClick={() => openPrivateChatWithUser({ uid: item.otherUid, nickname: item.otherNick, avatar: item.otherAvatar })}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "10px",
+                      width: "100%",
+                      padding: "10px",
+                      border: "1px solid #efd0dc",
+                      borderRadius: "14px",
+                      background: "#fdf6f8",
+                      color: "#1f171b",
+                      textAlign: "left",
+                      cursor: "pointer"
+                    }}
+                  >
+                    {item.otherAvatar ? (
+                      <img
+                        src={item.otherAvatar}
+                        alt=""
+                        style={{ width: "38px", height: "38px", borderRadius: "50%", objectFit: "cover" }}
+                      />
+                    ) : (
+                      <span style={{ fontSize: "1.5rem" }}>👤</span>
+                    )}
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <strong style={{ fontSize: "0.85rem", display: "block" }}>{item.otherNick}</strong>
+                      <span className="sk-muted" style={{ fontSize: "0.76rem", display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {item.lastText || "Nuova chat"}
+                      </span>
+                    </div>
+                    {item.unreadCount ? (
+                      <span style={{
+                        background: "#e63973",
+                        color: "white",
+                        borderRadius: "50%",
+                        minWidth: "22px",
+                        height: "22px",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        fontSize: "0.72rem",
+                        fontWeight: 800
+                      }}>
+                        {item.unreadCount}
+                      </span>
+                    ) : null}
+                    <span style={{ marginLeft: "auto", color: "#e63973" }}>Apri ›</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+  
         </>
       )}
             {showStoryCreator && (
