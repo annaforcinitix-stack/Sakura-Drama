@@ -3300,11 +3300,8 @@ useEffect(() => {
           </div>
         </>
       )}
-            {(nav === "Profile" || nav === "Community") && (
+            {nav === "Profile" && (
         <>
-          {nav === "Profile" && (
-          <>
-            
           <div style={{ position: "relative", marginBottom: "56px" }}>
             <div style={{ height: "205px", borderRadius: "24px", overflow: "hidden", background: "linear-gradient(135deg, #ffd1e2, #ffeaf1)", position: "relative" }}>
               {cover && (
@@ -3523,42 +3520,85 @@ useEffect(() => {
                 {isPrivateProfile ? "🔒 Privato" : "🌍 Pubblico"}
               </button>
             </div>
-                    </div>
-        </>
-      )}
-              {nav === "Community" && (
-          <>
-            <div style={{ padding: "8px 4px 18px", marginBottom: "8px" }}>
-              <p style={{ margin: "0 0 6px", color: "#89647f", fontSize: "0.72rem", fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase" }}>
-                IL MONDO SAKURA
-                
-        
-  </p>
-  <h1 style={{
-    margin: "0 0 8px",
-    color: "#53394f",
-    fontSize: "1.8rem",
-    fontWeight: 900,
-    letterSpacing: "-0.04em"
+          </div>
+<div className="sk-card" style={{ padding: "14px", borderRadius: "22px", marginBottom: "14px" }}>
+  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+    <strong style={{ color: "#e63973", fontSize: "0.95rem" }}>
+      💌 I miei messaggi
+    </strong>
+    <button
+      onClick={loadPrivateInbox}
+      className="sk-add-pill"
+      style={{ fontSize: "0.72rem", padding: "6px 10px" }}
+    >
+      Aggiorna
+    </button>
+  </div>
+
+  {!user ? (
+    <p className="sk-muted">Accedi per vedere i tuoi messaggi privati.</p>
+  ) : privateInboxLoading ? (
+    <p className="sk-muted">Caricamento messaggi...</p>
+  ) : privateInbox.length === 0 ? (
+    <p className="sk-muted" style={{ fontSize: "0.82rem" }}>
+      Non hai ancora conversazioni. Puoi iniziare una chat dal profilo di un'altra persona.
+    </p>
+  ) : (
+    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+      {privateInbox.map((item) => (
+        <button
+          key={item.conversationId}
+          onClick={() => openPrivateChat({
+            uid: item.otherUid,
+            nick: item.otherNick,
+            avatar: item.otherAvatar
+          })}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+            width: "100%",
+            padding: "10px",
+            border: "1px solid #efd0dc",
+            borderRadius: "14px",
+            background: "#fdf6f8",
+            color: "#1f171b",
+            textAlign: "left",
+            cursor: "pointer"
+          }}
+        >
+          {item.otherAvatar ? (
+            <img
+              src={item.otherAvatar}
+              alt=""
+              style={{ width: "38px", height: "38px", borderRadius: "50%", objectFit: "cover" }}
+            />
+          ) : (
+            <span style={{ fontSize: "1.5rem" }}>👤</span>
+          )}
+          <strong style={{ fontSize: "0.85rem" }}>{item.otherNick}</strong>
+{item.unreadCount ? (
+  <span style={{
+    background: "#e63973",
+    color: "white",
+    borderRadius: "50%",
+    minWidth: "22px",
+    height: "22px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    fontSize: "0.72rem",
+    fontWeight: 800
   }}>
-    Community Sakura
-  </h1>
-  <p style={{
-    margin: 0,
-    color: "#89647f",
-    fontSize: "0.88rem",
-    lineHeight: 1.6
-  }}>
-    Condividi emozioni, scopri nuovi fan e parla dei tuoi drama preferiti. 🌸
-  </p>
-</div>    
-          </>
-        )}
-          
-                    {nav === "Profile" && (
-            <>
-              
-            
+    {item.unreadCount}
+  </span>
+) : null}
+          <span style={{ marginLeft: "auto", color: "#e63973" }}>Apri ›</span>
+        </button>
+      ))}
+    </div>
+  )}
+</div>
           <div className="sk-card" style={{ padding: "14px", borderRadius: "22px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
               <span style={{ fontSize: "0.84rem", fontWeight: 800 }}>Livello {Math.max(1, Math.floor(totEp / 16) + 1)} · Sakura Fan</span>
@@ -3572,13 +3612,19 @@ useEffect(() => {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px", marginBottom: "18px" }}>
             <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0, borderRadius: "22px" }}>
               <strong style={{ display: "block", fontSize: "1.25rem", color: "#1f171b" }}>{totEp}</strong>
-                  </div>
+              <span style={{ fontSize: "0.72rem", color: "#7a5c68", fontWeight: 700 }}>Episodi</span>
+            </div>
+            <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0, borderRadius: "22px" }}>
+              <strong style={{ display: "block", fontSize: "1.25rem", color: "#1f171b" }}>{doneCount}</strong>
+              <span style={{ fontSize: "0.72rem", color: "#7a5c68", fontWeight: 700 }}>Completati</span>
+            </div>
+            <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0, borderRadius: "22px" }}>
+              <strong style={{ display: "block", fontSize: "1.25rem", color: "#1f171b" }}>{totEp}h</strong>
+              <span style={{ fontSize: "0.72rem", color: "#7a5c68", fontWeight: 700 }}>Tempo totale</span>
+            </div>
           </div>
-        </>
-      )}                                      
-              {nav === "Community" && (
-        <>
-          
+                                                 
+     
 <div className="sk-card" style={{ padding: "16px", borderRadius: "22px", marginBottom: "18px" }}>
   <h2 style={{ margin: "0 0 12px", color: "#8c1d40", fontSize: "1.1rem" }}>💗 Bacheca Community</h2>
   <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
@@ -3813,89 +3859,6 @@ useEffect(() => {
               );
             })
           )}
-          </>
-            
-    )}
-            {nav === "Community" && (
-          <div className="sk-card" style={{ padding: "14px", borderRadius: "22px", marginBottom: "14px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
-              <strong style={{ color: "#e63973", fontSize: "0.95rem" }}>
-                💌 I miei messaggi
-              </strong>
-              <button
-                onClick={loadPrivateInbox}
-                className="sk-add-pill"
-                style={{ fontSize: "0.72rem", padding: "6px 10px" }}
-              >
-                Aggiorna
-              </button>
-            </div>
-            {privateInbox.length === 0 ? (
-              <p className="sk-muted" style={{ margin: 0, fontSize: "0.82rem" }}>
-                Nessun messaggio privato ancora. Apri il profilo di un&apos;amica dalla Community per scriverle!
-              </p>
-            ) : (
-              <div style={{ display: "grid", gap: "8px" }}>
-                {privateInbox.map((item) => (
-                  <button
-                    key={item.otherUid}
-                    type="button"
-                    onClick={() => openPrivateChatWithUser({ uid: item.otherUid, nickname: item.otherNick, avatar: item.otherAvatar })}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "10px",
-                      width: "100%",
-                      padding: "10px",
-                      border: "1px solid #efd0dc",
-                      borderRadius: "14px",
-                      background: "#fdf6f8",
-                      color: "#1f171b",
-                      textAlign: "left",
-                      cursor: "pointer"
-                    }}
-                  >
-                    {item.otherAvatar ? (
-                      <img
-                        src={item.otherAvatar}
-                        alt=""
-                        style={{ width: "38px", height: "38px", borderRadius: "50%", objectFit: "cover" }}
-                      />
-                    ) : (
-                      <span style={{ fontSize: "1.5rem" }}>👤</span>
-                    )}
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <strong style={{ fontSize: "0.85rem", display: "block" }}>{item.otherNick}</strong>
-                      <span className="sk-muted" style={{ fontSize: "0.76rem", display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {item.lastText || "Nuova chat"}
-                      </span>
-                    </div>
-                    {item.unreadCount ? (
-                      <span style={{
-                        background: "#e63973",
-                        color: "white",
-                        borderRadius: "50%",
-                        minWidth: "22px",
-                        height: "22px",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontSize: "0.72rem",
-                        fontWeight: 800
-                      }}>
-                        {item.unreadCount}
-                      </span>
-                    ) : null}
-                    <span style={{ marginLeft: "auto", color: "#e63973" }}>Apri ›</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        
-
         </>
       )}
             {showStoryCreator && (
@@ -4976,15 +4939,6 @@ const isMine = !!user && m.uid === user.uid;
         <button className={nav === "Calendar" ? "active" : ""} onClick={() => setNav("Calendar")}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
           <span>Calendario</span>
-        </button>
-                <button className={nav === "Community" ? "active" : ""} onClick={() => setNav("Community")}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-            <circle cx="10" cy="7" r="4"/>
-            <path d="M20 21v-2a4 4 0 0 0-3-3.87"/>
-            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-          </svg>
-          <span>Community</span>
         </button>
         <button className={nav === "Profile" ? "active" : ""} onClick={() => setNav("Profile")}>
           {avatar.startsWith("data:") ? (
