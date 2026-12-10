@@ -22,50 +22,119 @@ h1, h2, h3, strong {
 }
 
 /* Splash Screen */
+
 .sk-splash {
   position: fixed;
   inset: 0;
-  background: radial-gradient(circle at top, #ffe6ef 0%, #fdf6f8 75%);
+  background:
+    radial-gradient(ellipse at center, #fffaf7 0%, #f5e9e9 55%, #e9dce8 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 99999;
-  animation: splashFade 0.55s ease 1.45s forwards;
+  overflow: hidden;
+  animation: splashFade 0.9s ease 4.8s forwards;
 }
+
 .sk-splash-logo {
   display: flex;
   flex-direction: column;
   align-items: center;
+  position: relative;
+  animation: sakuraLogoAppear 1.8s ease both;
 }
+
+.sk-splash-logo img {
+  width: 112px !important;
+  height: 112px !important;
+  object-fit: cover;
+  border-radius: 50% !important;
+  border: 3px solid #d8bdca;
+  padding: 5px;
+  background: #fffaf7;
+  box-shadow: 0 0 0 9px #ffffff80, 0 12px 40px #98758b35;
+  animation: sakuraFlowerGlow 3s ease-in-out infinite;
+}
+
 .sk-splash-logo h1 {
+  font-family: Georgia, serif;
   font-size: 1.55rem;
-  font-weight: 900;
-  letter-spacing: 0.1em;
-  color: #8c1d40;
-  margin-bottom: 12px;
+  font-weight: 500;
+  letter-spacing: 0.19em;
+  color: #69485f;
+  margin: 28px 0 16px;
+  animation: sakuraTextAppear 2s ease both;
 }
+
 .sk-splash-bar {
-  width: 110px;
-  height: 4px;
+  width: 90px;
+  height: 2px;
   border-radius: 99px;
-  background: #f5d0de;
+  background: #dfcbd7;
   overflow: hidden;
   position: relative;
 }
+
 .sk-splash-bar::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, #e63973, #ff85a1);
-  animation: splashLoad 1.35s ease forwards;
+  background: linear-gradient(90deg, #a982a0, #e7c4ce, #a982a0);
+  animation: splashLoad 4.5s ease forwards;
 }
+
+.sk-splash-logo::before,
+.sk-splash-logo::after {
+  content: "✿";
+  position: absolute;
+  color: #c99daf;
+  font-size: 25px;
+  opacity: 0.55;
+  animation: sakuraPetalFloat 4s ease-in-out infinite;
+}
+
+.sk-splash-logo::before {
+  top: 28px;
+  left: -75px;
+}
+
+.sk-splash-logo::after {
+  content: "✧";
+  top: 85px;
+  right: -72px;
+  font-size: 30px;
+  animation-delay: 1s;
+}
+
+@keyframes sakuraLogoAppear {
+  from { opacity: 0; transform: translateY(18px) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes sakuraFlowerGlow {
+  0%, 100% { box-shadow: 0 0 0 9px #ffffff80, 0 12px 40px #98758b35; }
+  50% { box-shadow: 0 0 0 13px #ffffff65, 0 12px 48px #98758b50; }
+}
+
+@keyframes sakuraTextAppear {
+  from { opacity: 0; letter-spacing: 0.32em; }
+  to { opacity: 1; letter-spacing: 0.19em; }
+}
+
+@keyframes sakuraPetalFloat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-13px) rotate(18deg); }
+}
+
 @keyframes splashLoad {
   from { transform: translateX(-100%); }
   to { transform: translateX(0); }
 }
+
 @keyframes splashFade {
   to { opacity: 0; visibility: hidden; pointer-events: none; }
 }
+
 
 /* Top Bar & Header */
 .sk-top-bar {
