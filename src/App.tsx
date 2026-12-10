@@ -3316,6 +3316,7 @@ useEffect(() => {
         </>
       )}
                    {nav === "Profile" && (
+          <>
             
           <div style={{ position: "relative", marginBottom: "56px" }}>
             <div style={{ height: "205px", borderRadius: "24px", overflow: "hidden", background: "linear-gradient(135deg, #ffd1e2, #ffeaf1)", position: "relative" }}>
@@ -3636,13 +3637,15 @@ useEffect(() => {
             <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0, borderRadius: "22px" }}>
               <strong style={{ display: "block", fontSize: "1.25rem", color: "#1f171b" }}>{totEp}h</strong>
               <span style={{ fontSize: "0.72rem", color: "#7a5c68", fontWeight: 700 }}>Tempo totale</span>
-            </div>
-          </div>
-                                                 
-                   </div>
+                    </div>
+      </div>
+      </div>
+      </div>
+      </>
       )}
       {nav === "Community" && (
         <div style={{ position: "relative", marginBottom: "56px" }}>
+          
           
 <div className="sk-card" style={{ padding: "16px", borderRadius: "22px", marginBottom: "18px" }}>
   <h2 style={{ margin: "0 0 12px", color: "#8c1d40", fontSize: "1.1rem" }}>💗 Bacheca Community</h2>
