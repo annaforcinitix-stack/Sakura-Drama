@@ -3303,6 +3303,8 @@ useEffect(() => {
             {(nav === "Profile" || nav === "Community") && (
         <>
           {nav === "Profile" && (
+          <>
+            
           <div style={{ position: "relative", marginBottom: "56px" }}>
             <div style={{ height: "205px", borderRadius: "24px", overflow: "hidden", background: "linear-gradient(135deg, #ffd1e2, #ffeaf1)", position: "relative" }}>
               {cover && (
