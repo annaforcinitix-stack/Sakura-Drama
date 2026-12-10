@@ -3591,6 +3591,24 @@ useEffect(() => {
     </label>
     <span style={{ fontSize: "0.72rem", color: "#9b7886" }}>{communityPostText.length}/1000</span>
   </div>
+  <label style={{ display: "flex", alignItems: "center", gap: "9px", marginTop: "14px", color: "#8c1d40", fontWeight: 700, cursor: "pointer" }}>
+  <input
+    type="checkbox"
+    checked={communityPostSpoiler}
+    onChange={(e) => setCommunityPostSpoiler(e.target.checked)}
+  />
+  🙈 Nascondi spoiler (testo e foto)
+</label>
+
+{communityPostSpoiler && (
+  <input
+    type="text"
+    value={communityPostSpoilerEpisode}
+    onChange={(e) => setCommunityPostSpoilerEpisode(e.target.value)}
+    placeholder="Episodio (facoltativo, es. episodio 8)"
+    style={{ width: "100%", boxSizing: "border-box", marginTop: "10px", padding: "11px", borderRadius: "12px", border: "1px solid #efd0dc", background: "#fffafd", color: "#34212a", font: "inherit" }}
+  />
+)}
   {communityPostImage && (
     <div style={{ marginTop: "12px" }}>
       <img src={communityPostImage} alt="Anteprima del post" style={{ width: "100%", maxHeight: "260px", objectFit: "contain", borderRadius: "14px", background: "#fce8ef" }} />
