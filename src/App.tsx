@@ -3604,6 +3604,8 @@ useEffect(() => {
 </div>
   )}
                     {nav === "Profile" && (
+            <>
+              
             
           <div className="sk-card" style={{ padding: "14px", borderRadius: "22px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
@@ -3629,6 +3631,7 @@ useEffect(() => {
               <span style={{ fontSize: "0.72rem", color: "#7a5c68", fontWeight: 700 }}>Tempo totale</span>
             </div>
           </div>
+              </>
      )}                                            
               {nav === "Community" && (
                 
