@@ -3711,6 +3711,24 @@ useEffect(() => {
     )}
   </>
 )}
+      {post.authorUid === user.uid && (
+        <button
+          type="button"
+          onClick={() => deleteCommunityPost(post)}
+          style={{
+            border: "1px solid #f0c4d2",
+            background: "#fff5f8",
+            color: "#c03963",
+            borderRadius: "10px",
+            padding: "8px 12px",
+            cursor: "pointer",
+            fontWeight: 700,
+            marginBottom: "8px"
+          }}
+        >
+          🗑️ Elimina post
+        </button>
+      )}
       <button
         type="button"
         onClick={() => toggleCommunityLike(post)}
