@@ -3555,6 +3555,119 @@ useEffect(() => {
             </div>
           </div>
                                                  
+     
+<div className="sk-card" style={{ padding: "16px", borderRadius: "22px", marginBottom: "18px" }}>
+  <h2 style={{ margin: "0 0 12px", color: "#8c1d40", fontSize: "1.1rem" }}>💗 Bacheca Community</h2>
+  <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
+    {avatar ? (
+      <img src={avatar} alt="Il tuo profilo" style={{ width: "42px", height: "42px", borderRadius: "50%", objectFit: "cover" }} />
+    ) : (
+      <div style={{ width: "42px", height: "42px", borderRadius: "50%", background: "#fce8ef", display: "grid", placeItems: "center", color: "#e63973", fontWeight: 900 }}>
+        {(user?.nick || "?").slice(0, 1).toUpperCase()}
+      </div>
+    )}
+    <strong>{user?.nick || "Il tuo profilo"}</strong>
+  </div>
+  <textarea
+    value={communityPostText}
+    onChange={(e) => setCommunityPostText(e.target.value)}
+    placeholder="A cosa stai pensando? Raccontalo alla Community... 💕"
+    maxLength={1000}
+    style={{ width: "100%", minHeight: "95px", resize: "vertical", boxSizing: "border-box", padding: "12px", borderRadius: "14px", border: "1px solid #efd0dc", background: "#fffafd", color: "#34212a", font: "inherit" }}
+  />
+  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap", marginTop: "10px" }}>
+    <label className="sk-pill" style={{ cursor: "pointer", padding: "9px 13px" }}>
+      📷 Aggiungi foto
+      <input type="file" accept="image/*" onChange={handleCommunityPostImage} style={{ display: "none" }} />
+    </label>
+    <span style={{ fontSize: "0.72rem", color: "#9b7886" }}>{communityPostText.length}/1000</span>
+  </div>
+  {communityPostImage && (
+    <div style={{ marginTop: "12px" }}>
+      <img src={communityPostImage} alt="Anteprima del post" style={{ width: "100%", maxHeight: "260px", objectFit: "contain", borderRadius: "14px", background: "#fce8ef" }} />
+      <button type="button" onClick={() => setCommunityPostImage("")} style={{ border: 0, background: "transparent", color: "#c02655", padding: "8px 0", cursor: "pointer", fontWeight: 700 }}>Rimuovi foto</button>
+    </div>
+  )}
+  <button
+    type="button"
+    onClick={publishCommunityPost}
+    disabled={communityPostLoading || (!communityPostText.trim() && !communityPostImage)}
+    className="sk-pill active"
+    style={{ width: "100%", marginTop: "12px", padding: "11px", cursor: "pointer", opacity: communityPostLoading ? 0.6 : 1 }}
+  >
+    {communityPostLoading ? "Pubblicazione..." : "💗 Pubblica post"}
+  </button>
+</div>
+
+<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "18px 2px 12px" }}>
+  <h3 style={{ margin: 0, color: "#8c1d40" }}>💕 Post della Community</h3>
+  <button type="button" className="sk-sec-link" onClick={loadCommunityPosts}>Aggiorna</button>
+</div>
+
+{communityPosts.length === 0 ? (
+  <div className="sk-card" style={{ textAlign: "center", padding: "18px", borderRadius: "18px" }}>
+    <p className="sk-muted">Ancora nessun post. Inaugura tu la Bacheca! 🌸</p>
+  </div>
+) : (
+  communityPosts.map((post) => (
+    <div className="sk-card" key={post.id} style={{ padding: "15px", borderRadius: "20px", marginBottom: "14px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
+        {post.avatar ? (
+          <img src={post.avatar} alt={post.nick} style={{ width: "42px", height: "42px", borderRadius: "50%", objectFit: "cover" }} />
+        ) : (
+          <div style={{ width: "42px", height: "42px", borderRadius: "50%", background: "#fce8ef", display: "grid", placeItems: "center", color: "#e63973", fontWeight: 900 }}>
+            {(post.nick || "?").slice(0, 1).toUpperCase()}
+          </div>
+        )}
+        <div>
+          <strong>{post.nick}</strong>
+          <div style={{ fontSize: "0.7rem", color: "#9b7886" }}>{new Date(post.createdAt).toLocaleString("it-IT")}</div>
+        </div>
+      </div>
+      {post.text && <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: "0 0 12px", lineHeight: 1.5 }}>{post.text}</p>}
+      {post.imageUrl && (
+        <img src={post.imageUrl} alt="Foto del post" style={{ width: "100%", maxHeight: "420px", objectFit: "contain", borderRadius: "14px", background: "#fce8ef", marginBottom: "10px" }} />
+      )}
+      <button
+        type="button"
+        onClick={() => toggleCommunityLike(post)}
+        style={{ border: 0, background: "transparent", color: post.likes?.[user.uid] ? "#e63973" : "#805b6b", padding: "8px 4px", cursor: "pointer", fontWeight: 800, fontSize: "0.9rem" }}
+      >
+        {post.likes?.[user.uid] ? "❤️" : "🤍"} {Object.values(post.likes || {}).filter(Boolean).length} Mi piace
+      </button>
+      <div style={{ borderTop: "1px solid #f3dce5", paddingTop: "12px", marginTop: "8px" }}>
+        <strong style={{ fontSize: "0.85rem", color: "#8c1d40" }}>Commenti ({Object.keys(post.comments || {}).length})</strong>
+        {Object.values(post.comments || {}).sort((a, b) => a.createdAt - b.createdAt).map((comment) => (
+          <div key={comment.id} style={{ display: "flex", gap: "8px", marginTop: "10px", alignItems: "flex-start" }}>
+            {comment.avatar ? (
+              <img src={comment.avatar} alt="" style={{ width: "30px", height: "30px", borderRadius: "50%", objectFit: "cover" }} />
+            ) : (
+              <div style={{ width: "30px", height: "30px", flexShrink: 0, borderRadius: "50%", background: "#fce8ef", display: "grid", placeItems: "center", color: "#e63973", fontWeight: 800 }}>
+                {(comment.nick || "?").slice(0, 1).toUpperCase()}
+              </div>
+            )}
+            <div style={{ background: "#fff7fa", borderRadius: "12px", padding: "8px 10px", flex: 1, minWidth: 0 }}>
+              <strong style={{ fontSize: "0.78rem" }}>{comment.nick}</strong>
+              <p style={{ margin: "3px 0 0", fontSize: "0.84rem", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{comment.text}</p>
+            </div>
+          </div>
+        ))}
+        <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
+          <input
+            value={communityCommentDrafts[post.id] || ""}
+            onChange={(e) => setCommunityCommentDrafts((old) => ({ ...old, [post.id]: e.target.value }))}
+            placeholder="Scrivi un commento..."
+            maxLength={500}
+            style={{ flex: 1, minWidth: 0, border: "1px solid #efd0dc", borderRadius: "12px", padding: "10px", background: "#fffafd", color: "#34212a" }}
+          />
+          <button type="button" className="sk-pill active" onClick={() => addCommunityComment(post)} disabled={!(communityCommentDrafts[post.id] || "").trim()}>
+            Invia
+          </button>
+        </div>
+      </div>
+    </div>
+  ))
+)}
           
 
 
