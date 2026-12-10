@@ -285,6 +285,27 @@ const [privateChatTarget, setPrivateChatTarget] = useState<any | null>(null);
     } catch {}
   };
   
+    useEffect(() => {
+    if (!introMusicEnabled) return;
+    let played = false;
+    const tryPlay = () => {
+      if (played) return;
+      try {
+        const audio = new Audio("/intro.mp3");
+        audio.volume = 0.85;
+        const p = audio.play();
+        if (p !== undefined) {
+          p.then(() => {
+            played = true;
+            window.removeEventListener("pointerdown", tryPlay);
+          }).catch(() => {});
+        }
+      } catch {}
+    };
+    tryPlay();
+    window.addEventListener("pointerdown", tryPlay, { passive: true });
+    return () => window.removeEventListener("pointerdown", tryPlay);
+  }, []);
   
   
 
