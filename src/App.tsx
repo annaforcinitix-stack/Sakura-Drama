@@ -3643,6 +3643,7 @@ useEffect(() => {
       </>
       )}
       {nav === "Community" && (
+            <>
         <div style={{ position: "relative", marginBottom: "56px" }}>
           
           
@@ -4942,8 +4943,9 @@ const isMine = !!user && m.uid === user.uid;
 
             </div>
           </div>
+  </>
                    )}
-</div>
+          
             
       <nav className="sk-nav-float">
         <button className={nav === "Discover" ? "active" : ""} onClick={() => setNav("Discover")}>
