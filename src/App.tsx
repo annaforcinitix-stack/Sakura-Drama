@@ -1115,7 +1115,199 @@ useEffect(() => {
     
   };
   
+const loadCommunityPosts = async () => {
+  if (!user) {
+    setCommunityPosts([]);
+    return;
+  }
 
+  try {
+    const response = await dbFetch("/communityPosts.json");
+    if (!response.ok) throw new Error("Caricamento non riuscito.");
+
+    const data = await response.json();
+
+    const posts: CommunityPost[] = Object.entries(data || {}).map(
+      ([id, value]: [string, any]) => ({
+        ...value,
+        id,
+        likes: value?.likes || {},
+        comments: Object.entries(value?.comments || {}).reduce(
+          (acc: Record<string, CommunityComment>, [commentId, comment]: [string, any]) => {
+            acc[commentId] = { ...comment, id: commentId };
+            return acc;
+          },
+          {}
+        )
+      })
+    );
+
+    posts.sort((a, b) => b.createdAt - a.createdAt);
+    setCommunityPosts(posts);
+  } catch (error) {
+    console.error("Errore caricamento post:", error);
+    setCommunityPosts([]);
+  }
+};
+
+const handleCommunityPostImage = (event: any) => {
+  const file = event.target.files?.[0] as File | undefined;
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    alert("Scegli un'immagine.");
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    const image = new Image();
+
+    image.onload = () => {
+      const scale = Math.min(1, 1000 / Math.max(image.width, image.height));
+      const canvas = document.createElement("canvas");
+
+      canvas.width = Math.max(1, Math.round(image.width * scale));
+      canvas.height = Math.max(1, Math.round(image.height * scale));
+
+      canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height);
+      setCommunityPostImage(canvas.toDataURL("image/jpeg", 0.72));
+    };
+
+    image.onerror = () => alert("Impossibile leggere l'immagine.");
+    image.src = String(reader.result || "");
+  };
+
+  reader.readAsDataURL(file);
+  event.target.value = "";
+};
+
+const publishCommunityPost = async () => {
+  if (!user) return;
+
+  const text = communityPostText.trim();
+
+  if (!text && !communityPostImage) {
+    alert("Scrivi qualcosa o aggiungi una foto.");
+    return;
+  }
+
+  if (text.length > 1000) {
+    alert("Il testo può contenere al massimo 1000 caratteri.");
+    return;
+  }
+
+  setCommunityPostLoading(true);
+
+  try {
+    const post = {
+      authorUid: user.uid,
+      nick: user.nick,
+      avatar: avatar || user.avatar || "",
+      text,
+      imageUrl: communityPostImage,
+      createdAt: Date.now()
+    };
+
+    const response = await dbFetch("/communityPosts.json", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(post)
+    });
+
+    if (!response.ok) throw new Error("Pubblicazione non riuscita.");
+
+    setCommunityPostText("");
+    setCommunityPostImage("");
+    await loadCommunityPosts();
+  } catch (error) {
+    console.error(error);
+    alert("Non è stato possibile pubblicare il post.");
+  } finally {
+    setCommunityPostLoading(false);
+  }
+};
+
+const toggleCommunityLike = async (post: CommunityPost) => {
+  if (!user) return;
+
+  const liked = !!post.likes?.[user.uid];
+
+  try {
+    const response = await dbFetch(
+      "/communityPosts/" + post.id + "/likes/" + user.uid + ".json",
+      liked
+        ? { method: "DELETE" }
+        : {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: "true"
+          }
+    );
+
+    if (!response.ok) throw new Error("Aggiornamento non riuscito.");
+
+    setCommunityPosts((old) =>
+      old.map((item) => {
+        if (item.id !== post.id) return item;
+
+        const likes = { ...(item.likes || {}) };
+
+        if (liked) delete likes[user.uid];
+        else likes[user.uid] = true;
+
+        return { ...item, likes };
+      })
+    );
+  } catch (error) {
+    console.error(error);
+    alert("Non è stato possibile aggiornare il cuoricino.");
+  }
+};
+
+const addCommunityComment = async (post: CommunityPost) => {
+  if (!user) return;
+
+  const text = (communityCommentDrafts[post.id] || "").trim();
+  if (!text) return;
+
+  if (text.length > 500) {
+    alert("Il commento può contenere al massimo 500 caratteri.");
+    return;
+  }
+
+  try {
+    const comment = {
+      authorUid: user.uid,
+      nick: user.nick,
+      avatar: avatar || user.avatar || "",
+      text,
+      createdAt: Date.now()
+    };
+
+    const response = await dbFetch(
+      "/communityPosts/" + post.id + "/comments.json",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(comment)
+      }
+    );
+
+    if (!response.ok) throw new Error("Invio non riuscito.");
+
+    setCommunityCommentDrafts((old) => ({
+      ...old,
+      [post.id]: ""
+    }));
+
+    await loadCommunityPosts();
+  } catch (error) {
+    console.error(error);
+    alert("Non è stato possibile inviare il commento.");
+  }
+};
 const reactToStory = async (targetUid: string, emoji: string) => {
   if (!user) {
     alert("Accedi o registrati per reagire alle storie.");
