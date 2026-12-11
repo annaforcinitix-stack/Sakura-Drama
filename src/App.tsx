@@ -1000,7 +1000,12 @@ const openPrivateChat = async (target: any) => {
     setPrivateChatTarget(target);
     setActivePrivateConversation(conversationId);
     setPrivateMessages(messages.sort((a, b) => a.time - b.time));
-
+    setPrivateInbox((prev) =>
+      prev.map((item) =>
+        item.conversationId === conversationId ? { ...item, unreadCount: 0 } : item
+      )
+    );
+    
   } catch (error) {
     console.error(error);
     alert("Non riesco ad aprire la chat privata.");
@@ -1668,11 +1673,12 @@ const reportChatMessage = async (m: ChatMsg) => {
   
   
     useEffect(() => {
-    const isSubOpen = !!(selected || selectedActor || viewingStory || showStoryCreator || viewingProfile || showSettings || showImport || showPrivacy || nav !== "Discover" || query || fGenre || fSeason || fStatus || fProvider || fYear || fSort !== "popularity.desc");
+        const isSubOpen = !!(selected || selectedActor || viewingStory || showStoryCreator || viewingProfile || showSettings || showImport || showPrivacy || nav !== "Discover" || fGenre || fSeason || fStatus || fProvider || fYear || fSort !== "popularity.desc");
     if (isSubOpen) {
       window.history.pushState({ sakuraNav: true }, "");
     }
-  }, [selected, selectedActor, viewingStory, showStoryCreator, viewingProfile, showSettings, showImport, showPrivacy, nav, query, fGenre, fSeason, fStatus, fProvider, fYear, fSort]);
+  }, [selected, selectedActor, viewingStory, showStoryCreator, viewingProfile, showSettings, showImport, showPrivacy, nav, fGenre, fSeason, fStatus, fProvider, fYear, fSort]);
+  
 
   useEffect(() => {
     const onBack = () => {
@@ -3883,7 +3889,12 @@ useEffect(() => {
               );
             })
           )}
-    
+            </div>
+      </>
+    )}
+  </>
+)}
+            
     
             {showStoryCreator && (
         <div className="sk-overlay" style={{ zIndex: 10025 }}>
@@ -4845,13 +4856,7 @@ useEffect(() => {
 </div>
             
                 
-  </>
-                   )}
-        </div>
-      </>
-    )}
-  </>
-)}         
+          
           
             
       <nav className="sk-nav-float">
