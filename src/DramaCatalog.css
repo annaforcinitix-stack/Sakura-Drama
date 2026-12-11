@@ -538,3 +538,8 @@
   border-color: #9b365a;
   background: #edd0df;
 }
+
+.sk-catalog-poster {
+  background: url("/sakura-blossom.svg") center 35% / 38% auto no-repeat,
+    linear-gradient(155deg, #f8e5ee, #a7718a);
+}

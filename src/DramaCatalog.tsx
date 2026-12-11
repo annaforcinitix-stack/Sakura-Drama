@@ -262,7 +262,11 @@ export function DramaCatalog({ active, api, searchInput, imageUrl, onOpenDrama, 
             {titles.results.map((drama) => (
               <li key={drama.id}>
                 <button type="button" className="sk-catalog-poster" onClick={() => onOpenDrama(drama)}>
-                  {drama.image && <img src={drama.image} alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} />}
+                  {(drama.image || drama.backdrop) && <img src={drama.image || drama.backdrop} alt="" loading="lazy" onError={(event) => {
+                    const image = event.currentTarget;
+                    if (drama.backdrop && image.getAttribute("src") !== drama.backdrop) image.src = drama.backdrop;
+                    else image.hidden = true;
+                  }} />}
                   <span><strong>{drama.title}</strong>{drama.firstAir && <small>{drama.firstAir.slice(0, 4)}</small>}</span>
                 </button>
                 <button type="button" className="sk-catalog-add" aria-label={`Aggiungi ${drama.title} alla lista`} onClick={() => onAddDrama(drama)}>+</button>

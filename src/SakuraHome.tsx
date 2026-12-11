@@ -181,7 +181,7 @@ export function SakuraHome({ dramas, latest, avatar, loading, onNavigate, onSear
                 <li key={drama.id}>
                   <button type="button" className="sk-home-poster" onClick={() => onOpenDrama(drama)}>
                     <img src={drama.image || drama.backdrop} alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} />
-                    <span className="sk-home-card-caption">{drama.title}</span>
+                    <span className="sk-home-card-caption"><span className="sk-home-card-title">{drama.title}</span></span>
                   </button>
                   <button type="button" className="sk-home-save" aria-label={`Salva ${drama.title} in Watchlist`}
                     aria-pressed={isSaved(drama.id)} onClick={() => onToggleSaved(drama)}><SakuraIcon name="lists" /></button>

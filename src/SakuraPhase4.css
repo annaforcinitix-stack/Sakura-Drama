@@ -1,6 +1,28 @@
 .sk-home .sk-home-banner { min-height: clamp(270px, 33vw, 405px); }
 .sk-home-shelf { margin-top: 15px; }
-.sk-home .sk-drama-rail { grid-auto-columns: minmax(0, calc((100% - 2 * clamp(9px, 1.4vw, 16px)) / 3)); }
+.sk-home .sk-drama-rail {
+  --poster-gap: clamp(9px, 1.4vw, 16px);
+  display: flex;
+  gap: var(--poster-gap);
+}
+.sk-home .sk-drama-rail > li {
+  flex: 0 0 calc((100% - var(--poster-gap) - var(--poster-gap)) / 3);
+}
+.sk-home .sk-drama-rail .sk-home-poster {
+  height: auto;
+}
+.sk-home .sk-drama-rail .sk-home-card-caption {
+  padding: 20px 5px 7px;
+  font-size: clamp(.85rem, 3.6vw, 1.35rem);
+  line-height: 1.15;
+  overflow-wrap: break-word;
+}
+.sk-home-card-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
 .sk-home-rail li { position: relative; }
 .sk-home-releases .sk-home-poster { aspect-ratio: 1.24; }
 .sk-home-save {

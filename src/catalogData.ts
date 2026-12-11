@@ -51,6 +51,14 @@ export const broadcastStatuses = [
   { value: "4", label: "Cancellata" },
 ];
 
+const narrativeGenres = [16, 18, 35, 80, 9648, 10751, 10759, 10762, 10765, 10766, 10768];
+const nonNarrativeGenres = [99, 10763, 10764, 10767];
+
+export function isNarrativeSeries(genreIds: number[] = []) {
+  return genreIds.some((id) => narrativeGenres.includes(id)) &&
+    !genreIds.some((id) => nonNarrativeGenres.includes(id));
+}
+
 const TMDB_MAX_PAGE = 500;
 const displayNames = new Intl.DisplayNames(["it"], { type: "region" });
 const watchRegion = "IT";
@@ -181,8 +189,9 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
     if (!query) {
       const params = { ...pageParams, sort_by: filters.sort } as Record<string, string>;
       if (filters.country) params.with_origin_country = filters.country;
-      if (genreId) params.with_genres = String(genreId);
-      else if (keywords.length) params.with_keywords = keywords.join("|");
+      params.with_genres = genreId ? String(genreId) : narrativeGenres.join("|");
+      params.without_genres = nonNarrativeGenres.join(",");
+      if (keywords.length) params.with_keywords = keywords.join("|");
       if (filters.status) params.with_status = filters.status;
       if (filters.provider) {
         params.with_watch_providers = filters.provider;
@@ -195,13 +204,14 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
         params["first_air_date.lte"] = localDateString(new Date());
       }
       const data = await request<TmdbPage<TmdbTvItem>>("/discover/tv", params, signal);
-      return { results: data.results.map(mapDrama), hasMore: page < Math.min(data.total_pages, TMDB_MAX_PAGE) };
+      return { results: data.results.filter((item) => isNarrativeSeries(item.genre_ids)).map(mapDrama), hasMore: page < Math.min(data.total_pages, TMDB_MAX_PAGE) };
     }
 
     // TMDB text searches do not accept discover filters. Apply cheap metadata checks
     // first, then request details only for candidates requiring status, keywords or providers.
     const tv = await request<TmdbPage<TmdbTvItem>>("/search/tv", { ...pageParams, query }, signal);
     const candidates = tv.results.filter((item) =>
+      (!item.genre_ids?.length || isNarrativeSeries(item.genre_ids)) &&
       (!filters.country || item.origin_country?.includes(filters.country)) &&
       (!genreId || item.genre_ids?.includes(genreId)) &&
       (!range || (item.first_air_date && item.first_air_date >= range[0] && item.first_air_date <= range[1]))

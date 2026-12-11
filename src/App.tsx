@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import "./App.css";
 import "./SakuraPhase4.css";
 import { DramaCatalog } from "./DramaCatalog";
-import { createCatalogApi, localDateString } from "./catalogData";
+import { createCatalogApi, isNarrativeSeries, localDateString } from "./catalogData";
 import type { TmdbTvItem } from "./catalogData";
 import { SakuraIntro } from "./SakuraIntro";
 import { SakuraLists, builtInLists } from "./SakuraLists";
@@ -222,6 +222,7 @@ const loadedProfileUid = useRef<string | null>(null);
   const communityHeader = useRef<HTMLHeadingElement>(null);
   const [communityUsers, setCommunityUsers] = useState<any[]>([]);
   const [communityPosts, setCommunityPosts] = useState<CommunityPost[]>([]);
+  const [communityFeedStatus, setCommunityFeedStatus] = useState<"loading" | "ready" | "error">("loading");
 const [communityPostText, setCommunityPostText] = useState("");
 const [communityPostImage, setCommunityPostImage] = useState("");
 const [communityPostLoading, setCommunityPostLoading] = useState(false);
@@ -1169,6 +1170,7 @@ const loadCommunityPosts = async () => {
     return;
   }
 
+  setCommunityFeedStatus("loading");
   try {
     const response = await dbFetch("/communityPosts.json");
     if (!response.ok) throw new Error("Caricamento non riuscito.");
@@ -1192,9 +1194,10 @@ const loadCommunityPosts = async () => {
 
     posts.sort((a, b) => b.createdAt - a.createdAt);
     setCommunityPosts(posts);
+    setCommunityFeedStatus("ready");
   } catch (error) {
     console.error("Errore caricamento post:", error);
-    setCommunityPosts([]);
+    setCommunityFeedStatus("error");
   }
 };
 
@@ -2214,7 +2217,7 @@ useEffect(() => {
         onToggleMusic={() => setIntroMusicEnabled((enabled) => !enabled)} />
 
       {nav === "Home" && (
-        <SakuraHome dramas={trending} latest={latest.filter((drama) => !drama.genreIds?.includes(16))} avatar={avatar} loading={homeLoading} onNavigate={navigate}
+        <SakuraHome dramas={trending} latest={latest.filter((drama) => isNarrativeSeries(drama.genreIds) && !drama.genreIds?.includes(16))} avatar={avatar} loading={homeLoading} onNavigate={navigate}
           onSearch={openCatalogSearch} onOpenDrama={openDrama}
           isSaved={(id) => getP(id).watchlist}
           onToggleSaved={(drama) => {
@@ -2704,9 +2707,13 @@ useEffect(() => {
                 <button type="button" className="sk-sec-link" onClick={loadCommunityPosts}>Aggiorna</button>
               </div>
 
-              {communityPosts.length === 0 ? (
+              {communityFeedStatus === "error" && (
+                <p className="sk-muted" role="alert">Impossibile caricare la bacheca. Tocca Aggiorna per riprovare.</p>
+              )}
+              {communityPosts.length === 0 && communityFeedStatus !== "error" ? (
                 <div className="sk-card" style={{ textAlign: "center", padding: "18px", borderRadius: "18px" }}>
-                  <p className="sk-muted">Ancora nessun post. Inaugura tu la Bacheca! 🌸</p>
+                  {communityFeedStatus === "loading" && <p className="sk-muted" role="status">Caricamento dei post…</p>}
+                  {communityFeedStatus === "ready" && <p className="sk-muted">Ancora nessun post. Inaugura tu la Bacheca! 🌸</p>}
                 </div>
               ) : (
                 communityPosts.map((post) => (
