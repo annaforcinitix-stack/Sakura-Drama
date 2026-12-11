@@ -6,7 +6,11 @@ html, body {
   color: var(--sakura-color-text);
   min-height: 100vh;
   max-width: 100vw;
-  overflow-x: hidden;
+}
+
+body {
+  /* Clip stray horizontal paint without creating a second page scroller. */
+  overflow-x: clip;
 }
 
 h1, h2 {

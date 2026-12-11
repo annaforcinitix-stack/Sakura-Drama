@@ -135,7 +135,7 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
           {creating ? "Chiudi" : "+ Nuova lista"}
         </button>
       </header>
-      <p className="sk-list-subtitle">Organizza i tuoi drama, anime e film</p>
+      <p className="sk-list-subtitle">Organizza i titoli della tua raccolta</p>
       {creating && (
         <form className="sk-list-create" onSubmit={(event) => {
           event.preventDefault();

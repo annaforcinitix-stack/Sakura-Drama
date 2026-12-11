@@ -3,7 +3,7 @@ import "./App.css";
 import "./SakuraPhase4.css";
 import { DramaSheet } from "./DramaSheet";
 import { DramaCatalog } from "./DramaCatalog";
-import { createCatalogApi, isNarrativeSeries, localDateString } from "./catalogData";
+import { asianRegions, createCatalogApi, isAsianDrama, localDateString } from "./catalogData";
 import type { TmdbTvItem } from "./catalogData";
 import { SakuraIntro } from "./SakuraIntro";
 import { SakuraLists, builtInLists } from "./SakuraLists";
@@ -236,7 +236,7 @@ const loadedProfileUid = useRef<string | null>(null);
   const [revealedIds, setRevealedIds] = useState<string[]>([]);
 
   const [listStyle, setListStyle] = useState<ListStyle>({});
-  const [folders, setFolders] = useState<string[]>(() => JSON.parse(localStorage.getItem("sakura_v3_folders") || '["Top Drama","BL","ANIME"]'));
+  const [folders, setFolders] = useState<string[]>(() => JSON.parse(localStorage.getItem("sakura_v3_folders") || '["Top Drama","BL"]'));
   
      const [activeFolder, setActiveFolder] = useState("");
   
@@ -469,7 +469,7 @@ useEffect(() => {
       setMyDramas(cloud?.myDramas || []);
       setTracker(cloud?.tracker || {});
       setListStyle(cloud?.listStyle || {});
-      setFolders(cloud?.folders || ["Top Drama", "BL", "ANIME"]);
+      setFolders(cloud?.folders || ["Top Drama", "BL"]);
       setSecretFolders(cloud?.secretFolders || []);
       setFollowingUids(cloud?.followingUids || []);
       setIsPrivateProfile(
@@ -496,9 +496,12 @@ useEffect(() => {
 useEffect(() => {
   if (!user || !profileReady || isDeletingAccount.current) return;
 
+  let superseded = false;
   const t = window.setTimeout(async () => {
     try {
-      if (isDeletingAccount.current) return;
+      // Avoid letting a slow, older whole-profile write overwrite a newer update.
+      await profileSyncInFlight.current?.catch(() => {});
+      if (superseded || isDeletingAccount.current) return;
       const publicDramas = isPrivateProfile
         ? []
         : myDramas.filter((drama) => {
@@ -616,7 +619,10 @@ try {
     
   }, 1000);
 
-  return () => window.clearTimeout(t);
+  return () => {
+    superseded = true;
+    window.clearTimeout(t);
+  };
 }, [
   myDramas,
   tracker,
@@ -858,7 +864,7 @@ const logoutUser = () => {
   setMyDramas([]);
   setTracker({});
   setListStyle({});
-  setFolders(["Top Drama", "BL", "ANIME"]);
+  setFolders(["Top Drama", "BL"]);
   setSecretFolders([]);
   setFollowingUids([]);
   setIsPrivateProfile(false);
@@ -1600,7 +1606,22 @@ const toggleFollowUser = async (targetUid: string) => {
   };
 
   const getP = (id: number) => tracker[id] || emptyP;
-  const setP = (id: number, ch: Partial<Prog>) => setTracker((prev) => ({ ...prev, [id]: { ...getP(id), ...ch } }));
+  const setP = (id: number, change: Partial<Prog> | ((progress: Prog) => Partial<Prog>)) => {
+    setTracker((previous) => {
+      const progress = previous[id] || emptyP;
+      return { ...previous, [id]: { ...progress, ...(typeof change === "function" ? change(progress) : change) } };
+    });
+  };
+
+  const saveDrama = (drama: Drama) => {
+    setMyDramas((current) => current.some((item) => item.id === drama.id) ? current : [...current, drama]);
+  };
+
+  const addDramaToFolder = (drama: Drama, folder: string) => {
+    if (!folders.includes(folder)) return;
+    saveDrama(drama);
+    setP(drama.id, (progress) => ({ folders: [...new Set([...(progress.folders || []), folder])] }));
+  };
 
   const toggleEpisode = (d: Drama, epNum: number) => {
     const p = getP(d.id);
@@ -1620,9 +1641,10 @@ const toggleFollowUser = async (targetUid: string) => {
   };
 
   const toggleFolder = (id: number, folderName: string) => {
-    const cur = getP(id).folders || [];
-    const next = cur.includes(folderName) ? cur.filter((f) => f !== folderName) : [...cur, folderName];
-    setP(id, { folders: next });
+    setP(id, (progress) => {
+      const folders = progress.folders || [];
+      return { folders: folders.includes(folderName) ? folders.filter((name) => name !== folderName) : [...folders, folderName] };
+    });
   };
 
   const isReservedList = (name: string) => builtInLists.some((list) => list === name);
@@ -1912,11 +1934,14 @@ const reportChatMessage = async (m: Pick<ChatMsg, "uid" | "id" | "text">, commun
   const loadOnAirSchedule = async (signal: AbortSignal) => {
     setScheduleStatus("loading");
     try {
-      const url = getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=en-US&with_origin_country=KR|JP|CN|TH|TW&with_status=0&sort_by=popularity.desc&first_air_date.gte=2025-01-01";
-      const response = await fetch(url, { signal });
+      const params = new URLSearchParams({
+        api_key: TMDB_KEY, language: "en-US", with_origin_country: asianRegions.join("|"),
+        without_genres: "16,99,10763,10764,10767", with_status: "0", sort_by: "popularity.desc",
+      });
+      const response = await fetch(`${getTmdb()}/discover/tv?${params}`, { signal });
       if (!response.ok) throw new Error("Calendario non disponibile");
       const { results = [] }: { results?: TmdbTvItem[] } = await response.json();
-      const titles = mapTmdb(results.filter((item) => item.poster_path).slice(0, 14));
+      const titles = mapTmdb(results.filter((item) => item.poster_path && isAsianDrama(item)).slice(0, 14));
       const detailed: Drama[] = [];
       for (let start = 0; start < titles.length && !signal.aborted; start += 4) {
         const batch = await Promise.all(titles.slice(start, start + 4).map(async (item) => {
@@ -1926,7 +1951,7 @@ const reportChatMessage = async (m: Pick<ChatMsg, "uid" | "id" | "text">, commun
             const data = await response.json();
             const episode = data.next_episode_to_air || data.last_episode_to_air;
             return { ...item, episodes: data.number_of_episodes || item.episodes,
-              nextAirDate: episode?.air_date || item.firstAir, nextEpNum: episode?.episode_number };
+              nextAirDate: episode?.air_date, nextEpNum: episode?.episode_number };
           } catch {
             return item;
           }
@@ -1981,14 +2006,14 @@ const reportChatMessage = async (m: Pick<ChatMsg, "uid" | "id" | "text">, commun
     const today = localDateString(new Date());
     const editorial = async (filters: Record<string, string>, dramaOnly = false) => {
       const params = new URLSearchParams({
-        api_key: TMDB_KEY, language: "en-US", with_origin_country: "KR|CN|JP|TH|TW",
-        without_genres: dramaOnly ? "16,10764,10767,10763,99" : "10764,10767,10763,99",
+        api_key: TMDB_KEY, language: "en-US", with_origin_country: asianRegions.join("|"),
+        without_genres: "16,10764,10767,10763,99",
         ...(dramaOnly ? { with_genres: "18" } : {}), ...filters,
       });
       const response = await fetch(`${getTmdb()}/discover/tv?${params}`, { signal: controller.signal });
       if (!response.ok) throw new Error("Impossibile caricare le selezioni.");
       const { results = [] }: { results?: TmdbTvItem[] } = await response.json();
-      const items = results.filter((item) => item.poster_path || item.backdrop_path);
+      const items = results.filter((item) => (item.poster_path || item.backdrop_path) && isAsianDrama(item));
       return mapTmdb(dramaOnly
         ? items.filter(({ genre_ids }) => genre_ids?.includes(18) && !genre_ids.includes(16))
         : items);
@@ -2081,7 +2106,7 @@ useEffect(() => {
       }
       if (simRes.ok) {
         const sim = await simRes.json();
-        next.similar = mapTmdb((sim.results || []).filter((x: any) => x.poster_path).slice(0, 8));
+        next.similar = mapTmdb(((sim.results || []) as TmdbTvItem[]).filter((item) => item.poster_path && isAsianDrama(item)).slice(0, 8));
       }
       return next;
     } catch {}
@@ -2096,7 +2121,7 @@ useEffect(() => {
       const res = await fetch(getTmdb() + "/person/" + id + "/tv_credits?api_key=" + TMDB_KEY + "&language=en-US");
       if (!res.ok) throw new Error("Filmografia non disponibile");
       const { cast = [] }: { cast?: TmdbTvItem[] } = await res.json();
-      const unique = [...new Map(cast.filter((item) => item.poster_path).map((item) => [item.id, item])).values()];
+      const unique = [...new Map(cast.filter((item) => item.poster_path && isAsianDrama(item)).map((item) => [item.id, item])).values()];
       setSelectedActor((current) => current?.id === id ? { ...current, works: mapTmdb(unique).slice(0, 24), status: "ready" } : current);
     } catch {
       setSelectedActor((current) => current?.id === id ? { ...current, status: "error" } : current);
@@ -2122,7 +2147,7 @@ useEffect(() => {
 
   const toggleDramaWatchlist = (drama: Drama) => {
     const saved = getP(drama.id).watchlist;
-    if (!saved) setMyDramas((current) => current.some((item) => item.id === drama.id) ? current : [...current, drama]);
+    if (!saved) saveDrama(drama);
     setP(drama.id, { watchlist: !saved });
   };
 
@@ -2141,7 +2166,9 @@ useEffect(() => {
           const detRes = await fetch(getTmdb() + "/tv/" + tmdbId + "?api_key=" + TMDB_KEY + "&language=en-US");
           if (detRes.ok) {
             const det = await detRes.json();
-            const base = mapTmdb([det])[0];
+            const metadata = { ...det, genre_ids: det.genres?.map(({ id }: { id: number }) => id) ?? det.genre_ids };
+            if (!isAsianDrama(metadata)) continue;
+            const base = mapTmdb([metadata])[0];
             const full = await enrichDrama(base);
             fetched.push(full);
             continue;
@@ -2152,17 +2179,27 @@ useEffect(() => {
         if (cleanTitle.length < 2) continue;
         const url = getTmdb() + "/search/tv?api_key=" + TMDB_KEY + "&language=en-US&query=" + encodeURIComponent(cleanTitle);
         const res = await fetch(url);
-        const data = await res.json();
-        if (data.results && data.results.length > 0) {
-          const base = mapTmdb([data.results[0]])[0];
+        if (!res.ok) continue;
+        const { results = [] }: { results?: TmdbTvItem[] } = await res.json();
+        const match = results.find(isAsianDrama);
+        if (match) {
+          const base = mapTmdb([match])[0];
           if (myDramas.some((x) => x.id === base.id) || fetched.some((x) => x.id === base.id)) continue;
           const full = await enrichDrama(base);
           fetched.push(full);
         }
       } catch {}
     }
-    setMyDramas((prev) => [...fetched, ...prev]);
-    setBulkText(""); setShowImport(false); setLoading(false); setNav("Lists");
+    setLoading(false);
+    if (!fetched.length) {
+      alert("Nessun nuovo drama asiatico trovato tra i titoli inseriti.");
+      return;
+    }
+    setMyDramas((previous) => [...fetched.filter((item) => !previous.some(({ id }) => id === item.id)), ...previous]);
+    setBulkText("");
+    setShowImport(false);
+    setActiveFolder("");
+    navigate("Lists");
   };
 
   const exportBackup = () => {
@@ -2188,7 +2225,7 @@ useEffect(() => {
   const shareApp = () => {
     const link = "https://" + ["sakura-drama-tv", "vercel", "app"].join(".") + "/";
     if (navigator.share) {
-      navigator.share({ title: "SAKURA K-DRAMA", text: "Vieni a commentare i K-Drama e gli Anime con me su SAKURA K-DRAMA!", url: link });
+      navigator.share({ title: "SAKURA K-DRAMA", text: "Vieni a parlare di drama asiatici con me su Sakura Universe!", url: link });
     } else {
       navigator.clipboard?.writeText(link);
       alert("Link copiato! Incollalo su WhatsApp per condividerlo.");
@@ -2209,9 +2246,8 @@ useEffect(() => {
     const upNext = myDramas.filter((d) => !getP(d.id).paused && ((getP(d.id).watched > 0 && getP(d.id).watched < d.episodes) || (getP(d.id).watchlist && getP(d.id).watched === 0)));
   const totEp = myDramas.reduce((s, d) => s + getP(d.id).watched, 0);
   const completed = myDramas.filter((d) => d.episodes > 0 && getP(d.id).watched >= d.episodes);
-  const completedAnime = completed.filter((d) => d.genreIds?.includes(16)).length;
   const completedDrama = completed.filter((d) => d.genreIds?.length && !d.genreIds.includes(16)).length;
-  const unclassified = completed.length - completedAnime - completedDrama;
+  const unclassified = completed.filter((d) => !d.genreIds?.length).length;
   const doneCount = completed.length;
 
   
@@ -2238,21 +2274,14 @@ useEffect(() => {
   const calDays = Array.from({ length: 7 }, (_, i) => {
     const dt = new Date();
     dt.setDate(dt.getDate() + i);
-    const iso = dt.toISOString().slice(0, 10);
+    const iso = localDateString(dt);
     const dayName = dt.toLocaleDateString("it-IT", { weekday: "long" }).toUpperCase();
     const dayLabel = dt.toLocaleDateString("it-IT", { day: "numeric", month: "long" });
-    return { idx: i, iso, dayName, dayLabel, weekday: dt.getDay() };
+    return { idx: i, iso, dayName, dayLabel };
   });
 
   const activeCalObj = calDays[selectedCalDay] || calDays[0];
-  const dayShows = onAirShows.filter((s) => {
-    if (s.nextAirDate === activeCalObj.iso) return true;
-    if (s.nextAirDate) {
-      const dObj = new Date(s.nextAirDate + "T12:00:00");
-      return dObj.getDay() === activeCalObj.weekday;
-    }
-    return false;
-  });
+  const dayShows = onAirShows.filter(({ nextAirDate }) => nextAirDate === activeCalObj.iso);
 
   const subscriptions = profileReady && user ? myDramas.flatMap((drama) => {
     const dates = (getP(drama.id).folders || [])
@@ -2411,7 +2440,7 @@ useEffect(() => {
         onToggleMusic={() => setIntroMusicEnabled((enabled) => !enabled)} />
 
       {nav === "Home" && (
-        <SakuraHome dramas={trending} latest={latest.filter((drama) => isNarrativeSeries(drama.genreIds) && !drama.genreIds?.includes(16))} loading={homeLoading} onNavigate={navigate}
+        <SakuraHome dramas={trending} latest={latest} loading={homeLoading} onNavigate={navigate}
           onSearch={openCatalogSearch} onOpenDrama={openDrama} onReminders={openReminders} unreadReminders={reminderInbox.unread}
  />
       )}
@@ -2447,7 +2476,7 @@ useEffect(() => {
           {upNext.length === 0 ? (
             <div className="sk-card" style={{ textAlign: "center", padding: "28px 18px" }}>
               <h3 style={{ fontSize: "1rem", marginBottom: "6px" }}>Nessuna serie in visione</h3>
-              <p className="sk-muted">Aggiungi un drama o un anime da Drama per tenere traccia degli episodi visti.</p>
+              <p className="sk-muted">Aggiungi un titolo dal catalogo Drama per tenere traccia degli episodi visti.</p>
               <button className="sk-add-pill" onClick={() => navigate("Discover")}>Cerca titoli da vedere</button>
             </div>
           ) : (
@@ -2514,7 +2543,6 @@ useEffect(() => {
             <h2 id="sk-profile-statistics">Statistiche</h2>
             <dl className="sk-profile-stats">
               <div><dt>Drama visti</dt><dd>{completedDrama}</dd></div>
-              <div><dt>Anime visti</dt><dd>{completedAnime}</dd></div>
               <div><dt>Film visti</dt><dd aria-label="Non registrati">—</dd></div>
               <div><dt>Episodi completati</dt><dd>{totEp}</dd></div>
               <div><dt>Titoli completati</dt><dd>{doneCount}</dd></div>
@@ -2643,7 +2671,7 @@ useEffect(() => {
         <>
           <header className="sk-catalog-heading sk-secondary-heading">
             <SakuraIcon name="bell" />
-            <div><h1>Calendario On Air</h1><p>Drama e anime in onda · {activeCalObj.dayLabel}</p></div>
+            <div><h1>Calendario On Air</h1><p>Drama asiatici in onda · {activeCalObj.dayLabel}</p></div>
             <button className="sk-pill active" onClick={() => setSelectedCalDay(0)}>Oggi</button>
           </header>
 
@@ -2665,11 +2693,16 @@ useEffect(() => {
               </div>
             ) : (
               dayShows.map((d, idx) => (
-                <div
+                <button
+                  type="button"
                   key={d.id}
                   onClick={() => openDrama(d)}
                   style={{
                     display: "flex",
+                    width: "100%",
+                    border: 0,
+                    background: "transparent",
+                    textAlign: "left",
                     alignItems: "center",
                     justifyContent: "space-between",
                     gap: "10px",
@@ -2679,16 +2712,16 @@ useEffect(() => {
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
-                    {d.image && <img src={d.image} alt={d.title} style={{ width: "44px", height: "62px", borderRadius: "10px", objectFit: "cover", flexShrink: 0 }} />}
+                    {d.image && <img src={d.image} alt="" loading="lazy" decoding="async" style={{ width: "44px", height: "62px", borderRadius: "10px", objectFit: "cover", flexShrink: 0 }} />}
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontSize: "0.7rem", fontWeight: 800, color: "#e63973" }}>{d.country} · {d.nextAirDate || activeCalObj.iso}</div>
                       <strong style={{ display: "block", fontSize: "0.88rem", color: "#1f171b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{d.title}</strong>
                     </div>
                   </div>
                   <span style={{ background: "#fdf6f8", border: "1px solid #efd0dc", color: "#8c1d40", padding: "5px 10px", borderRadius: "99px", fontSize: "0.72rem", fontWeight: 800, flexShrink: 0 }}>
-                    ▶ Episodio {d.nextEpNum || 1}
+                    {d.nextEpNum ? `Episodio ${d.nextEpNum}` : "In onda"}
                   </span>
-                </div>
+                </button>
               ))
             )}
           </div>
@@ -3254,7 +3287,7 @@ useEffect(() => {
 
               {myDramas.length > 0 && (
                 <>
-                  <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 800, color: "#8c1d40", marginBottom: "6px" }}>Collega a un drama o anime (opzionale):</label>
+                  <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 800, color: "#8c1d40", marginBottom: "6px" }}>Collega a un titolo della tua raccolta (facoltativo)</label>
                   <select
                     value={storyDramaId || myDramas[0]?.id}
                     onChange={(e) => setStoryDramaId(Number(e.target.value))}
@@ -3453,7 +3486,7 @@ useEffect(() => {
               </div>
               <div>
                 <strong style={{ display: "block", fontSize: "0.92rem" }}>Importa titoli</strong>
-                <span style={{ fontSize: "0.75rem", color: "#7a5c68" }}>Aggiungi più drama o anime contemporaneamente</span>
+                <span style={{ fontSize: "0.75rem", color: "#7a5c68" }}>Aggiungi più drama asiatici contemporaneamente</span>
               </div>
             </div>
 
@@ -3710,7 +3743,7 @@ useEffect(() => {
                 <strong>1. Dati raccolti:</strong> SAKURA K-DRAMA raccoglie esclusivamente l'indirizzo email, il nickname e l'immagine profilo scelti volontariamente dall'utente per sincronizzare le liste di visione su Google Firebase.<br /><br />
                 <strong>2. Contenuti e Chat:</strong> I commenti pubblicati nelle discussioni sono visibili agli altri utenti. È vietato pubblicare contenuti offensivi o spoiler non segnalati.<br /><br />
                 <strong>3. Cancellazione dati:</strong> L'utente può eliminare in qualsiasi momento il proprio account e tutti i dati associati tramite il pulsante "Elimina definitivamente account e dati" nelle Impostazioni.<br /><br />
-                <strong>4. Fonte Catalogo:</strong> I dati e le locandine delle serie TV e degli anime sono forniti tramite API ufficiale TMDb (The Movie Database).
+                <strong>4. Fonte Catalogo:</strong> I dati e le locandine dei titoli del catalogo sono forniti tramite API ufficiale TMDb (The Movie Database).
               </p>
               <button className="sk-btn-main" onClick={() => setShowPrivacy(false)}>Ho capito</button>
             </div>
@@ -3833,19 +3866,25 @@ useEffect(() => {
             <div className="sk-card sk-drama-library">
               <h3 className="sk-drama-section-title">Le tue liste</h3>
               <select aria-label="Aggiungi a una cartella" value=""
-                onChange={(event) => { if (event.target.value) toggleFolder(selected.id, event.target.value); }}>
+                onChange={(event) => { if (event.target.value) addDramaToFolder(selected, event.target.value); }}>
                 <option value="">Aggiungi a una cartella</option>
-                {folders.filter((folder) => !(getP(selected.id).folders || []).includes(folder)).map((folder) => (
+                {folders.filter((folder) => !myDramas.some((drama) => drama.id === selected.id) || !(getP(selected.id).folders || []).includes(folder)).map((folder) => (
                   <option key={folder} value={folder}>{folder}</option>
                 ))}
               </select>
               <div className="sk-drama-actions">
                 <button type="button" className="sk-drama-link" aria-pressed={getP(selected.id).favorite}
-                  onClick={() => setP(selected.id, { favorite: !getP(selected.id).favorite })}>
+                  onClick={() => {
+                    if (!getP(selected.id).favorite) saveDrama(selected);
+                    setP(selected.id, (progress) => ({ favorite: !progress.favorite }));
+                  }}>
                   {getP(selected.id).favorite ? "Nei Preferiti" : "Aggiungi ai Preferiti"}
                 </button>
                 <button type="button" className="sk-drama-link" aria-pressed={getP(selected.id).paused}
-                  onClick={() => setP(selected.id, { paused: !getP(selected.id).paused })}>
+                  onClick={() => {
+                    if (!getP(selected.id).paused) saveDrama(selected);
+                    setP(selected.id, (progress) => ({ paused: !progress.paused }));
+                  }}>
                   {getP(selected.id).paused ? "Riprendi visione" : "Metti in pausa"}
                 </button>
                 {myDramas.some((drama) => drama.id === selected.id) && (
