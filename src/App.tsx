@@ -1,9 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import "./App.css";
+import "./SakuraPhase4.css";
 import { DramaCatalog } from "./DramaCatalog";
 import { createCatalogApi, localDateString } from "./catalogData";
 import type { TmdbTvItem } from "./catalogData";
 import { SakuraIntro } from "./SakuraIntro";
+import { SakuraLists, builtInLists } from "./SakuraLists";
+import type { ListStyle } from "./SakuraLists";
 import { SakuraNews } from "./SakuraNews";
 import { SakuraFlower, SakuraHome, SakuraIcon, SakuraMasthead, SoundtrackCards } from "./SakuraHome";
 
@@ -15,7 +18,7 @@ export type CastMember = {
   knownFor?: string;
 };
 type ReviewItem = { author: string; content: string; rating?: number; };
-export type Drama = { id: number; title: string; country: string; episodes: number; image: string; backdrop?: string; firstAir?: string; nextAirDate?: string; nextEpNum?: number; description: string; score?: string; providers?: Provider[]; watchLink?: string; trailerKey?: string; cast?: CastMember[]; reviews?: ReviewItem[]; similar?: Drama[]; };
+export type Drama = { id: number; genreIds?: number[]; title: string; country: string; episodes: number; image: string; backdrop?: string; firstAir?: string; nextAirDate?: string; nextEpNum?: number; description: string; score?: string; providers?: Provider[]; watchLink?: string; trailerKey?: string; cast?: CastMember[]; reviews?: ReviewItem[]; similar?: Drama[]; };
 type Prog = { watched: number; watchedList?: number[]; rating: number; mood?: string; note: string; favorite: boolean; watchlist: boolean; paused?: boolean; folders?: string[]; };
 type ChatMsg = {
   id: string;
@@ -52,6 +55,7 @@ type PrivateInboxItem = {
   otherNick: string;
   otherAvatar?: string;
   lastReadAt?: number;
+  hiddenAt?: number;
   unreadCount?: number;
 };
 
@@ -199,6 +203,7 @@ const loadedProfileUid = useRef<string | null>(null);
   const [chatSpoiler, setChatSpoiler] = useState(false);
   const [revealedIds, setRevealedIds] = useState<string[]>([]);
 
+  const [listStyle, setListStyle] = useState<ListStyle>({});
   const [folders, setFolders] = useState<string[]>(() => JSON.parse(localStorage.getItem("sakura_v3_folders") || '["Top Drama","BL","ANIME"]'));
   
      const [activeFolder, setActiveFolder] = useState("");
@@ -232,6 +237,8 @@ const [communityCommentDrafts, setCommunityCommentDrafts] = useState<Record<stri
   const [installPrompt, setInstallPrompt] = useState<any>(null);
 
 const [activePrivateConversation, setActivePrivateConversation] = useState<string | null>(null);
+  const hiddenChats = useRef<Record<string, number>>({});
+  useEffect(() => { hiddenChats.current = {}; }, [user?.uid]);
   const [privateInbox, setPrivateInbox] = useState<PrivateInboxItem[]>([]);
 const [privateInboxLoading, setPrivateInboxLoading] = useState(false);
 const [privateMessages, setPrivateMessages] = useState<PrivateMessage[]>([]);
@@ -354,6 +361,7 @@ useEffect(() => {
       );
       setMyDramas(cloud?.myDramas || []);
       setTracker(cloud?.tracker || {});
+      setListStyle(cloud?.listStyle || {});
       setFolders(cloud?.folders || ["Top Drama", "BL", "ANIME"]);
       setSecretFolders(cloud?.secretFolders || []);
       setFollowingUids(cloud?.followingUids || []);
@@ -424,6 +432,7 @@ useEffect(() => {
         myDramas,
         tracker,
         folders,
+        listStyle,
         secretFolders,
         followingUids,
         isPrivate: isPrivateProfile
@@ -505,6 +514,7 @@ try {
   myDramas,
   tracker,
   folders,
+  listStyle,
   secretFolders,
   followingUids,
   isPrivateProfile,
@@ -710,6 +720,7 @@ if (authMode === "login") {
 
     if (cloud.myDramas) setMyDramas(cloud.myDramas);
     if (cloud.tracker) setTracker(cloud.tracker);
+    setListStyle(cloud.listStyle || {});
     if (cloud.folders) setFolders(cloud.folders);
     if (cloud.secretFolders) setSecretFolders(cloud.secretFolders);
     if (cloud.followingUids) setFollowingUids(cloud.followingUids);
@@ -739,6 +750,7 @@ const logoutUser = () => {
   setMyStory(null);
   setMyDramas([]);
   setTracker({});
+  setListStyle({});
   setFolders(["Top Drama", "BL", "ANIME"]);
   setSecretFolders([]);
   setFollowingUids([]);
@@ -901,6 +913,11 @@ const openPrivateChat = async (target: any) => {
       throw new Error("Impossibile caricare la conversazione.");
     }
 
+    const indexBeforeOpen = await dbFetch(`/userPrivateConversations/${user.uid}/${conversationId}.json`);
+    if (!indexBeforeOpen.ok) throw new Error("Impossibile leggere l’indice personale.");
+    const ownIndex: PrivateInboxItem | null = await indexBeforeOpen.json();
+    const hiddenAt = Math.max(ownIndex?.hiddenAt || 0, hiddenChats.current[conversationId] || 0);
+
     let conversation = await response.json();
 
     if (!conversation) {
@@ -970,7 +987,7 @@ const openPrivateChat = async (target: any) => {
 
     setPrivateChatTarget(target);
     setActivePrivateConversation(conversationId);
-    setPrivateMessages(messages.sort((a, b) => a.time - b.time));
+    setPrivateMessages(messages.filter((message) => message.time > hiddenAt).sort((a, b) => a.time - b.time));
 
   } catch (error) {
     console.error(error);
@@ -980,6 +997,31 @@ const openPrivateChat = async (target: any) => {
   }
 };
   
+
+const closePrivateChat = () => {
+  setActivePrivateConversation(null);
+  setPrivateChatTarget(null);
+  setPrivateMessages([]);
+  setPrivateMessageText("");
+};
+
+const removePrivateChat = async (conversationId: string) => {
+  if (!user || !window.confirm("Eliminare questa chat dal tuo elenco e nascondere la cronologia per te?")) return;
+  const hiddenAt = Date.now();
+  try {
+    const response = await dbFetch(`/userPrivateConversations/${user.uid}/${conversationId}.json`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ hiddenAt }),
+    });
+    if (!response.ok) throw new Error("Impossibile eliminare la chat.");
+    hiddenChats.current[conversationId] = hiddenAt;
+    setPrivateInbox((current) => current.filter((item) => item.conversationId !== conversationId));
+    if (activePrivateConversation === conversationId) closePrivateChat();
+  } catch {
+    alert("Impossibile eliminare la chat. Riprova.");
+  }
+};
 
  const loadPrivateInbox = async () => {
   if (!user) {
@@ -1007,22 +1049,23 @@ const openPrivateChat = async (target: any) => {
           `/privateMessages/${item.conversationId}.json`
         );
 
-        if (!chatResponse.ok) return { ...item, unreadCount: 0 };
+        const hiddenAt = Math.max(item.hiddenAt || 0, hiddenChats.current[item.conversationId] || 0);
+        if (!chatResponse.ok) return hiddenAt ? null : { ...item, unreadCount: 0 };
 
         const chat = await chatResponse.json();
         const messages = Object.values(chat?.messages || {}) as PrivateMessage[];
-
-        const unreadCount = messages.filter(
-          (message) =>
-            message.uid !== user.uid &&
-            message.time > (item.lastReadAt || 0)
+        const visible = messages.filter((message) => message.time > hiddenAt);
+        if (hiddenAt && !visible.length) return null;
+        const unreadCount = visible.filter((message) =>
+          message.uid !== user.uid && message.time > (item.lastReadAt || 0)
         ).length;
-
         return { ...item, unreadCount };
       })
     );
 
-    setPrivateInbox(updatedItems);
+    setPrivateInbox(updatedItems.filter((item) => item &&
+      (!hiddenChats.current[item.conversationId] || (item.hiddenAt || 0) >= hiddenChats.current[item.conversationId])
+    ).filter((item): item is NonNullable<typeof item> => item !== null));
   } catch (error) {
     console.error(error);
     
@@ -1432,19 +1475,6 @@ const toggleFollowUser = async (targetUid: string) => {
     );
   };
 
-  const reorderFolders = (fromName: string, toName: string) => {
-    if (!fromName || !toName || fromName === toName) return;
-    setFolders((prev) => {
-      const fromIdx = prev.indexOf(fromName);
-      const toIdx = prev.indexOf(toName);
-      if (fromIdx === -1 || toIdx === -1) return prev;
-      const copy = [...prev];
-      const [moved] = copy.splice(fromIdx, 1);
-      copy.splice(toIdx, 0, moved);
-      return copy;
-    });
-  };
-
   const getP = (id: number) => tracker[id] || emptyP;
   const setP = (id: number, ch: Partial<Prog>) => setTracker((prev) => ({ ...prev, [id]: { ...getP(id), ...ch } }));
 
@@ -1471,20 +1501,47 @@ const toggleFollowUser = async (targetUid: string) => {
     setP(id, { folders: next });
   };
 
+  const isReservedList = (name: string) => builtInLists.some((list) => list === name);
+
+  const addFolder = (value: string) => {
+    const name = value.trim();
+    if (!name || folders.includes(name) || isReservedList(name)) return false;
+    setFolders((previous) => [...previous, name]);
+    return true;
+  };
+
   const createFolder = () => {
-    const name = newFolder.trim();
-    if (name && !folders.includes(name)) { setFolders([...folders, name]); setActiveFolder(name); }
+    if (addFolder(newFolder)) setActiveFolder(newFolder.trim());
     setNewFolder("");
   };
 
-  const renameFolder = (oldName: string) => {
-    const nextName = window.prompt("Nuovo nome collezione:", oldName)?.trim();
-    if (!nextName || nextName === oldName || folders.includes(nextName)) return;
-    setFolders((prev) => prev.map((f) => (f === oldName ? nextName : f)));
-    if (activeFolder === oldName) setActiveFolder(nextName);
+  const updateFolderReferences = (name: string, replacement?: string) => {
+    const updateNames = (names: string[]) => names.flatMap((item) => item === name ? (replacement ? [replacement] : []) : [item]);
+    setFolders(updateNames);
+    setSecretFolders(updateNames);
+    setTracker((previous) => Object.fromEntries(Object.entries(previous).map(([id, progress]) => [
+      id, progress.folders?.includes(name) ? { ...progress, folders: updateNames(progress.folders) } : progress,
+    ])));
+    setListStyle((previous) => {
+      const covers = { ...previous.covers };
+      if (replacement && covers[name]) covers[replacement] = covers[name];
+      delete covers[name];
+      return { order: updateNames(previous.order || []), covers };
+    });
   };
 
-  
+  const renameFolder = (name: string) => {
+    const next = window.prompt("Nuovo nome della lista", name)?.trim();
+    if (!next || next === name || folders.includes(next) || isReservedList(next)) return;
+    updateFolderReferences(name, next);
+    if (activeFolder === name) setActiveFolder(next);
+  };
+
+  const deleteFolder = (name: string) => {
+    if (!window.confirm(`Eliminare la lista “${name}”? I titoli resteranno nella Watchlist.`)) return;
+    updateFolderReferences(name);
+    if (activeFolder === name) setActiveFolder("");
+  };
 
 const loadChat = async (dramaId: number) => {
   if (!user) {
@@ -1667,15 +1724,16 @@ const reportChatMessage = async (m: ChatMsg) => {
   };
 
     useEffect(() => {
-    const isSubOpen = !!(selected || selectedActor || viewingStory || showStoryCreator || viewingProfile || showSettings || showImport || showPrivacy || nav !== "Home" || showMoreNav);
+    const isSubOpen = !!(activePrivateConversation || selected || selectedActor || viewingStory || showStoryCreator || viewingProfile || showSettings || showImport || showPrivacy || nav !== "Home" || showMoreNav);
     if (isSubOpen) {
       window.history.pushState({ sakuraNav: true }, "");
     }
-  }, [selected, selectedActor, viewingStory, showStoryCreator, viewingProfile, showSettings, showImport, showPrivacy, nav, communityView, showMoreNav]);
+  }, [activePrivateConversation, selected, selectedActor, viewingStory, showStoryCreator, viewingProfile, showSettings, showImport, showPrivacy, nav, communityView, showMoreNav]);
 
   useEffect(() => {
     const onBack = () => {
       if (showMoreNav) { setShowMoreNav(false); return; }
+      if (activePrivateConversation) { closePrivateChat(); return; }
       if (viewingStory) { setViewingStory(null); return; }
       if (showStoryCreator) { setShowStoryCreator(false); return; }
       if (selected) {
@@ -1697,7 +1755,7 @@ const reportChatMessage = async (m: ChatMsg) => {
     };
     window.addEventListener("popstate", onBack);
     return () => window.removeEventListener("popstate", onBack);
-  }, [viewingStory, showStoryCreator, selected, selectedActor, lastActor, viewingProfile, showSettings, showImport, showPrivacy, nav, communityView, showMoreNav]);
+  }, [activePrivateConversation, viewingStory, showStoryCreator, selected, selectedActor, lastActor, viewingProfile, showSettings, showImport, showPrivacy, nav, communityView, showMoreNav]);
 
   const loadOnAirSchedule = async (signal: AbortSignal) => {
     try {
@@ -1752,7 +1810,7 @@ const reportChatMessage = async (m: ChatMsg) => {
     const today = localDateString(new Date());
     const editorial = async (filters: Record<string, string>, dramaOnly = false) => {
       const params = new URLSearchParams({
-        api_key: TMDB_KEY, language: "it-IT", with_origin_country: "KR|CN|JP|TH|TW",
+        api_key: TMDB_KEY, language: "en-US", with_origin_country: "KR|CN|JP|TH|TW",
         without_genres: dramaOnly ? "16,10764,10767,10763,99" : "10764,10767,10763,99",
         ...(dramaOnly ? { with_genres: "18" } : {}), ...filters,
       });
@@ -1930,7 +1988,7 @@ useEffect(() => {
   };
 
   const exportBackup = () => {
-    const payload = JSON.stringify({ myDramas, tracker, folders, secretFolders });
+    const payload = JSON.stringify({ myDramas, tracker, folders, secretFolders, listStyle });
     setBackupText(payload);
     navigator.clipboard?.writeText(payload);
     alert("Backup copiato negli appunti!");
@@ -1942,6 +2000,7 @@ useEffect(() => {
       if (data.myDramas) setMyDramas(data.myDramas);
       if (data.tracker) setTracker(data.tracker);
       if (data.folders) setFolders(data.folders);
+      if (data.listStyle) setListStyle(data.listStyle);
       if (data.secretFolders) setSecretFolders(data.secretFolders);
       alert("Lista ripristinata!");
       setBackupText("");
@@ -1975,15 +2034,17 @@ useEffect(() => {
 
   
 
-  const folderDramas = myDramas.filter((d) => {
-    const p = getP(d.id);
-    if (listSearch.trim() && !d.title.toLowerCase().includes(listSearch.trim().toLowerCase())) return false;
-    if (activeFolder === "Watchlist") return true;
-    if (activeFolder === "Preferiti") return p.favorite;
-    if (activeFolder === "Completati") return p.watched === d.episodes;
-    if (activeFolder === "In pausa") return p.paused;
-    return (p.folders || []).includes(activeFolder);
-  });
+  const inFolder = (drama: Drama, name: string) => {
+    const progress = getP(drama.id);
+    if (name === "Watchlist") return true;
+    if (name === "Preferiti") return progress.favorite;
+    if (name === "In visione" && !folders.includes(name)) return progress.watched > 0 && progress.watched < drama.episodes && !progress.paused;
+    if (name === "Completati") return progress.watched === drama.episodes;
+    if (name === "In pausa") return progress.paused;
+    return (progress.folders || []).includes(name);
+  };
+  const folderDramas = myDramas.filter((drama) => inFolder(drama, activeFolder) &&
+    drama.title.toLowerCase().includes(listSearch.trim().toLowerCase()));
 
   const pickRandomDrama = () => {
     if (!folderDramas.length) return;
@@ -2148,13 +2209,18 @@ useEffect(() => {
   }
   
   return (
-          <main className={nav === "Home" ? "sk-app sk-home-app" : (nav === "Discover" || nav === "News" || nav === "Community") ? "sk-app sk-catalog-app" : "sk-app"}>
+          <main className={nav === "Home" ? "sk-app sk-home-app" : "sk-app sk-catalog-app"}>
       <SakuraIntro musicEnabled={introMusicEnabled} onPlayMusic={playIntroSound}
         onToggleMusic={() => setIntroMusicEnabled((enabled) => !enabled)} />
 
       {nav === "Home" && (
-        <SakuraHome dramas={trending} avatar={avatar} loading={homeLoading} onNavigate={navigate}
-          onSearch={openCatalogSearch} onOpenDrama={openDrama} />
+        <SakuraHome dramas={trending} latest={latest.filter((drama) => !drama.genreIds?.includes(16))} avatar={avatar} loading={homeLoading} onNavigate={navigate}
+          onSearch={openCatalogSearch} onOpenDrama={openDrama}
+          isSaved={(id) => getP(id).watchlist}
+          onToggleSaved={(drama) => {
+            if (!myDramas.some((item) => item.id === drama.id)) setMyDramas((current) => current.some((item) => item.id === drama.id) ? current : [...current, drama]);
+            setP(drama.id, { watchlist: !getP(drama.id).watchlist });
+          }} />
       )}
 
       {nav === "Ost" && (
@@ -2164,7 +2230,7 @@ useEffect(() => {
         </section>
       )}
 
-      {(nav === "Discover" || nav === "News" || nav === "Community") && (
+      {nav !== "Home" && (
         <SakuraMasthead avatar={avatar} onSearch={openCatalogSearch}
           onCalendar={() => navigate("Calendar")} onProfile={() => navigate("Profile")} />
       )}
@@ -2173,7 +2239,7 @@ useEffect(() => {
         onOpenDrama={openDrama} onOpenActor={openActor} onAddDrama={addToCatalog} />
 
       {nav === "News" && (
-        <SakuraNews latest={latest} upcoming={upcoming} airing={onAirShows} trailers={trailers}
+        <SakuraNews loadNews={catalogApi.newsPage} latest={latest} upcoming={upcoming} airing={onAirShows} trailers={trailers}
           onOpenDrama={openDrama} onOpenCalendar={() => navigate("Calendar")} onOpenCatalog={() => navigate("Discover")} />
       )}
             {nav === "Watch" && (
@@ -2212,84 +2278,13 @@ useEffect(() => {
       )}
             {nav === "Lists" && (
         <>
-                       {!activeFolder ? (
-                <>
-                  <header className="sk-header">
-                    <div>
-                      <h1>Le mie liste</h1>
-                      <p style={{ fontSize: "0.78rem", color: "#7a5c68", margin: "2px 0 0" }}>Scegli una raccolta o crea una nuova lista</p>
-                    </div>
-                    <button className="sk-add-pill" onClick={() => setEditLists(!editLists)}>
-                      {editLists ? "Chiudi" : "+ Nuova lista"}
-                    </button>
-                  </header>
-
-                  {editLists && (
-                    <div className="sk-card" style={{ marginBottom: "14px" }}>
-                      <div style={{ display: "flex", gap: "8px" }}>
-                        <input
-                          style={{ flex: 1, background: "#fdf6f8", color: "#1f171b", border: "1px solid #efd0dc", borderRadius: "99px", padding: "8px 14px", fontSize: "0.84rem", outline: "none" }}
-                          placeholder="Nuova lista personale..."
-                          value={newFolder}
-                          onChange={(e) => setNewFolder(e.target.value)}
-                        />
-                        <button className="sk-add-pill" onClick={createFolder}>+ Crea</button>
-                      </div>
-                    </div>
-                  )}
-
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "12px", marginBottom: "22px" }}>
-                    {["Watchlist", "Preferiti", "Completati", "In pausa", ...folders].map((f) => {
-                      const isCustom = folders.includes(f);
-                      const itemsInFolder = myDramas.filter((d) => {
-                        const p = getP(d.id);
-                        if (f === "Watchlist") return true;
-                        if (f === "Preferiti") return p.favorite;
-                        if (f === "Completati") return p.watched === d.episodes;
-                        if (f === "In pausa") return p.paused;
-                        return (p.folders || []).includes(f);
-                      });
-                      if (!isCustom && itemsInFolder.length === 0 && f !== "Watchlist" && f !== "Completati") return null;
-                      const thumbs = itemsInFolder.slice(0, 3);
-
-                      return (
-                        <div
-                          key={f}
-                          className="sk-card"
-                          style={{ padding: "12px", marginBottom: 0, cursor: "pointer", overflow: "hidden", borderRadius: "28px", border: "1px solid #f0cbd8", boxShadow: "0 6px 18px rgba(230, 57, 115, 0.08)" }}
-                          onClick={() => { setActiveFolder(f); setListSearch(""); setEditLists(false); }}
-                        >
-                          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "5px", height: "80px", borderRadius: "18px", overflow: "hidden", background: "#fce8ef", marginBottom: "9px" }}>
-                            {[0, 1, 2].map((idx) => (
-                              <div key={idx} style={{ width: "100%", height: "100%", background: "#f8d7e3" }}>
-                                {thumbs[idx]?.image && <img src={thumbs[idx].image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
-                              </div>
-                            ))}
-                          </div>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "4px" }}>
-                            <div style={{ minWidth: 0 }}>
-                              <strong style={{ display: "block", fontSize: "0.94rem", color: "#1f171b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                                {secretFolders.includes(f) ? "🔒 " : ""}{f}
-                              </strong>
-                              <span style={{ fontSize: "0.74rem", color: "#7a5c68", fontWeight: 700 }}>{itemsInFolder.length} titoli</span>
-                            </div>
-                            {isCustom && (
-                              <div style={{ display: "flex", gap: "3px", flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
-                                {folders.length > 1 && (
-                                  <>
-                                    <button onClick={() => { const i = folders.indexOf(f); if (i > 0) reorderFolders(f, folders[i - 1]); }} style={{ width: "22px", height: "22px", borderRadius: "50%", border: "1px solid #efd0dc", background: "#fdf6f8", color: "#e63973", fontSize: "0.65rem", fontWeight: 900, cursor: "pointer" }}>◀</button>
-                                    <button onClick={() => { const i = folders.indexOf(f); if (i < folders.length - 1) reorderFolders(f, folders[i + 1]); }} style={{ width: "22px", height: "22px", borderRadius: "50%", border: "1px solid #efd0dc", background: "#fdf6f8", color: "#e63973", fontSize: "0.65rem", fontWeight: 900, cursor: "pointer" }}>▶</button>
-                                  </>
-                                )}
-                                <button onClick={() => { if (window.confirm(`Vuoi eliminare la cartella "${f}"?`)) setFolders((prev) => prev.filter((item) => item !== f)); }} style={{ width: "22px", height: "22px", borderRadius: "50%", border: "1px solid #efd0dc", background: "#fff1f5", color: "#9f1239", fontSize: "0.65rem", cursor: "pointer" }}>🗑️</button>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </>
+          {!activeFolder ? (
+            <SakuraLists tiles={[...new Set([...builtInLists, ...folders])].map((name) => ({
+              name, count: myDramas.filter((drama) => inFolder(drama, name)).length,
+              custom: folders.includes(name), secret: secretFolders.includes(name),
+            }))} style={listStyle} onStyle={setListStyle}
+              onOpen={(name, edit = false) => { setActiveFolder(name); setListSearch(""); setEditLists(edit); }}
+              onCreate={addFolder} onRename={renameFolder} onDelete={deleteFolder} />
               ) : (
                 <>
                   <header className="sk-header">
@@ -2332,11 +2327,11 @@ useEffect(() => {
 
           {editLists && (
             <div className="sk-card">
-              <div style={{ display: "flex", gap: "8px", marginBottom: !["Watchlist", "Preferiti", "Completati", "In pausa"].includes(activeFolder) ? "12px" : "0" }}>
+              <div style={{ display: "flex", gap: "8px", marginBottom: folders.includes(activeFolder) ? "12px" : "0" }}>
                 <input style={{ flex: 1, background: "#fdf6f8", color: "#1f171b", border: "1px solid #efd0dc", borderRadius: "99px", padding: "8px 14px", fontSize: "0.84rem", outline: "none" }} placeholder="Nuova lista personale..." value={newFolder} onChange={(e) => setNewFolder(e.target.value)} />
                 <button className="sk-add-pill" onClick={createFolder}>+ Crea</button>
               </div>
-              {!["Watchlist", "Preferiti", "Completati", "In pausa"].includes(activeFolder) && (
+              {folders.includes(activeFolder) && (
                 <>
                   <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
                     <button onClick={() => toggleSecretFolder(activeFolder)} className={`sk-pill ${secretFolders.includes(activeFolder) ? "active" : ""}`} style={{ padding: "5px 12px", fontSize: "0.74rem" }}>
@@ -2344,7 +2339,7 @@ useEffect(() => {
                     </button>
                     <div style={{ display: "flex", gap: "10px" }}>
                       <button onClick={() => renameFolder(activeFolder)} style={{ background: "none", border: "none", color: "#e63973", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}>Rinomina</button>
-                      <button onClick={() => { setFolders((prev) => prev.filter((x) => x !== activeFolder)); setActiveFolder("Watchlist"); }} style={{ background: "none", border: "none", color: "#dc2626", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}>Elimina</button>
+                      <button onClick={() => deleteFolder(activeFolder)} style={{ background: "none", border: "none", color: "#dc2626", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}>Elimina</button>
                     </div>
                   </div>
                   {myDramas.length > 0 && (
@@ -2855,8 +2850,8 @@ useEffect(() => {
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                   {privateInbox.map((item) => (
+                    <div className="sk-inbox-item" key={item.conversationId}>
                     <button
-                      key={item.conversationId}
                       onClick={() => openPrivateChat({
                         uid: item.otherUid,
                         nick: item.otherNick,
@@ -2904,6 +2899,9 @@ useEffect(() => {
             ) : null}
                       <span style={{ marginLeft: "auto", color: "#e63973" }}>Apri ›</span>
                     </button>
+                    <button type="button" className="sk-inbox-remove" aria-label={`Elimina chat con ${item.otherNick}`}
+                      onClick={() => void removePrivateChat(item.conversationId)}>×</button>
+                    </div>
                   ))}
                 </div>
               )}
@@ -3465,15 +3463,10 @@ useEffect(() => {
       )}
       {activePrivateConversation && privateChatTarget && (
   <div className="sk-overlay" style={{ zIndex: 10030 }}>
-    <div className="sk-modal">
+    <div className="sk-modal sk-private-chat">
       <button
         className="sk-back-btn"
-        onClick={() => {
-          setActivePrivateConversation(null);
-          setPrivateChatTarget(null);
-          setPrivateMessages([]);
-          setPrivateMessageText("");
-        }}
+        onClick={closePrivateChat}
         title="Chiudi chat"
       >
         ✕
@@ -3481,19 +3474,12 @@ useEffect(() => {
 
       <div style={{ paddingTop: "56px" }}>
         <h2>Chat con {privateChatTarget.nick}</h2>
-        <p className="sk-muted">Conversazione privata</p>
+        <div className="sk-chat-tools">
+          <p className="sk-muted">Conversazione privata</p>
+          <button type="button" className="sk-catalog-link" onClick={() => void removePrivateChat(activePrivateConversation)}>Elimina chat</button>
+        </div>
 
-        <div
-          style={{
-            minHeight: "220px",
-            maxHeight: "50vh",
-            overflowY: "auto",
-            padding: "12px",
-            background: "#fff5f8",
-            borderRadius: "14px",
-            margin: "16px 0"
-          }}
-        >
+        <div className="sk-chat-messages">
           {privateMessages.length === 0 ? (
             <p className="sk-muted" style={{ textAlign: "center" }}>
               Nessun messaggio. Scrivi per iniziare la conversazione!
@@ -3510,14 +3496,7 @@ useEffect(() => {
                 }}
               >
                 <div
-                  style={{
-                    maxWidth: "82%",
-                    padding: "10px 13px",
-                    borderRadius: "14px",
-                    background:
-                      message.uid === user?.uid ? "#f8c5d8" : "#ffffff",
-                    overflowWrap: "anywhere"
-                  }}
+                  className={`sk-chat-bubble${message.uid === user?.uid ? " sk-chat-bubble-own" : ""}`}
                 >
                   <strong style={{ fontSize: "0.78rem" }}>
                     {message.user}
@@ -4135,7 +4114,7 @@ const isMine = !!user && m.uid === user.uid;
         </button>
         <button type="button" className="sk-universe-center" aria-label="Catalogo Drama"
           aria-current={nav === "Discover" ? "page" : undefined} onClick={() => navigate("Discover")}>
-          <SakuraFlower />
+          <SakuraFlower /><span>Drama</span>
         </button>
         <button type="button" aria-current={nav === "Ost" ? "page" : undefined} onClick={() => navigate("Ost")}>
           <SakuraIcon name="ost" /><span>OST</span>

@@ -100,6 +100,10 @@ type TmdbPage<T> = { results: T[]; total_pages: number };
 
 export type CatalogPage<T> = { results: T[]; hasMore: boolean };
 
+export type NewsCategory = "Tutte" | "Uscite" | "Annunci" | "Cast" | "On Air" | "Trailer";
+export type NewsTitle = Drama & { movie?: boolean };
+export type NewsFilters = { regions: string[]; section: string; period: string; genre: string; provider: string };
+
 const keywordCache = new Map<string, number[]>();
 const broadcastStatusNames: Record<string, string> = {
   "0": "Returning Series",
@@ -122,6 +126,7 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
   function mapDrama(item: TmdbTvItem): Drama {
     return {
       id: item.id,
+      genreIds: item.genre_ids,
       title: item.name || item.original_name || "Titolo sconosciuto",
       country: item.origin_country?.map(regionName).join(", ") || "",
       episodes: 16,
@@ -239,5 +244,121 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
     };
   }
 
-  return { queryPage, searchActors, loadCountries, mapDrama };
+  async function newsPage(filters: NewsFilters, category: NewsCategory, page: number, signal: AbortSignal): Promise<CatalogPage<NewsTitle>> {
+    const today = new Date();
+    const start = new Date(today);
+    const end = new Date(today);
+    if (filters.period === "week") start.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+    if (filters.period === "week") { end.setTime(start.getTime()); end.setDate(start.getDate() + 6); }
+    if (filters.period === "month") {
+      start.setDate(1);
+      end.setMonth(today.getMonth() + 1, 0);
+    }
+    const now = localDateString(today);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(today.getDate() + 1);
+    const futureStart = localDateString(tomorrow);
+    if (filters.period === "upcoming") end.setDate(today.getDate() + 30);
+    const low = filters.period === "upcoming" ? futureStart : filters.period ? localDateString(start) : "";
+    const high = filters.period ? localDateString(end) : "";
+    const movie = filters.section === "film";
+    if (movie && category === "On Air") return { results: [], hasMore: false };
+    const mode = movie ? "movie" : "tv";
+    const dateField = movie ? "primary_release_date" : "first_air_date";
+    const filmGenres: Record<string, string> = { "10765": "14|878", "10759": "28|12", "10768": "10752" };
+    const genreId = Number(filters.genre) ? (movie ? filmGenres[filters.genre] || filters.genre : filters.genre) : "";
+    const keywordIds = await resolveKeywords(filters.genre, signal);
+    const sectionNames = filters.section === "bl" ? ["boys love", "boy's love"] : ["girls love", "girl's love"];
+    let sectionKeywords: number[] = [];
+    if (filters.section === "bl" || filters.section === "gl") {
+      const query = sectionNames[0];
+      const cached = keywordCache.get(query);
+      if (cached) sectionKeywords = cached;
+      else {
+        const pages = await Promise.all(sectionNames.map((name) =>
+          request<TmdbPage<Keyword>>("/search/keyword", { query: name }, signal)
+        ));
+        sectionKeywords = [...new Set(pages.flatMap(({ results }) => results.filter(({ name }) => {
+          const normalized = name.toLowerCase().replace(/['’-]/g, " ").replace(/\s+/g, " ");
+          return filters.section === "bl" ? /\b(boys love|boy s love|boys' love)\b/.test(normalized)
+            : /\b(girls love|girl s love|girls' love)\b/.test(normalized);
+        }).map(({ id }) => id)))];
+        if (sectionKeywords.length) keywordCache.set(query, sectionKeywords);
+      }
+      if (!sectionKeywords.length) return { results: [], hasMore: false };
+    }
+
+    const upcoming = category === "Annunci" || category === "Cast" || filters.period === "upcoming";
+    const onAir = category === "On Air";
+    const params: Record<string, string> = { page: String(page), sort_by: upcoming ? `${dateField}.asc` : `${dateField}.desc` };
+    const effectiveDate = onAir ? "air_date" : dateField;
+    const minDate = upcoming ? (low > futureStart ? low : futureStart) : onAir ? low || now : low;
+    const maxDate = category === "Uscite" && !upcoming ? (high && high < now ? high : now) : onAir ? high || now : high;
+    if (minDate) params[`${effectiveDate}.gte`] = minDate;
+    if (maxDate) params[`${effectiveDate}.lte`] = maxDate;
+    if (minDate && maxDate && minDate > maxDate) return { results: [], hasMore: false };
+    if (filters.regions.length && !filters.regions.includes("other")) params.with_origin_country = filters.regions.join("|");
+    if (genreId) params.with_genres = genreId;
+    if (filters.section === "drama") {
+      params.with_genres = [genreId, "18"].filter(Boolean).join(",");
+      params.without_genres = "16";
+    }
+    if (filters.section === "anime") params.with_genres = [genreId, "16"].filter(Boolean).join(",");
+    if (filters.provider) {
+      params.watch_region = watchRegion;
+      params.with_watch_providers = filters.provider;
+    }
+    if (onAir) params.with_status = "0";
+    if (keywordIds.length) params.with_keywords = keywordIds.join("|");
+    else if (sectionKeywords.length) params.with_keywords = sectionKeywords.join("|");
+
+    const data = await request<TmdbPage<TmdbTvItem & { title?: string; original_title?: string; release_date?: string }>>(`/discover/${mode}`, params, signal);
+    const primary = new Set(quickCountries.map(({ value }) => value).filter(Boolean));
+    const matchRegions = (countries: string[]) => !filters.regions.includes("other") ||
+      countries.some((country) => filters.regions.includes(country) || !primary.has(country));
+    const candidates = data.results.filter((item) => movie || matchRegions(item.origin_country || []));
+    const mapped = await Promise.all(candidates.map(async (item): Promise<NewsTitle | null> => {
+      const drama = mapDrama({ ...item, name: item.title || item.name, original_name: item.original_title || item.original_name, first_air_date: item.release_date || item.first_air_date });
+      if (movie) {
+        if (!filters.regions.includes("other") && category !== "Trailer") return { ...drama, movie: true };
+        const detail = await request<{
+          production_countries?: { iso_3166_1: string }[];
+          videos?: { results: { site: string; type: string; key: string }[] };
+        }>(`/movie/${item.id}`, category === "Trailer" ? { append_to_response: "videos" } : {}, signal);
+        const countries = item.origin_country || detail.production_countries?.map((country) => country.iso_3166_1) || [];
+        if (!matchRegions(countries)) return null;
+        const trailerKey = detail.videos?.results?.find((video) => video.site === "YouTube" && ["Trailer", "Teaser"].includes(video.type))?.key;
+        if (category === "Trailer" && !trailerKey) return null;
+        return { ...drama, movie: true, country: countries.map(regionName).join(", "), trailerKey };
+      }
+      const extra = [
+        ...(category === "Trailer" ? ["videos"] : []),
+        ...(sectionKeywords.length && keywordIds.length ? ["keywords"] : []),
+      ];
+      if (!extra.length && !onAir && filters.section !== "special") return drama;
+      const detail = await request<TvFilters & {
+        type?: string;
+        next_episode_to_air?: { air_date: string; episode_number: number };
+        last_episode_to_air?: { air_date: string; episode_number: number };
+        videos?: { results: { site: string; type: string; key: string }[] };
+      }>(`/tv/${item.id}`, { language: "en-US", ...(extra.length ? { append_to_response: extra.join(",") } : {}) }, signal);
+      if (filters.section === "special" && !["Miniseries", "Special"].includes(detail.type || "")) return null;
+      if (sectionKeywords.length && keywordIds.length && !detail.keywords?.results?.some(({ id }) => sectionKeywords.includes(id))) return null;
+      if (onAir) {
+        const episode = [detail.next_episode_to_air, detail.last_episode_to_air].find((episode) =>
+          episode && episode.air_date >= minDate && episode.air_date <= maxDate);
+        if (!episode) return null;
+        return { ...drama, nextAirDate: episode.air_date, nextEpNum: episode.episode_number };
+      }
+      if (category === "Trailer") {
+        const trailerKey = detail.videos?.results?.find((video) => video.site === "YouTube" && ["Trailer", "Teaser"].includes(video.type))?.key;
+        if (!trailerKey) return null;
+        return { ...drama, trailerKey };
+      }
+      return drama;
+    }));
+    return { results: mapped.filter((item): item is NewsTitle => !!item), hasMore: page < Math.min(data.total_pages, TMDB_MAX_PAGE) };
+  }
+
+  return { queryPage, searchActors, loadCountries, mapDrama, newsPage };
 }

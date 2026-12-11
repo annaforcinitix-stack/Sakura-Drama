@@ -63,9 +63,9 @@ export function SakuraMasthead({ avatar, onSearch, onCalendar, onProfile, home =
   );
 }
 
-export function SoundtrackCards({ preview = false }: { preview?: boolean }) {
+export function SoundtrackCards() {
   return (
-    <ul className={preview ? "sk-home-rail sk-ost-rail" : "sk-ost-grid"}>
+    <ul className="sk-ost-grid">
       {SOUNDTRACKS.map((ost, index) => (
         <li key={ost.query}>
           <a className="sk-ost-card" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(ost.query)}`} target="_blank" rel="noreferrer">
@@ -83,6 +83,9 @@ export function SoundtrackCards({ preview = false }: { preview?: boolean }) {
 
 type SakuraHomeProps = {
   dramas: Drama[];
+  latest: Drama[];
+  isSaved: (id: number) => boolean;
+  onToggleSaved: (drama: Drama) => void;
   avatar: string;
   loading: boolean;
   onNavigate: (page: "Discover" | "Ost" | "Profile" | "Calendar" | "News") => void;
@@ -90,12 +93,30 @@ type SakuraHomeProps = {
   onOpenDrama: (drama: Drama) => void;
 };
 
-export function SakuraHome({ dramas, avatar, loading, onNavigate, onSearch, onOpenDrama }: SakuraHomeProps) {
+export function SakuraHome({ dramas, latest, avatar, loading, onNavigate, onSearch, onOpenDrama, isSaved, onToggleSaved }: SakuraHomeProps) {
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const slideCount = Math.min(dramas.length, 6);
+  const unique = [...new Map(dramas.map((drama) => [drama.id, drama])).values()];
+  const offset = unique.length ? Math.floor(Date.now() / 86400000) % unique.length : 0;
+  const daily = [...unique.slice(offset), ...unique.slice(0, offset)];
+  const countries = new Set<string>();
+  const firstPerCountry = daily.filter((drama) => {
+    if (!drama.country || countries.has(drama.country)) return false;
+    countries.add(drama.country);
+    return true;
+  });
+  const featuredIds = new Set(firstPerCountry.map((drama) => drama.id));
+  const rotated = [...firstPerCountry, ...daily.filter((drama) => !featuredIds.has(drama.id))];
+  const slideCount = Math.min(rotated.length > 3 ? 3 : 1, rotated.length);
+  const picks = rotated.slice(slideCount);
+  const seen = new Set(rotated.map((drama) => drama.id));
+  const releases = latest.filter((drama) => {
+    if (seen.has(drama.id)) return false;
+    seen.add(drama.id);
+    return true;
+  });
   const activeSlide = slide % Math.max(slideCount, 1);
-  const featured = dramas[activeSlide];
+  const featured = rotated[activeSlide];
 
   useEffect(() => {
     if (paused || slideCount < 2) return;
@@ -135,7 +156,7 @@ export function SakuraHome({ dramas, avatar, loading, onNavigate, onSearch, onOp
         </div>
         {slideCount > 1 && (
           <div className="sk-home-slides" aria-label="Controlli del banner">
-            {dramas.slice(0, slideCount).map((drama, index) => (
+            {rotated.slice(0, slideCount).map((drama, index) => (
               <button type="button" key={drama.id} className="sk-home-slide"
                 aria-label={`Mostra ${drama.title}`} aria-pressed={index === activeSlide} onClick={() => setSlide(index)} />
             ))}
@@ -145,38 +166,31 @@ export function SakuraHome({ dramas, avatar, loading, onNavigate, onSearch, onOp
         )}
       </section>
 
-      <button type="button" className="sk-home-news" onClick={() => onNavigate("News")}>
-        <SakuraIcon name="news" />
-        <span><strong>Sakura News</strong><small>Novità, uscite e anticipazioni</small></span>
-        <span aria-hidden="true">›</span>
-      </button>
-
-      <section className="sk-home-shelf" aria-labelledby="sk-home-picks">
-        <header className="sk-home-shelf-head">
-          <h2 id="sk-home-picks">Da non perdere</h2>
-          <button type="button" onClick={() => onNavigate("Discover")}>Vedi tutti <span aria-hidden="true">→</span></button>
-        </header>
-        {dramas.length > 0 ? (
-          <ul className="sk-home-rail sk-drama-rail">
-            {dramas.map((drama) => (
-              <li key={drama.id}>
-                <button type="button" className="sk-home-poster" onClick={() => onOpenDrama(drama)}>
-                  <img src={drama.image || drama.backdrop} alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} />
-                  <span className="sk-home-card-caption">{drama.title}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : <p className="sk-home-empty">{loading ? "Caricamento del catalogo…" : "Titoli in evidenza al momento non disponibili."}</p>}
-      </section>
-
-      <section className="sk-home-shelf" aria-labelledby="sk-home-soundtracks">
-        <header className="sk-home-shelf-head">
-          <h2 id="sk-home-soundtracks">Colonne sonore da ascoltare</h2>
-          <button type="button" onClick={() => onNavigate("Ost")}>Vedi tutte <span aria-hidden="true">→</span></button>
-        </header>
-        <SoundtrackCards preview />
-      </section>
+      {([
+        ["Da non perdere", picks, "picks"],
+        ["Nuove uscite", releases, "releases"],
+      ] as const).map(([title, items, key]) => (
+        <section className="sk-home-shelf" key={key} aria-labelledby={`sk-home-${key}`}>
+          <header className="sk-home-shelf-head">
+            <h2 id={`sk-home-${key}`}>{title}</h2>
+            <button type="button" onClick={() => onNavigate("Discover")}>Vedi tutti <span aria-hidden="true">→</span></button>
+          </header>
+          {items.length > 0 ? (
+            <ul className={`sk-home-rail sk-drama-rail sk-home-${key}`}>
+              {items.map((drama) => (
+                <li key={drama.id}>
+                  <button type="button" className="sk-home-poster" onClick={() => onOpenDrama(drama)}>
+                    <img src={drama.image || drama.backdrop} alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} />
+                    <span className="sk-home-card-caption">{drama.title}</span>
+                  </button>
+                  <button type="button" className="sk-home-save" aria-label={`Salva ${drama.title} in Watchlist`}
+                    aria-pressed={isSaved(drama.id)} onClick={() => onToggleSaved(drama)}><SakuraIcon name="lists" /></button>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="sk-home-empty">{loading ? "Caricamento dei titoli…" : "Nessun altro titolo disponibile."}</p>}
+        </section>
+      ))}
     </div>
   );
 }
