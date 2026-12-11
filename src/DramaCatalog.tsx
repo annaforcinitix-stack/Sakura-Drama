@@ -210,8 +210,12 @@ export function DramaCatalog({ active, api, searchInput, imageUrl, onOpenDrama, 
       <section aria-labelledby="sk-catalog-genres">
         <header className="sk-catalog-section-head">
           <h2 id="sk-catalog-genres">Generi</h2>
-          <button type="button" className="sk-catalog-link" aria-expanded={showAllGenres}
-            onClick={() => setShowAllGenres((visible) => !visible)}>{showAllGenres ? "Mostra meno" : "Vedi tutti →"}</button>
+          <div className="sk-catalog-genre-links">
+            <button type="button" className="sk-catalog-link sk-catalog-anime" aria-pressed={criteria.filters.genre === "16"}
+              onClick={() => applyFilters({ ...draft, genre: criteria.filters.genre === "16" ? "" : "16" })}>Anime</button>
+            <button type="button" className="sk-catalog-link" aria-expanded={showAllGenres}
+              onClick={() => setShowAllGenres((visible) => !visible)}>{showAllGenres ? "Mostra meno" : "Vedi tutti →"}</button>
+          </div>
         </header>
         <div className="sk-catalog-genres">
           {genres.slice(0, showAllGenres ? genres.length : 4).map(({ value, label, art }) => (

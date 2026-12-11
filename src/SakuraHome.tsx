@@ -22,6 +22,9 @@ const ICON_PATHS = {
   bell: "M18 8a6 6 0 0 0-12 0c0 7-3 7-3 10h18c0-3-3-3-3-10m-8 13a2 2 0 0 0 4 0",
   news: "M5 3h14v18H5zM8 7h8M8 11h8m-8 4h8m-8 3h5",
   filter: "M4 5h16M7 10h10m-7 5h4m-2 0v5",
+  play: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM10 8l6 4-6 4z",
+  heart: "M20.8 4.7a5.6 5.6 0 0 0-7.9 0l-.9.9-.9-.9a5.6 5.6 0 0 0-7.9 7.9l.9.9L12 21l7.9-7.5.9-.9a5.6 5.6 0 0 0 0-7.9Z",
+  mail: "M3 5h18v14H3zM3 6l9 7 9-7",
   more: "M5 12h.1m6.9 0h.1m6.9 0h.1",
 };
 
@@ -60,17 +63,6 @@ export function SakuraMasthead({ avatar, onSearch, onCalendar, onProfile, home =
   );
 }
 
-type Shortcut = "Home" | "Discover" | "Ost" | "Community" | "Lists" | "Profile";
-
-const SHORTCUTS: { page: Shortcut; title: string; icon: keyof typeof ICON_PATHS }[] = [
-  { page: "Home", title: "Home", icon: "home" },
-  { page: "Discover", title: "Drama", icon: "drama" },
-  { page: "Ost", title: "OST", icon: "ost" },
-  { page: "Community", title: "Community", icon: "community" },
-  { page: "Lists", title: "Le mie liste", icon: "lists" },
-  { page: "Profile", title: "Profilo", icon: "profile" },
-];
-
 export function SoundtrackCards({ preview = false }: { preview?: boolean }) {
   return (
     <ul className={preview ? "sk-home-rail sk-ost-rail" : "sk-ost-grid"}>
@@ -93,7 +85,7 @@ type SakuraHomeProps = {
   dramas: Drama[];
   avatar: string;
   loading: boolean;
-  onNavigate: (page: Shortcut | "Calendar" | "News") => void;
+  onNavigate: (page: "Discover" | "Ost" | "Profile" | "Calendar" | "News") => void;
   onSearch: () => void;
   onOpenDrama: (drama: Drama) => void;
 };
@@ -153,15 +145,6 @@ export function SakuraHome({ dramas, avatar, loading, onNavigate, onSearch, onOp
         )}
       </section>
 
-      <nav className="sk-home-shortcuts" aria-label="Accessi rapidi">
-        {SHORTCUTS.map(({ page, title, icon }) => (
-          <button type="button" key={page} aria-current={page === "Home" ? "page" : undefined} onClick={() => onNavigate(page)}>
-            <SakuraIcon name={icon} />
-            <span>{title}</span>
-          </button>
-        ))}
-      </nav>
-
       <button type="button" className="sk-home-news" onClick={() => onNavigate("News")}>
         <SakuraIcon name="news" />
         <span><strong>Sakura News</strong><small>Novità, uscite e anticipazioni</small></span>
@@ -178,7 +161,7 @@ export function SakuraHome({ dramas, avatar, loading, onNavigate, onSearch, onOp
             {dramas.map((drama) => (
               <li key={drama.id}>
                 <button type="button" className="sk-home-poster" onClick={() => onOpenDrama(drama)}>
-                  <img src={drama.image} alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} />
+                  <img src={drama.image || drama.backdrop} alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} />
                   <span className="sk-home-card-caption">{drama.title}</span>
                 </button>
               </li>

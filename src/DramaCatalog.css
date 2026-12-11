@@ -520,3 +520,21 @@
 .sk-catalog-masthead .sk-home-tools button {
   width: 33px;
 }
+
+.sk-catalog-genre-links {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sk-catalog-anime {
+  padding: 5px 9px;
+  border: 1px solid var(--catalog-border);
+  border-radius: 99px;
+  background: #fff3f6;
+}
+
+.sk-catalog-anime[aria-pressed="true"] {
+  border-color: #9b365a;
+  background: #edd0df;
+}
