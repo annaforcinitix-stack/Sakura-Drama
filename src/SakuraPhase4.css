@@ -28,22 +28,6 @@
 }
 .sk-home-rail li { position: relative; }
 .sk-home-releases .sk-home-poster { aspect-ratio: 1.24; }
-.sk-home-save {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid #fff9f1;
-  border-radius: 50%;
-  background: #482336f2;
-  color: #fff9f0;
-  cursor: pointer;
-}
-.sk-home-save[aria-pressed="true"] { background: #fff4f0; color: #861941; }
-.sk-home-save svg { width: 17px; }
 .sk-list-header, .sk-list-create, .sk-chat-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sk-list-header h1 { font: italic 400 clamp(1.55rem, 6vw, 2rem)/1.1 "DM Serif Display", Georgia, serif; color: #761b3d; }
 .sk-list-instruction { margin: 8px 0; color: #674755; font-size: .73rem; }

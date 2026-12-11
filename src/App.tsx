@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import "./App.css";
 import "./SakuraPhase4.css";
+import { DramaSheet } from "./DramaSheet";
 import { DramaCatalog } from "./DramaCatalog";
 import { createCatalogApi, isNarrativeSeries, localDateString } from "./catalogData";
 import type { TmdbTvItem } from "./catalogData";
@@ -9,6 +10,8 @@ import { SakuraLists, builtInLists } from "./SakuraLists";
 import type { ListStyle } from "./SakuraLists";
 import { SakuraNews } from "./SakuraNews";
 import { SakuraFlower, SakuraHome, SakuraIcon, SakuraMasthead, SoundtrackCards } from "./SakuraHome";
+
+type InstallPrompt = Event & { prompt: () => Promise<unknown>; userChoice: Promise<{ outcome: string }> };
 
 type Provider = { provider_name: string; logo_path: string; };
 export type CastMember = {
@@ -109,6 +112,7 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
 
+  const [detailArtwork, setDetailArtwork] = useState({ id: 0, url: "" });
   const [selected, setSelected] = useState<Drama | null>(null);
   const [selectedActor, setSelectedActor] = useState<{ name: string; photo: string; works: Drama[] } | null>(null);
   const [lastActor, setLastActor] = useState<{ name: string; photo: string; works: Drama[] } | null>(null);
@@ -234,7 +238,8 @@ const [communityCommentDrafts, setCommunityCommentDrafts] = useState<Record<stri
   const [myFollowers, setMyFollowers] = useState<any[]>([]);
     const [followBoxTab, setFollowBoxTab] = useState<"followers" | "following" | null>(null);
   
-  const [installPrompt, setInstallPrompt] = useState<any>(null);
+  const [installPrompt, setInstallPrompt] = useState<InstallPrompt | null>(null);
+  const [showInstallHelp, setShowInstallHelp] = useState(false);
 
 const [activePrivateConversation, setActivePrivateConversation] = useState<string | null>(null);
   const hiddenChats = useRef<Record<string, number>>({});
@@ -249,13 +254,28 @@ const [privateChatTarget, setPrivateChatTarget] = useState<any | null>(null);
   const introAudioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
-    const handler = (e: any) => {
-      e.preventDefault();
-      setInstallPrompt(e);
+    const handler = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as InstallPrompt);
     };
     window.addEventListener("beforeinstallprompt", handler);
     return () => window.removeEventListener("beforeinstallprompt", handler);
   }, []);
+
+  const installApp = async () => {
+    if (!installPrompt) {
+      setShowInstallHelp(true);
+      return;
+    }
+    const prompt = installPrompt;
+    setInstallPrompt(null);
+    try {
+      await prompt.prompt();
+      if ((await prompt.userChoice).outcome === "accepted") setShowInstallHelp(false);
+    } catch {
+      setShowInstallHelp(true);
+    }
+  };
 
   const playIntroSound = () => {
     if (!introMusicEnabled) return;
@@ -1545,7 +1565,9 @@ const toggleFollowUser = async (targetUid: string) => {
     if (activeFolder === name) setActiveFolder("");
   };
 
+const chatLoadVersion = useRef(0);
 const loadChat = async (dramaId: number) => {
+  const version = ++chatLoadVersion.current;
   if (!user) {
     setChatMsgs([]);
     return;
@@ -1561,6 +1583,7 @@ const loadChat = async (dramaId: number) => {
     }
 
     const data = await response.json();
+    if (version !== chatLoadVersion.current) return;
 
     if (!data) {
       setChatMsgs([]);
@@ -1574,6 +1597,7 @@ const loadChat = async (dramaId: number) => {
 
     setChatMsgs(list);
   } catch (error) {
+    if (version !== chatLoadVersion.current) return;
     console.error("Errore caricamento commenti:", error);
     setChatMsgs([]);
   }
@@ -1586,6 +1610,7 @@ useEffect(() => {
   } else {
     setChatMsgs([]);
   }
+  return () => { chatLoadVersion.current++; };
 }, [user, selected?.id]);
   
   
@@ -1725,14 +1750,15 @@ const reportChatMessage = async (m: ChatMsg) => {
   };
 
     useEffect(() => {
-    const isSubOpen = !!(activePrivateConversation || selected || selectedActor || viewingStory || showStoryCreator || viewingProfile || showSettings || showImport || showPrivacy || nav !== "Home");
+    const isSubOpen = !!(activePrivateConversation || selected || selectedActor || viewingStory || showStoryCreator || viewingProfile || showSettings || showImport || showPrivacy || showInstallHelp || nav !== "Home");
     if (isSubOpen) {
       window.history.pushState({ sakuraNav: true }, "");
     }
-  }, [activePrivateConversation, selected, selectedActor, viewingStory, showStoryCreator, viewingProfile, showSettings, showImport, showPrivacy, nav, communityView]);
+  }, [activePrivateConversation, selected?.id, selectedActor, viewingStory, showStoryCreator, viewingProfile, showSettings, showImport, showPrivacy, showInstallHelp, nav, communityView]);
 
   useEffect(() => {
     const onBack = () => {
+      if (showInstallHelp) { setShowInstallHelp(false); return; }
       if (activePrivateConversation) { closePrivateChat(); return; }
       if (viewingStory) { setViewingStory(null); return; }
       if (showStoryCreator) { setShowStoryCreator(false); return; }
@@ -1755,7 +1781,7 @@ const reportChatMessage = async (m: ChatMsg) => {
     };
     window.addEventListener("popstate", onBack);
     return () => window.removeEventListener("popstate", onBack);
-  }, [activePrivateConversation, viewingStory, showStoryCreator, selected, selectedActor, lastActor, viewingProfile, showSettings, showImport, showPrivacy, nav, communityView]);
+  }, [activePrivateConversation, viewingStory, showStoryCreator, selected, selectedActor, lastActor, viewingProfile, showSettings, showImport, showPrivacy, showInstallHelp, nav, communityView]);
 
   const loadOnAirSchedule = async (signal: AbortSignal) => {
     try {
@@ -1931,21 +1957,25 @@ useEffect(() => {
 
   const openDrama = async (d: Drama, keepActor = false) => {
     if (!keepActor) setLastActor(null);
+    setDetailArtwork({ id: d.id, url: d.backdrop || d.image });
     setSelected(d);
     setChatEp("Generale");
     setChatSpoiler(false);
     setRevealedIds([]);
-    loadChat(d.id);
+    setChatMsgs([]);
     const full = await enrichDrama(d);
     setSelected((curr) => (curr?.id === d.id ? full : curr));
+    if (full.backdrop) {
+      const url = full.backdrop;
+      setDetailArtwork((current) => current.id === d.id && !current.url ? { id: d.id, url } : current);
+    }
     setMyDramas((prev) => prev.map((x) => (x.id === d.id ? full : x)));
   };
 
-  const addToCatalog = async (d: Drama) => {
-    const full = await enrichDrama(d);
-    if (!myDramas.some((x) => x.id === full.id)) setMyDramas((prev) => [full, ...prev]);
-    setP(full.id, { watchlist: true });
-    setNav("Watch");
+  const toggleDramaWatchlist = (drama: Drama) => {
+    const saved = getP(drama.id).watchlist;
+    if (!saved) setMyDramas((current) => current.some((item) => item.id === drama.id) ? current : [...current, drama]);
+    setP(drama.id, { watchlist: !saved });
   };
 
   const handleBulkImport = async () => {
@@ -2089,7 +2119,7 @@ useEffect(() => {
           textAlign: "center"
         }}>
           <img
-            src="/sakura-app-192.png"
+            src="/sakura-su-192.png"
             alt="Sakura Universe"
             style={{
               width: "76px",
@@ -2217,11 +2247,7 @@ useEffect(() => {
       {nav === "Home" && (
         <SakuraHome dramas={trending} latest={latest.filter((drama) => isNarrativeSeries(drama.genreIds) && !drama.genreIds?.includes(16))} loading={homeLoading} onNavigate={navigate}
           onSearch={openCatalogSearch} onOpenDrama={openDrama}
-          isSaved={(id) => getP(id).watchlist}
-          onToggleSaved={(drama) => {
-            if (!myDramas.some((item) => item.id === drama.id)) setMyDramas((current) => current.some((item) => item.id === drama.id) ? current : [...current, drama]);
-            setP(drama.id, { watchlist: !getP(drama.id).watchlist });
-          }} />
+ />
       )}
 
       {nav === "Ost" && (
@@ -2236,7 +2262,7 @@ useEffect(() => {
       )}
 
       <DramaCatalog active={nav === "Discover"} api={catalogApi} searchInput={catalogSearchInput} imageUrl={getImg}
-        onOpenDrama={openDrama} onOpenActor={openActor} onAddDrama={addToCatalog} />
+        onOpenDrama={openDrama} onOpenActor={openActor} />
 
       {nav === "News" && (
         <SakuraNews loadNews={catalogApi.newsPage} latest={latest} upcoming={upcoming} airing={onAirShows} trailers={trailers}
@@ -2282,6 +2308,7 @@ useEffect(() => {
             <button type="button" className="sk-add-pill" onClick={() => navigate("Watch")}>Da vedere</button>
             <button type="button" className="sk-add-pill" onClick={() => navigate("Calendar")}>Calendario</button>
             <button type="button" className="sk-add-pill sk-profile-settings" onClick={() => setShowSettings(true)}>Impostazioni</button>
+            <button type="button" className="sk-add-pill sk-profile-install" onClick={() => void installApp()}>Scarica app</button>
           </div>
           <details className="sk-profile-details">
             <summary>Dati personali e statistiche</summary>
@@ -3337,28 +3364,9 @@ useEffect(() => {
               </div>
             </div>
 
-            <div
-              className="sk-set-row"
-              onClick={async () => {
-                if (installPrompt) {
-                  installPrompt.prompt();
-                  await installPrompt.userChoice;
-                  setInstallPrompt(null);
-                } else {
-                  alert("Se l'app non è già installata sul telefono, tocca i 3 puntini in alto a destra nel browser (o Condividi su iPhone) e scegli 'Installa app' o 'Aggiungi a schermata Home'.");
-                }
-              }}
-            >
-              <div className="sk-set-ico">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-              </div>
-              <div>
-                <strong style={{ display: "block", fontSize: "0.92rem" }}>Installa App sul telefono</strong>
-                <span style={{ fontSize: "0.75rem", color: "#7a5c68" }}>
-                  {installPrompt ? "Tocca qui per installare subito SAKURA K-DRAMA" : "Aggiungi SAKURA K-DRAMA alla schermata Home"}
-                </span>
-              </div>
-            </div>
+            <button type="button" className="sk-set-row sk-install-setting" onClick={() => void installApp()}>
+              Scarica app
+            </button>
 
             {user && (
               <button onClick={deleteAccount} style={{ width: "100%", background: "none", border: "none", color: "#dc2626", fontSize: "0.8rem", fontWeight: 800, padding: "10px", cursor: "pointer" }}>
@@ -3566,65 +3574,66 @@ useEffect(() => {
           </div>
         </div>
       )}
-            {selected && (
-        <div className="sk-overlay" style={{ zIndex: 10010 }}>
-                  <div className="sk-modal" style={{ minHeight: "100dvh", width: "100%" }}>
-                      
-            <button
-              className="sk-back-btn"
-              onClick={() => {
-                setSelected(null);
-                if (lastActor) {
-                  setSelectedActor(lastActor);
-                  setLastActor(null);
-                }
-              }}
-              title="Torna indietro"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-            </button>
-
+      {selected && (
+        <DramaSheet dramaId={selected.id}>
+          <div className="sk-drama-hero">
+            <button type="button" className="sk-drama-close" onClick={() => {
+              setSelected(null);
+              if (lastActor) {
+                setSelectedActor(lastActor);
+                setLastActor(null);
+              }
+            }} aria-label="Torna indietro">‹</button>
             <div className="sk-detail-banner">
-              <img src={selected.backdrop || selected.image} alt={selected.title} />
+              {detailArtwork.url && <img key={detailArtwork.url} src={detailArtwork.url} alt="" onError={(event) => { event.currentTarget.hidden = true; }} />}
               <div className="sk-detail-banner-grad" />
             </div>
-
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: "12px", marginTop: "-36px", position: "relative", zIndex: 5, marginBottom: "12px" }}>
-              <div style={{ minWidth: 0 }}>
-                {selected.score && <div className="sk-star-pill">★ {selected.score}</div>}
-                <h2 style={{ fontSize: "1.4rem", fontWeight: 900, lineHeight: 1.15, marginBottom: "4px", color: "#1f171b" }}>{selected.title}</h2>
-                <p style={{ fontSize: "0.78rem", color: "#7a5c68", fontWeight: 700 }}>{selected.firstAir ? selected.firstAir.slice(0, 4) + " · " : ""}{selected.country} · {selected.episodes} ep.</p>
-              </div>
-              {selected.trailerKey && (
-                <a href={"https://" + ["www", "youtube", "com"].join(".") + "/watch?v=" + selected.trailerKey} target="_blank" rel="noreferrer" style={{ width: "46px", height: "46px", borderRadius: "50%", background: "linear-gradient(135deg, #ff4d8d, #d61f62)", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, boxShadow: "0 4px 16px rgba(230,57,115,0.4)" }} title="Guarda Trailer">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="#ffffff"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                </a>
-              )}
+            <header className="sk-drama-header">
+              <h2 id="sk-drama-title">{selected.title}</h2>
+              <p>{[selected.firstAir?.slice(0, 4), selected.country, `${selected.episodes} ep.`, selected.score ? `★ ${selected.score}` : ""].filter(Boolean).join(" · ")}</p>
+            </header>
+          </div>
+          <div className="sk-drama-content">
+            <div className="sk-drama-actions">
+              <button type="button" className="sk-drama-primary" aria-pressed={getP(selected.id).watchlist}
+                onClick={() => toggleDramaWatchlist(selected)}>
+                {getP(selected.id).watchlist ? "Salvato in Watchlist" : "Salva in Watchlist"}
+              </button>
+              {selected.trailerKey && <a className="sk-drama-link" href={`https://www.youtube.com/watch?v=${encodeURIComponent(selected.trailerKey)}`}
+                target="_blank" rel="noreferrer">Guarda il trailer</a>}
             </div>
-
-            <p style={{ fontSize: "0.84rem", color: "#4a353e", lineHeight: 1.55, marginBottom: "14px" }}>{selected.description}</p>
+            <nav className="sk-drama-nav" aria-label="Sezioni della scheda">
+              {([["panoramica", "Panoramica"], ["episodi", "Episodi"], ["fan", "Discussione"]] as const).map(([id, label]) => (
+                <button type="button" key={id} onClick={() => {
+                  const section = document.getElementById(`sk-drama-${id}`);
+                  section?.scrollIntoView({ block: "start" });
+                  section?.focus({ preventScroll: true });
+                }}>{label}</button>
+              ))}
+            </nav>
+            <h3 id="sk-drama-panoramica" className="sk-drama-section-title" tabIndex={-1}>Trama</h3>
+            <p className="sk-drama-description">{selected.description}</p>
 
             {selected.cast && selected.cast.length > 0 && (
-              <div style={{ display: "flex", gap: "10px", overflowX: "auto", marginBottom: "14px", paddingBottom: "4px" }}>
-                {selected.cast.map((c) => (
-                  <div key={c.name} onClick={() => openActor(c)} style={{ textAlign: "center", width: "68px", flexShrink: 0, cursor: "pointer" }}>
-                    {c.profile_path ? (
-                      <img src={getImg(c.profile_path, "w185")} alt={c.name} style={{ width: "54px", height: "54px", borderRadius: "50%", objectFit: "cover", border: "1.5px solid #e63973", margin: "0 auto 4px" }} />
-                    ) : (
-                      <div style={{ width: "54px", height: "54px", borderRadius: "50%", background: "#fce8ef", margin: "0 auto 4px" }} />
-                    )}
-                    <div style={{ fontSize: "0.68rem", fontWeight: 700, lineHeight: 1.2, color: "#1f171b" }}>{c.name}</div>
-                  </div>
+              <div className="sk-drama-cast" aria-label="Cast">
+                {selected.cast.map((actor) => (
+                  <button type="button" key={actor.id ?? actor.name} onClick={() => openActor(actor)}>
+                    <span className="sk-drama-actor-photo">
+                      {actor.profile_path ? <img src={getImg(actor.profile_path, "w185")} alt="" loading="lazy"
+                        onError={(event) => { event.currentTarget.hidden = true; }} /> : <SakuraIcon name="profile" />}
+                    </span>
+                    {actor.name}
+                  </button>
                 ))}
               </div>
             )}
 
             <div className="sk-card" style={{ padding: "12px", borderRadius: "22px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                <strong style={{ fontSize: "0.84rem", color: "#e63973" }}>Streaming & Colonna Sonora (OST)</strong>
+                <h3 className="sk-drama-section-title">Streaming e colonna sonora</h3>
                 {selected.watchLink && (
-                  <a href={selected.watchLink} target="_blank" rel="noreferrer" style={{ fontSize: "0.74rem", color: "#e63973", fontWeight: 800, textDecoration: "none" }}>
-                    Apri link →
+                  <a href={selected.watchLink} target="_blank" rel="noreferrer" className="sk-drama-inline-link">
+                    Dove vedere
                   </a>
                 )}
               </div>
@@ -3638,38 +3647,17 @@ useEffect(() => {
                   ))}
                 </div>
               ) : (
-                <p style={{ fontSize: "0.76rem", color: "#7a5c68", marginBottom: "8px" }}>Disponibilità su Netflix/Prime non segnalata in Italia.</p>
+                <p style={{ fontSize: "0.76rem", color: "#7a5c68", marginBottom: "8px" }}>Disponibilità in streaming non segnalata per l’Italia.</p>
               )}
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-                <a
-                  href={"https://" + ["www", "viki", "com"].join(".") + "/search?q=" + encodeURIComponent(selected.title)}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{ display: "inline-flex", alignItems: "center", gap: "5px", background: "#0284c7", color: "#ffffff", padding: "6px 12px", borderRadius: "99px", fontSize: "0.75rem", fontWeight: 800, textDecoration: "none" }}
-                >
-                  Rakuten Viki
-                </a>
-                <a
-                  href={"https://" + ["www", "youtube", "com"].join(".") + "/results?search_query=" + encodeURIComponent(selected.title + " OST full playlist")}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{ display: "inline-flex", alignItems: "center", gap: "5px", background: "#e63973", color: "#ffffff", padding: "6px 12px", borderRadius: "99px", fontSize: "0.75rem", fontWeight: 800, textDecoration: "none" }}
-                >
-                  🎵 Ascolta OST
-                </a>
-                <a
-                  href={"https://" + ["open", "spotify", "com"].join(".") + "/search/" + encodeURIComponent(selected.title + " OST")}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{ display: "inline-flex", alignItems: "center", gap: "5px", background: "#16a34a", color: "#ffffff", padding: "6px 12px", borderRadius: "99px", fontSize: "0.75rem", fontWeight: 800, textDecoration: "none" }}
-                >
-                  🎧 Spotify OST
-                </a>
+              <div className="sk-drama-provider-links">
+                <a className="sk-drama-link" href={`https://www.viki.com/search?q=${encodeURIComponent(selected.title)}`} target="_blank" rel="noreferrer">Cerca su Viki</a>
+                <a className="sk-drama-link" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(selected.title + " OST full playlist")}`} target="_blank" rel="noreferrer">OST su YouTube</a>
+                <a className="sk-drama-link" href={`https://open.spotify.com/search/${encodeURIComponent(selected.title + " OST")}`} target="_blank" rel="noreferrer">OST su Spotify</a>
               </div>
             </div>
                         <div className="sk-card" style={{ padding: "14px", borderRadius: "24px", marginBottom: "12px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
-                <strong style={{ fontSize: "0.86rem", color: "#1f171b" }}>Il tuo voto & Reazione</strong>
+                <h3 className="sk-drama-section-title">Voto e reazione</h3>
                 <div style={{ display: "flex", gap: "5px" }}>
                   {[1, 2, 3, 4, 5].map((star) => (
                     <button
@@ -3699,27 +3687,30 @@ useEffect(() => {
               </div>
             </div>
 
-            <div className="sk-card" style={{ padding: "14px", borderRadius: "24px", marginBottom: "12px" }}>
-              <div style={{ display: "flex", gap: "6px", marginBottom: (getP(selected.id).folders || []).length > 0 ? "10px" : "0" }}>
-                <select
-                  value=""
-                  onChange={(e) => { if (e.target.value) toggleFolder(selected.id, e.target.value); }}
-                  style={{ flex: 1, background: "#fdf6f8", color: "#8c1d40", border: "1px solid #efd0dc", borderRadius: "99px", padding: "7px 12px", fontSize: "0.76rem", fontWeight: 800, outline: "none" }}
-                >
-                  <option value="">+ Aggiungi a una cartella...</option>
-                  {folders.filter((f) => !(getP(selected.id).folders || []).includes(f)).map((f) => (
-                    <option key={f} value={f}>{f}</option>
-                  ))}
-                </select>
-                <button className={`sk-pill ${getP(selected.id).favorite ? "active" : ""}`} style={{ padding: "6px 11px", fontSize: "0.74rem" }} onClick={() => setP(selected.id, { favorite: !getP(selected.id).favorite })}>
-                  {getP(selected.id).favorite ? "♥ Preferito" : "♡"}
+            <div className="sk-card sk-drama-library">
+              <h3 className="sk-drama-section-title">Le tue liste</h3>
+              <select aria-label="Aggiungi a una cartella" value=""
+                onChange={(event) => { if (event.target.value) toggleFolder(selected.id, event.target.value); }}>
+                <option value="">Aggiungi a una cartella</option>
+                {folders.filter((folder) => !(getP(selected.id).folders || []).includes(folder)).map((folder) => (
+                  <option key={folder} value={folder}>{folder}</option>
+                ))}
+              </select>
+              <div className="sk-drama-actions">
+                <button type="button" className="sk-drama-link" aria-pressed={getP(selected.id).favorite}
+                  onClick={() => setP(selected.id, { favorite: !getP(selected.id).favorite })}>
+                  {getP(selected.id).favorite ? "Nei Preferiti" : "Aggiungi ai Preferiti"}
                 </button>
-                <button className={`sk-pill ${getP(selected.id).paused ? "active" : ""}`} style={{ padding: "6px 11px", fontSize: "0.74rem" }} onClick={() => setP(selected.id, { paused: !getP(selected.id).paused })}>
-                  {getP(selected.id).paused ? "▶ Riprendi" : "⏸ Pausa"}
+                <button type="button" className="sk-drama-link" aria-pressed={getP(selected.id).paused}
+                  onClick={() => setP(selected.id, { paused: !getP(selected.id).paused })}>
+                  {getP(selected.id).paused ? "Riprendi visione" : "Metti in pausa"}
                 </button>
-                <button className="sk-pill" style={{ padding: "6px 10px", fontSize: "0.74rem", color: "#dc2626" }} onClick={() => { setMyDramas((p) => p.filter((x) => x.id !== selected.id)); setSelected(null); setLastActor(null); }} title="Rimuovi dalla lista">
-                  🗑
-                </button>
+                {myDramas.some((drama) => drama.id === selected.id) && (
+                  <button type="button" className="sk-drama-link" onClick={() => {
+                    setMyDramas((current) => current.filter((drama) => drama.id !== selected.id));
+                    setP(selected.id, { watchlist: false });
+                  }}>Rimuovi dalla raccolta</button>
+                )}
               </div>
 
               {(getP(selected.id).folders || []).length > 0 && (
@@ -3737,14 +3728,9 @@ useEffect(() => {
               )}
             </div>
 
-            {!myDramas.some((x) => x.id === selected.id) && (
-              <button className="sk-btn-main" style={{ marginBottom: "12px", borderRadius: "16px" }} onClick={() => { addToCatalog(selected); setSelected(null); setLastActor(null); }}>
-                + Aggiungi alla Watchlist
-              </button>
-            )}
                         <div className="sk-card" style={{ padding: "14px", borderRadius: "24px", marginBottom: "12px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px", marginBottom: "8px", flexWrap: "wrap" }}>
-                <strong style={{ fontSize: "0.84rem", color: "#1f171b" }}>Episodi ({getP(selected.id).watched}/{selected.episodes})</strong>
+                <h3 id="sk-drama-episodi" className="sk-drama-section-title" tabIndex={-1}>Episodi ({getP(selected.id).watched}/{selected.episodes})</h3>
                 <div style={{ display: "flex", gap: "6px" }}>
                   {getP(selected.id).watched < selected.episodes && (
                     <button className="sk-pill" style={{ fontSize: "0.7rem", padding: "4px 9px" }} onClick={() => addEp(selected)}>
@@ -3829,9 +3815,7 @@ useEffect(() => {
                         
 <div style={{ marginTop: "14px", borderTop: "1px solid #efd0dc", paddingTop: "12px" }}>
   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-    <strong style={{ fontSize: "0.9rem", color: "#e63973" }}>
-      Discussione Fan
-    </strong>
+    <h3 id="sk-drama-fan" className="sk-drama-section-title" tabIndex={-1}>Discussione fan</h3>
     {user && (
       <button
         onClick={() => loadChat(selected.id)}
@@ -4096,7 +4080,18 @@ const isMine = !!user && m.uid === user.uid;
                                                      })}
 
             </div>
-          </div>
+        </DramaSheet>
+      )}
+
+      {showInstallHelp && (
+        <div className="sk-overlay sk-install-overlay">
+          <section className="sk-modal sk-install-help" role="dialog" aria-labelledby="sk-install-title">
+            <h2 id="sk-install-title">Scarica Sakura Universe</h2>
+            <p><strong>Android</strong> · Apri il menu del browser e scegli «Installa app» o «Aggiungi a schermata Home».</p>
+            <p><strong>iPhone</strong> · In Safari, tocca «Condividi», poi «Aggiungi alla schermata Home».</p>
+            <button type="button" className="sk-add-pill" autoFocus onClick={() => setShowInstallHelp(false)}>Chiudi</button>
+          </section>
+        </div>
       )}
 
       <nav className="sk-nav-float sk-universe-nav" aria-label="Navigazione principale">

@@ -80,15 +80,13 @@ export function SoundtrackCards() {
 type SakuraHomeProps = {
   dramas: Drama[];
   latest: Drama[];
-  isSaved: (id: number) => boolean;
-  onToggleSaved: (drama: Drama) => void;
   loading: boolean;
   onNavigate: (page: "Discover" | "Ost" | "Calendar" | "News") => void;
   onSearch: () => void;
   onOpenDrama: (drama: Drama) => void;
 };
 
-export function SakuraHome({ dramas, latest, loading, onNavigate, onSearch, onOpenDrama, isSaved, onToggleSaved }: SakuraHomeProps) {
+export function SakuraHome({ dramas, latest, loading, onNavigate, onSearch, onOpenDrama }: SakuraHomeProps) {
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const unique = [...new Map(dramas.map((drama) => [drama.id, drama])).values()];
@@ -177,8 +175,6 @@ export function SakuraHome({ dramas, latest, loading, onNavigate, onSearch, onOp
                     <img src={drama.image || drama.backdrop} alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} />
                     <span className="sk-home-card-caption"><span className="sk-home-card-title">{drama.title}</span></span>
                   </button>
-                  <button type="button" className="sk-home-save" aria-label={`Salva ${drama.title} in Watchlist`}
-                    aria-pressed={isSaved(drama.id)} onClick={() => onToggleSaved(drama)}><SakuraIcon name="lists" /></button>
                 </li>
               ))}
             </ul>
