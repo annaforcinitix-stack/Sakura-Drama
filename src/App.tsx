@@ -3315,8 +3315,10 @@ useEffect(() => {
           </div>
         </>
       )}
-                   {nav === "Profile" && (
-          <>
+                   {(nav === "Profile" || nav === "Community") && (
+  <>
+    {nav === "Profile" && (
+      <>
             
           <div style={{ position: "relative", marginBottom: "56px" }}>
             <div style={{ height: "205px", borderRadius: "24px", overflow: "hidden", background: "linear-gradient(135deg, #ffd1e2, #ffeaf1)", position: "relative" }}>
@@ -4936,9 +4938,7 @@ const isMine = !!user && m.uid === user.uid;
                         <div style={{ fontSize: "0.78rem", color: "#e63973", fontWeight: 700 }}>Contiene spoiler ({m.ep}) — Tocca per leggere</div>
                       ) : (
                         <p style={{ fontSize: "0.82rem", lineHeight: 1.4, color: "#1f171b" }}>{m.text}</p>
-                      )}
-                    </div>
-                  );
+                               );
                                                      })}
 
             </div>
@@ -4946,6 +4946,8 @@ const isMine = !!user && m.uid === user.uid;
   </div>
   </>
                    )}
+  </>
+)}         
           
             
       <nav className="sk-nav-float">
