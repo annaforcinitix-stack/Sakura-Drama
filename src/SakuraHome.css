@@ -424,7 +424,8 @@
   height: clamp(18px, 3vw, 27px) !important;
 }
 
-.sk-nav-float.sk-universe-nav .sk-universe-center {
+.sk-nav-float.sk-universe-nav .sk-universe-center,
+.sk-nav-float.sk-universe-nav .sk-universe-center[aria-current="page"] {
   flex: 0 0 auto !important;
   width: clamp(51px, 8vw, 78px);
   min-height: 0;
@@ -432,7 +433,7 @@
   margin: -21px 2px 0;
   border: 2px solid white;
   border-radius: 50%;
-  background: radial-gradient(circle at 44% 34%, #f774a2 0%, #cd3267 50%, #891941 100%);
+  background: radial-gradient(circle at 44% 34%, #ec86a8 0%, #b93764 50%, #791b42 100%) !important;
   box-shadow: 0 0 8px 2px #f381ad, inset 0 0 7px #ffb1cb;
 }
 
