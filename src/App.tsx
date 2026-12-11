@@ -244,6 +244,9 @@ const loadedProfileUid = useRef<string | null>(null);
 
   const [followingUids, setFollowingUids] = useState<string[]>(() => JSON.parse(localStorage.getItem("sakura_following") || "[]"));
   const [secretFolders, setSecretFolders] = useState<string[]>(() => JSON.parse(localStorage.getItem("sakura_secret_folders") || "[]"));
+  const [communityView, setCommunityView] = useState<"feed" | "messages" | "fans">("feed");
+  const [openCommunityComments, setOpenCommunityComments] = useState<string | null>(null);
+  const communityHeader = useRef<HTMLHeadingElement>(null);
   const [communityUsers, setCommunityUsers] = useState<any[]>([]);
   const [communityPosts, setCommunityPosts] = useState<CommunityPost[]>([]);
 const [communityPostText, setCommunityPostText] = useState("");
@@ -1667,12 +1670,28 @@ const reportChatMessage = async (m: ChatMsg) => {
 };
   
   
+  const openStoryCreator = () => {
+    setStoryDramaId(myDramas[0]?.id || 0);
+    setStoryCustomImg("");
+    setShowStoryCreator(true);
+  };
+
+  const hasOwnStory = myStory && Date.now() - myStory.createdAt < 86400000;
+
+  const showCommunityView = (view: typeof communityView) => {
+    setCommunityView(view);
+    window.requestAnimationFrame(() => {
+      communityHeader.current?.scrollIntoView({ block: "start" });
+      communityHeader.current?.focus({ preventScroll: true });
+    });
+  };
+
     useEffect(() => {
     const isSubOpen = !!(selected || selectedActor || viewingStory || showStoryCreator || viewingProfile || showSettings || showImport || showPrivacy || nav !== "Discover" || query || fGenre || fSeason || fStatus || fProvider || fYear || fSort !== "popularity.desc");
     if (isSubOpen) {
       window.history.pushState({ sakuraNav: true }, "");
     }
-  }, [selected, selectedActor, viewingStory, showStoryCreator, viewingProfile, showSettings, showImport, showPrivacy, nav, query, fGenre, fSeason, fStatus, fProvider, fYear, fSort]);
+  }, [selected, selectedActor, viewingStory, showStoryCreator, viewingProfile, showSettings, showImport, showPrivacy, nav, communityView, query, fGenre, fSeason, fStatus, fProvider, fYear, fSort]);
 
   useEffect(() => {
     const onBack = () => {
@@ -1688,6 +1707,10 @@ const reportChatMessage = async (m: ChatMsg) => {
       if (showSettings) { setShowSettings(false); return; }
       if (showImport) { setShowImport(false); return; }
       if (showPrivacy) { setShowPrivacy(false); return; }
+      if (nav === "Community" && communityView !== "feed") {
+        showCommunityView("feed");
+        return;
+      }
       if (query || fGenre || fSeason || fStatus || fProvider || fYear || fSort !== "popularity.desc") {
         setQuery(""); setFGenre(""); setFSeason(""); setFStatus(""); setFProvider(""); setFYear(""); setFSort("popularity.desc");
         applyDiscover(1, fCountry, "", "", "", "", "", "popularity.desc");
@@ -1698,7 +1721,7 @@ const reportChatMessage = async (m: ChatMsg) => {
     };
     window.addEventListener("popstate", onBack);
     return () => window.removeEventListener("popstate", onBack);
-  }, [viewingStory, showStoryCreator, selected, selectedActor, lastActor, viewingProfile, showSettings, showImport, showPrivacy, nav, query, fGenre, fSeason, fStatus, fProvider, fYear, fSort, fCountry]);
+  }, [viewingStory, showStoryCreator, selected, selectedActor, lastActor, viewingProfile, showSettings, showImport, showPrivacy, nav, communityView, query, fGenre, fSeason, fStatus, fProvider, fYear, fSort, fCountry]);
 
   const mapTmdb = (items: any[]): Drama[] => items.map((s: any) => ({
     id: s.id,
@@ -3413,446 +3436,474 @@ useEffect(() => {
       )}
 
       {nav === "Community" && (
-        <>
-          <header className="sk-header">
-            <h1>Community</h1>
-            <button onClick={shareApp} className="sk-icon-btn" style={{ width: "36px", height: "36px" }} title="Condividi">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-            </button>
-          </header>
-          <div style={{ display: "flex", justifyContent: "center", gap: "8px", flexWrap: "wrap", marginBottom: "12px" }}>
-            <button
-              onClick={() => { setStoryDramaId(myDramas[0]?.id || 0); setStoryCustomImg(""); setShowStoryCreator(true); }}
-              className="sk-pill active"
-              style={{ padding: "6px 12px", fontSize: "0.74rem" }}
-            >
-              ✨ {myStory ? "Aggiorna Storia" : "+ Storia Drama"}
-            </button>
-            {myStory && Date.now() - myStory.createdAt < 86400000 && (
-              <button
-                type="button"
-                className="sk-pill"
-                onClick={() => setViewingStory({ uid: user?.uid || "me", nick: user?.nick || chatUser || "Fan K-Drama", avatar, story: myStory })}
-              >
-                Vedi la mia Storia
+        <section className="sk-community" aria-labelledby="community-title">
+          <header className="sk-community-header">
+            {communityView !== "feed" && (
+              <button type="button" className="sk-sec-link" onClick={() => showCommunityView("feed")}>‹ Community</button>
+            )}
+            <h1 id="community-title" ref={communityHeader} tabIndex={-1}>
+              {communityView === "feed" && <span aria-hidden="true">🌸</span>}
+              {communityView === "messages" ? "Messaggi privati" : communityView === "fans" ? "Scopri altri fan" : "Community"}
+            </h1>
+            {communityView === "feed" && (
+              <button type="button" className="sk-icon-btn sk-community-messages" aria-label={privateInbox.some((item) => (item.unreadCount ?? 0) > 0) ? "Messaggi privati, ci sono messaggi non letti" : "Messaggi privati"} onClick={() => showCommunityView("messages")}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L4 20l.9-4.1A8.5 8.5 0 1 1 21 11.5Z" />
+                </svg>
+                {privateInbox.some((item) => (item.unreadCount ?? 0) > 0) && <span className="sk-community-unread" aria-hidden="true" />}
               </button>
             )}
-          </div>
-          <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "12px", marginBottom: "10px" }}>
-            <button
-              type="button"
-              onClick={() => setFollowBoxTab((prev) => (prev === "followers" ? null : "followers"))}
-              style={{
-                background: followBoxTab === "followers" ? "#fce8ef" : "transparent",
-                border: followBoxTab === "followers" ? "1px solid #f0cbd8" : "1px solid transparent",
-                borderRadius: "99px",
-                padding: "4px 12px",
-                fontSize: "0.82rem",
-                fontWeight: 800,
-                cursor: "pointer",
-                color: "#1f171b"
-              }}
-            >
-              <strong>{myFollowers.length}</strong> <span style={{ color: "#7a5c68" }}>Follower</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setFollowBoxTab((prev) => (prev === "following" ? null : "following"))}
-              style={{
-                background: followBoxTab === "following" ? "#fce8ef" : "transparent",
-                border: followBoxTab === "following" ? "1px solid #f0cbd8" : "1px solid transparent",
-                borderRadius: "99px",
-                padding: "4px 12px",
-                fontSize: "0.82rem",
-                fontWeight: 800,
-                cursor: "pointer",
-                color: "#1f171b"
-              }}
-            >
-              <strong>{followingUids.length}</strong> <span style={{ color: "#7a5c68" }}>Seguiti</span>
-            </button>
-          </div>
+          </header>
 
-          {followBoxTab && (
-            <div className="sk-card" style={{ textAlign: "left", padding: "12px", borderRadius: "20px", marginBottom: "12px", border: "1px solid #f0cbd8" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                <strong style={{ fontSize: "0.88rem", color: "#9f1239" }}>
-                  {followBoxTab === "followers" ? `I tuoi Follower (${myFollowers.length})` : `Persone che segui (${followingUids.length})`}
-                </strong>
-                <button
-                  type="button"
-                  onClick={() => setFollowBoxTab(null)}
-                  style={{ background: "none", border: "none", color: "#7a5c68", fontWeight: 800, cursor: "pointer", fontSize: "0.85rem" }}
-                >
-                  ✕
-                </button>
-              </div>
-              {(() => {
-                const items = followBoxTab === "followers"
-                  ? myFollowers.map((f: any) => {
-                      const full = communityUsers.find((c: any) => c.uid === f.uid);
-                      return full || f;
-                    })
-                  : followingUids.map((uid: string) => {
-                      const full = communityUsers.find((c: any) => c.uid === uid);
-                      const fromFoll = myFollowers.find((f: any) => f.uid === uid);
-                      return full || fromFoll || { uid, nick: "Utente Sakura" };
-                    });
-
-                if (items.length === 0) {
-                  return <p className="sk-muted" style={{ fontSize: "0.8rem", margin: 0 }}>Nessun utente in questo elenco al momento.</p>;
-                }
-
-                return (
-                  <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                    {items.map((person: any) => (
-                      <div
-                        key={person.uid}
-                        style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 8px", borderRadius: "14px", background: "#fdf6f8" }}
+          {communityView === "feed" && (
+            <>
+              <section className="sk-community-stories" aria-labelledby="community-stories">
+                <h2 id="community-stories">Storie</h2>
+                <div className="sk-community-story-strip">
+                  <div className="sk-community-own-story">
+                    <button
+                      type="button"
+                      className="sk-community-story"
+                      aria-label="La tua storia"
+                      onClick={() => {
+                        if (hasOwnStory && myStory) {
+                          setViewingStory({ uid: user.uid, nick: user.nick, avatar, story: myStory });
+                        } else {
+                          openStoryCreator();
+                        }
+                      }}
+                    >
+                      <span className="sk-community-story-ring">
+                        {hasOwnStory
+                          ? (avatar ? <img src={avatar} alt="" /> : user.nick.slice(0, 1).toUpperCase())
+                          : "+"}
+                      </span>
+                      <span>La tua</span>
+                    </button>
+                    {hasOwnStory && (
+                      <button
+                        type="button"
+                        className="sk-community-story-edit"
+                        aria-label="Aggiorna la tua storia"
+                        onClick={openStoryCreator}
                       >
-                        <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
-                          {person.avatar && person.avatar.startsWith("data:") ? (
-                            <img src={person.avatar} alt="" style={{ width: "32px", height: "32px", borderRadius: "50%", objectFit: "cover" }} />
-                          ) : (
-                            <div style={{ width: "32px", height: "32px", borderRadius: "50%", background: "#fce8ef", color: "#e63973", fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.8rem" }}>
-                              {(person.nick || "S").slice(0, 1).toUpperCase()}
-                            </div>
-                          )}
-                          <strong style={{ fontSize: "0.84rem", color: "#1f171b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                            {person.nick || "Utente Sakura"}
-                          </strong>
-                        </div>
-                        <button
-                          type="button"
-                          className="sk-add-pill"
-                          style={{ fontSize: "0.72rem", padding: "4px 10px" }}
-                          onClick={() => {
-                            setFollowBoxTab(null);
-                            setViewingProfile(person);
-                          }}
-                        >
-                          Vedi profilo
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                );
-              })()}
-            </div>
-          )}
-<div className="sk-card" style={{ padding: "14px", borderRadius: "22px", marginBottom: "14px" }}>
-  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
-    <strong style={{ color: "#e63973", fontSize: "0.95rem" }}>
-      💌 I miei messaggi
-    </strong>
-    <button
-      onClick={loadPrivateInbox}
-      className="sk-add-pill"
-      style={{ fontSize: "0.72rem", padding: "6px 10px" }}
-    >
-      Aggiorna
-    </button>
-  </div>
-
-  {!user ? (
-    <p className="sk-muted">Accedi per vedere i tuoi messaggi privati.</p>
-  ) : privateInboxLoading ? (
-    <p className="sk-muted">Caricamento messaggi...</p>
-  ) : privateInbox.length === 0 ? (
-    <p className="sk-muted" style={{ fontSize: "0.82rem" }}>
-      Non hai ancora conversazioni. Puoi iniziare una chat dal profilo di un'altra persona.
-    </p>
-  ) : (
-    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-      {privateInbox.map((item) => (
-        <button
-          key={item.conversationId}
-          onClick={() => openPrivateChat({
-            uid: item.otherUid,
-            nick: item.otherNick,
-            avatar: item.otherAvatar
-          })}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "10px",
-            width: "100%",
-            padding: "10px",
-            border: "1px solid #efd0dc",
-            borderRadius: "14px",
-            background: "#fdf6f8",
-            color: "#1f171b",
-            textAlign: "left",
-            cursor: "pointer"
-          }}
-        >
-          {item.otherAvatar ? (
-            <img
-              src={item.otherAvatar}
-              alt=""
-              style={{ width: "38px", height: "38px", borderRadius: "50%", objectFit: "cover" }}
-            />
-          ) : (
-            <span style={{ fontSize: "1.5rem" }}>👤</span>
-          )}
-          <strong style={{ fontSize: "0.85rem" }}>{item.otherNick}</strong>
-{item.unreadCount ? (
-  <span style={{
-    background: "#e63973",
-    color: "white",
-    borderRadius: "50%",
-    minWidth: "22px",
-    height: "22px",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: "0.72rem",
-    fontWeight: 800
-  }}>
-    {item.unreadCount}
-  </span>
-) : null}
-          <span style={{ marginLeft: "auto", color: "#e63973" }}>Apri ›</span>
-        </button>
-      ))}
-    </div>
-  )}
-</div>
-<div className="sk-card" style={{ padding: "16px", borderRadius: "22px", marginBottom: "18px" }}>
-  <h2 style={{ margin: "0 0 12px", color: "#8c1d40", fontSize: "1.1rem" }}>💗 Bacheca Community</h2>
-  <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
-    {avatar ? (
-      <img src={avatar} alt="Il tuo profilo" style={{ width: "42px", height: "42px", borderRadius: "50%", objectFit: "cover" }} />
-    ) : (
-      <div style={{ width: "42px", height: "42px", borderRadius: "50%", background: "#fce8ef", display: "grid", placeItems: "center", color: "#e63973", fontWeight: 900 }}>
-        {(user?.nick || "?").slice(0, 1).toUpperCase()}
-      </div>
-    )}
-    <strong>{user?.nick || "Il tuo profilo"}</strong>
-  </div>
-  <textarea
-    value={communityPostText}
-    onChange={(e) => setCommunityPostText(e.target.value)}
-    placeholder="A cosa stai pensando? Raccontalo alla Community... 💕"
-    maxLength={1000}
-    style={{ width: "100%", minHeight: "95px", resize: "vertical", boxSizing: "border-box", padding: "12px", borderRadius: "14px", border: "1px solid #efd0dc", background: "#fffafd", color: "#34212a", font: "inherit" }}
-  />
-  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap", marginTop: "10px" }}>
-    <label className="sk-pill" style={{ cursor: "pointer", padding: "9px 13px" }}>
-      📷 Aggiungi foto
-      <input type="file" accept="image/*" onChange={handleCommunityPostImage} style={{ display: "none" }} />
-    </label>
-    <span style={{ fontSize: "0.72rem", color: "#9b7886" }}>{communityPostText.length}/1000</span>
-  </div>
-  <label style={{ display: "flex", alignItems: "center", gap: "9px", marginTop: "14px", color: "#8c1d40", fontWeight: 700, cursor: "pointer" }}>
-  <input
-    type="checkbox"
-    checked={communityPostSpoiler}
-    onChange={(e) => setCommunityPostSpoiler(e.target.checked)}
-  />
-  🙈 Nascondi spoiler (testo e foto)
-</label>
-
-{communityPostSpoiler && (
-  <input
-    type="text"
-    value={communityPostSpoilerEpisode}
-    onChange={(e) => setCommunityPostSpoilerEpisode(e.target.value)}
-    placeholder="Episodio (facoltativo, es. episodio 8)"
-    style={{ width: "100%", boxSizing: "border-box", marginTop: "10px", padding: "11px", borderRadius: "12px", border: "1px solid #efd0dc", background: "#fffafd", color: "#34212a", font: "inherit" }}
-  />
-)}
-  {communityPostImage && (
-    <div style={{ marginTop: "12px" }}>
-      <img src={communityPostImage} alt="Anteprima del post" style={{ width: "100%", maxHeight: "260px", objectFit: "contain", borderRadius: "14px", background: "#fce8ef" }} />
-      <button type="button" onClick={() => setCommunityPostImage("")} style={{ border: 0, background: "transparent", color: "#c02655", padding: "8px 0", cursor: "pointer", fontWeight: 700 }}>Rimuovi foto</button>
-    </div>
-  )}
-  <button
-    type="button"
-    onClick={publishCommunityPost}
-    disabled={communityPostLoading || (!communityPostText.trim() && !communityPostImage)}
-    className="sk-pill active"
-    style={{ width: "100%", marginTop: "12px", padding: "11px", cursor: "pointer", opacity: communityPostLoading ? 0.6 : 1 }}
-  >
-    {communityPostLoading ? "Pubblicazione..." : "💗 Pubblica post"}
-  </button>
-</div>
-
-<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "18px 2px 12px" }}>
-  <h3 style={{ margin: 0, color: "#8c1d40" }}>💕 Post della Community</h3>
-  <button type="button" className="sk-sec-link" onClick={loadCommunityPosts}>Aggiorna</button>
-</div>
-
-{communityPosts.length === 0 ? (
-  <div className="sk-card" style={{ textAlign: "center", padding: "18px", borderRadius: "18px" }}>
-    <p className="sk-muted">Ancora nessun post. Inaugura tu la Bacheca! 🌸</p>
-  </div>
-) : (
-  communityPosts.map((post) => (
-    <div className="sk-card" key={post.id} style={{ padding: "15px", borderRadius: "20px", marginBottom: "14px" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
-        {post.avatar ? (
-          <img src={post.avatar} alt={post.nick} style={{ width: "42px", height: "42px", borderRadius: "50%", objectFit: "cover" }} />
-        ) : (
-          <div style={{ width: "42px", height: "42px", borderRadius: "50%", background: "#fce8ef", display: "grid", placeItems: "center", color: "#e63973", fontWeight: 900 }}>
-            {(post.nick || "?").slice(0, 1).toUpperCase()}
-          </div>
-        )}
-        <div>
-          <strong>{post.nick}</strong>
-          <div style={{ fontSize: "0.7rem", color: "#9b7886" }}>{new Date(post.createdAt).toLocaleString("it-IT")}</div>
-        </div>
-      </div>
-      {post.spoiler && !revealedCommunityPostIds.includes(post.id) ? (
-  <button
-    type="button"
-    onClick={() => setRevealedCommunityPostIds((old) => [...old, post.id])}
-    style={{
-      width: "100%",
-      padding: "28px 16px",
-      border: "1px solid #e8b8ca",
-      borderRadius: "16px",
-      background: "linear-gradient(135deg, #fce8ef, #f8d5e3)",
-      color: "#8c1d40",
-      cursor: "pointer",
-      textAlign: "center",
-      marginBottom: "12px"
-    }}
-  >
-    <span style={{ display: "block", fontSize: "2rem" }}>🙈</span>
-    <strong>Questo post contiene spoiler</strong>
-    <span style={{ display: "block", marginTop: "6px", fontSize: "0.85rem" }}>
-      {post.spoilerEpisode ? post.spoilerEpisode + " · " : ""}
-      Tocca per mostrare
-    </span>
-  </button>
-) : (
-  <>
-    {post.spoiler && (
-      <div style={{ color: "#9b7886", fontSize: "0.78rem", marginBottom: "8px" }}>
-        👀 Spoiler mostrato
-      </div>
-    )}
-    {post.text && <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: "0 0 12px", lineHeight: 1.5 }}>{post.text}</p>}
-    {post.imageUrl && (
-      <img src={post.imageUrl} alt="Foto del post" style={{ width: "100%", maxHeight: "420px", objectFit: "contain", borderRadius: "14px", background: "#fce8ef", marginBottom: "10px" }} />
-    )}
-  </>
-)}
-      {post.authorUid === user.uid && (
-        <button
-          type="button"
-          onClick={() => deleteCommunityPost(post)}
-          style={{
-            border: "1px solid #f0c4d2",
-            background: "#fff5f8",
-            color: "#c03963",
-            borderRadius: "10px",
-            padding: "8px 12px",
-            cursor: "pointer",
-            fontWeight: 700,
-            marginBottom: "8px"
-          }}
-        >
-          🗑️ Elimina post
-        </button>
-      )}
-      <button
-        type="button"
-        onClick={() => toggleCommunityLike(post)}
-        style={{ border: 0, background: "transparent", color: post.likes?.[user.uid] ? "#e63973" : "#805b6b", padding: "8px 4px", cursor: "pointer", fontWeight: 800, fontSize: "0.9rem" }}
-      >
-        {post.likes?.[user.uid] ? "❤️" : "🤍"} {Object.values(post.likes || {}).filter(Boolean).length} Mi piace
-      </button>
-      <div style={{ borderTop: "1px solid #f3dce5", paddingTop: "12px", marginTop: "8px" }}>
-        <strong style={{ fontSize: "0.85rem", color: "#8c1d40" }}>Commenti ({Object.keys(post.comments || {}).length})</strong>
-        {Object.values(post.comments || {}).sort((a, b) => a.createdAt - b.createdAt).map((comment) => (
-          <div key={comment.id} style={{ display: "flex", gap: "8px", marginTop: "10px", alignItems: "flex-start" }}>
-            {comment.avatar ? (
-              <img src={comment.avatar} alt="" style={{ width: "30px", height: "30px", borderRadius: "50%", objectFit: "cover" }} />
-            ) : (
-              <div style={{ width: "30px", height: "30px", flexShrink: 0, borderRadius: "50%", background: "#fce8ef", display: "grid", placeItems: "center", color: "#e63973", fontWeight: 800 }}>
-                {(comment.nick || "?").slice(0, 1).toUpperCase()}
-              </div>
-            )}
-            <div style={{ background: "#fff7fa", borderRadius: "12px", padding: "8px 10px", flex: 1, minWidth: 0 }}>
-              <strong style={{ fontSize: "0.78rem" }}>{comment.nick}</strong>
-              <p style={{ margin: "3px 0 0", fontSize: "0.84rem", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{comment.text}</p>
-            </div>
-          </div>
-        ))}
-        <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
-          <input
-            value={communityCommentDrafts[post.id] || ""}
-            onChange={(e) => setCommunityCommentDrafts((old) => ({ ...old, [post.id]: e.target.value }))}
-            placeholder="Scrivi un commento..."
-            maxLength={500}
-            style={{ flex: 1, minWidth: 0, border: "1px solid #efd0dc", borderRadius: "12px", padding: "10px", background: "#fffafd", color: "#34212a" }}
-          />
-          <button type="button" className="sk-pill active" onClick={() => addCommunityComment(post)} disabled={!(communityCommentDrafts[post.id] || "").trim()}>
-            Invia
-          </button>
-        </div>
-      </div>
-    </div>
-  ))
-)}
-          
-
-
-          <div className="sk-sec-bar">
-            <div><h2>Community Fan & Storie</h2><p>Tocca l'anello rosa per vedere la Storia di un utente</p></div>
-            <button type="button" className="sk-sec-link" onClick={loadCommunity}>Aggiorna</button>
-          </div>
-          {communityUsers.length === 0 ? (
-            <div className="sk-card" style={{ textAlign: "center", padding: "16px", borderRadius: "22px" }}>
-              <p className="sk-muted">Nessun altro profilo attivo trovato al momento.</p>
-            </div>
-          ) : (
-            communityUsers.map((u) => {
-              const isFollowing = followingUids.includes(u.uid);
-              const hasActiveStory = u.myStory && Date.now() - u.myStory.createdAt < 86400000;
-              return (
-                <div className="sk-row" key={u.uid} onClick={() => setViewingProfile(u)}>
-                  <div
-                    onClick={(e) => {
-                      if (hasActiveStory) {
-                        e.stopPropagation();
-                        setViewingStory({ uid: u.uid, nick: u.nick, avatar: u.avatar, story: u.myStory });
-                      }
-                    }}
-                    style={{
-                      padding: "2px",
-                      borderRadius: "50%",
-                      background: hasActiveStory ? "linear-gradient(135deg, #e63973, #ff85a1, #f59e0b)" : "transparent",
-                      flexShrink: 0
-                    }}
-                  >
-                    {u.avatar && u.avatar.startsWith("data:") ? (
-                      <img src={u.avatar} alt={u.nick} style={{ width: "44px", height: "44px", borderRadius: "50%", objectFit: "cover", border: "2px solid #ffffff", display: "block" }} />
-                    ) : (
-                      <div style={{ width: "44px", height: "44px", borderRadius: "50%", background: "#fce8ef", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, color: "#e63973" }}>
-                        {u.nick.slice(0, 1).toUpperCase()}
-                      </div>
+                        +
+                      </button>
                     )}
                   </div>
-                  <div className="sk-info">
-                    <h3>{u.nick} {u.isPrivate ? "🔒" : ""}</h3>
-                    <p>{hasActiveStory ? `✨ Sta guardando: ${u.myStory.dramaTitle}` : (u.isPrivate ? "Profilo privato" : `${(u.myDramas || []).length} titoli in lista`)}</p>
-                  </div>
-                  <button
-                    className={`sk-pill ${isFollowing ? "active" : ""}`}
-                    style={{ padding: "6px 14px", fontSize: "0.74rem" }}
-                    onClick={(e) => { e.stopPropagation(); toggleFollowUser(u.uid); }}
-                  >
-                    {isFollowing ? "Seguito" : "+ Segui"}
+                  {communityUsers.filter((fan) => fan.myStory && Date.now() - fan.myStory.createdAt < 86400000).map((fan) => (
+                    <button
+                      type="button"
+                      className="sk-community-story"
+                      key={fan.uid}
+                      aria-label={`Storia di ${fan.nick}`}
+                      onClick={() => setViewingStory({ uid: fan.uid, nick: fan.nick, avatar: fan.avatar, story: fan.myStory })}
+                    >
+                      <span className="sk-community-story-ring">
+                        {fan.avatar ? <img src={fan.avatar} alt="" /> : fan.nick.slice(0, 1).toUpperCase()}
+                      </span>
+                      <span className="sk-community-story-name">{fan.nick}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+              <form className="sk-card sk-community-composer" onSubmit={(event) => {
+                event.preventDefault();
+                void publishCommunityPost();
+              }}>
+                <h2><label htmlFor="community-post-text">A cosa stai pensando?</label></h2>
+                <textarea
+                  id="community-post-text"
+                  value={communityPostText}
+                  onChange={(event) => setCommunityPostText(event.target.value)}
+                  placeholder="Condividi qualcosa con la Community…"
+                  maxLength={1000}
+                />
+                <div className="sk-community-composer-actions">
+                  <label className="sk-community-photo">
+                    <span aria-hidden="true">📷</span> Foto
+                    <input type="file" accept="image/*" onChange={handleCommunityPostImage} />
+                  </label>
+                  <label className="sk-community-spoiler">
+                    <input type="checkbox" checked={communityPostSpoiler} onChange={(event) => setCommunityPostSpoiler(event.target.checked)} />
+                    Spoiler
+                  </label>
+                  <button type="submit" className="sk-community-publish" disabled={communityPostLoading || (!communityPostText.trim() && !communityPostImage)}>
+                    {communityPostLoading ? "Pubblicazione…" : "Pubblica"}
                   </button>
                 </div>
-              );
-            })
+                {communityPostSpoiler && (
+                  <input
+                    type="text"
+                    value={communityPostSpoilerEpisode}
+                    onChange={(e) => setCommunityPostSpoilerEpisode(e.target.value)}
+                    aria-label="Episodio dello spoiler"
+                    placeholder="Episodio (facoltativo, es. episodio 8)"
+                    style={{ width: "100%", boxSizing: "border-box", marginTop: "10px", padding: "11px", borderRadius: "12px", border: "1px solid #efd0dc", background: "#fffafd", color: "#34212a", font: "inherit" }}
+                  />
+                )}
+                {communityPostImage && (
+                  <div style={{ marginTop: "12px" }}>
+                    <img src={communityPostImage} alt="Anteprima del post" style={{ width: "100%", maxHeight: "260px", objectFit: "contain", borderRadius: "14px", background: "#fce8ef" }} />
+                    <button type="button" onClick={() => setCommunityPostImage("")} style={{ border: 0, background: "transparent", color: "#c02655", padding: "8px 0", cursor: "pointer", fontWeight: 700 }}>Rimuovi foto</button>
+                  </div>
+                )}
+              </form>
+
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "18px 2px 12px" }}>
+                <h2>Bacheca</h2>
+                <button type="button" className="sk-sec-link" onClick={loadCommunityPosts}>Aggiorna</button>
+              </div>
+
+              {communityPosts.length === 0 ? (
+                <div className="sk-card" style={{ textAlign: "center", padding: "18px", borderRadius: "18px" }}>
+                  <p className="sk-muted">Ancora nessun post. Inaugura tu la Bacheca! 🌸</p>
+                </div>
+              ) : (
+                communityPosts.map((post) => (
+                  <div className="sk-card sk-community-post" key={post.id} style={{ padding: "15px", borderRadius: "20px", marginBottom: "14px" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
+                      {post.avatar ? (
+                        <img src={post.avatar} alt={post.nick} style={{ width: "42px", height: "42px", borderRadius: "50%", objectFit: "cover" }} />
+                      ) : (
+                        <div style={{ width: "42px", height: "42px", borderRadius: "50%", background: "#fce8ef", display: "grid", placeItems: "center", color: "#e63973", fontWeight: 900 }}>
+                          {(post.nick || "?").slice(0, 1).toUpperCase()}
+                        </div>
+                      )}
+                      <div>
+                        <strong>{post.nick}</strong>
+                        <div style={{ fontSize: "0.7rem", color: "#9b7886" }}>{new Date(post.createdAt).toLocaleString("it-IT")}</div>
+                      </div>
+                    </div>
+                    {post.spoiler && !revealedCommunityPostIds.includes(post.id) ? (
+                <button
+                  type="button"
+                  onClick={() => setRevealedCommunityPostIds((old) => [...old, post.id])}
+                  style={{
+                    width: "100%",
+                    padding: "28px 16px",
+                    border: "1px solid #e8b8ca",
+                    borderRadius: "16px",
+                    background: "linear-gradient(135deg, #fce8ef, #f8d5e3)",
+                    color: "#8c1d40",
+                    cursor: "pointer",
+                    textAlign: "center",
+                    marginBottom: "12px"
+                  }}
+                >
+                  <span style={{ display: "block", fontSize: "2rem" }}>🙈</span>
+                  <strong>Questo post contiene spoiler</strong>
+                  <span style={{ display: "block", marginTop: "6px", fontSize: "0.85rem" }}>
+                    {post.spoilerEpisode ? post.spoilerEpisode + " · " : ""}
+                    Tocca per mostrare
+                  </span>
+                </button>
+              ) : (
+                <>
+                  {post.spoiler && (
+                    <div style={{ color: "#9b7886", fontSize: "0.78rem", marginBottom: "8px" }}>
+                      👀 Spoiler mostrato
+                    </div>
+                  )}
+                  {post.text && <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: "0 0 12px", lineHeight: 1.5 }}>{post.text}</p>}
+                  {post.imageUrl && (
+                    <img src={post.imageUrl} alt="Foto del post" style={{ width: "100%", maxHeight: "420px", objectFit: "contain", borderRadius: "14px", background: "#fce8ef", marginBottom: "10px" }} />
+                  )}
+                </>
+              )}
+                    {post.authorUid === user.uid && (
+                      <button
+                        type="button"
+                        onClick={() => deleteCommunityPost(post)}
+                        style={{
+                          border: "1px solid #f0c4d2",
+                          background: "#fff5f8",
+                          color: "#c03963",
+                          borderRadius: "10px",
+                          padding: "8px 12px",
+                          cursor: "pointer",
+                          fontWeight: 700,
+                          marginBottom: "8px"
+                        }}
+                      >
+                        🗑️ Elimina post
+                      </button>
+                    )}
+                    <div className="sk-community-post-actions">
+                      <button type="button" aria-pressed={!!post.likes?.[user.uid]} onClick={() => toggleCommunityLike(post)}>
+                        {post.likes?.[user.uid] ? "♥" : "♡"} {Object.values(post.likes || {}).filter(Boolean).length} Mi piace
+                      </button>
+                      <button
+                        type="button"
+                        aria-expanded={openCommunityComments === post.id}
+                        aria-controls={`community-comments-${post.id}`}
+                        onClick={() => setOpenCommunityComments((current) => current === post.id ? null : post.id)}
+                      >
+                        Commenta ({Object.keys(post.comments || {}).length})
+                      </button>
+                    </div>
+                    <div id={`community-comments-${post.id}`} hidden={openCommunityComments !== post.id}>
+                      {Object.values(post.comments || {}).sort((a, b) => a.createdAt - b.createdAt).map((comment) => (
+                        <div key={comment.id} style={{ display: "flex", gap: "8px", marginTop: "10px", alignItems: "flex-start" }}>
+                          {comment.avatar ? (
+                            <img src={comment.avatar} alt="" style={{ width: "30px", height: "30px", borderRadius: "50%", objectFit: "cover" }} />
+                          ) : (
+                            <div style={{ width: "30px", height: "30px", flexShrink: 0, borderRadius: "50%", background: "#fce8ef", display: "grid", placeItems: "center", color: "#e63973", fontWeight: 800 }}>
+                              {(comment.nick || "?").slice(0, 1).toUpperCase()}
+                            </div>
+                          )}
+                          <div style={{ background: "#fff7fa", borderRadius: "12px", padding: "8px 10px", flex: 1, minWidth: 0 }}>
+                            <strong style={{ fontSize: "0.78rem" }}>{comment.nick}</strong>
+                            <p style={{ margin: "3px 0 0", fontSize: "0.84rem", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{comment.text}</p>
+                          </div>
+                        </div>
+                      ))}
+                      <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
+                        <input
+                          value={communityCommentDrafts[post.id] || ""}
+                          onChange={(e) => setCommunityCommentDrafts((old) => ({ ...old, [post.id]: e.target.value }))}
+                          placeholder="Scrivi un commento..."
+                          maxLength={500}
+                          style={{ flex: 1, minWidth: 0, border: "1px solid #efd0dc", borderRadius: "12px", padding: "10px", background: "#fffafd", color: "#34212a" }}
+                        />
+                        <button type="button" className="sk-pill active" onClick={() => addCommunityComment(post)} disabled={!(communityCommentDrafts[post.id] || "").trim()}>
+                          Invia
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+              <button type="button" className="sk-community-discover" onClick={() => showCommunityView("fans")}>
+                Scopri altri fan
+              </button>
+            </>
           )}
-        </>
+
+          {communityView === "messages" && (
+            <div className="sk-card" style={{ padding: "14px", borderRadius: "22px", marginBottom: "14px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+                <button
+                  onClick={loadPrivateInbox}
+                  className="sk-add-pill"
+                  style={{ fontSize: "0.72rem", padding: "6px 10px" }}
+                >
+                  Aggiorna
+                </button>
+              </div>
+
+              {!user ? (
+                <p className="sk-muted">Accedi per vedere i tuoi messaggi privati.</p>
+              ) : privateInboxLoading ? (
+                <p className="sk-muted">Caricamento messaggi...</p>
+              ) : privateInbox.length === 0 ? (
+                <p className="sk-muted" style={{ fontSize: "0.82rem" }}>
+                  Non hai ancora conversazioni. Puoi iniziare una chat dal profilo di un'altra persona.
+                </p>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                  {privateInbox.map((item) => (
+                    <button
+                      key={item.conversationId}
+                      onClick={() => openPrivateChat({
+                        uid: item.otherUid,
+                        nick: item.otherNick,
+                        avatar: item.otherAvatar
+                      })}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "10px",
+                        width: "100%",
+                        padding: "10px",
+                        border: "1px solid #efd0dc",
+                        borderRadius: "14px",
+                        background: "#fdf6f8",
+                        color: "#1f171b",
+                        textAlign: "left",
+                        cursor: "pointer"
+                      }}
+                    >
+                      {item.otherAvatar ? (
+                        <img
+                          src={item.otherAvatar}
+                          alt=""
+                          style={{ width: "38px", height: "38px", borderRadius: "50%", objectFit: "cover" }}
+                        />
+                      ) : (
+                        <span style={{ fontSize: "1.5rem" }}>👤</span>
+                      )}
+                      <strong style={{ fontSize: "0.85rem" }}>{item.otherNick}</strong>
+            {item.unreadCount ? (
+              <span style={{
+                background: "#e63973",
+                color: "white",
+                borderRadius: "50%",
+                minWidth: "22px",
+                height: "22px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: "0.72rem",
+                fontWeight: 800
+              }}>
+                {item.unreadCount}
+              </span>
+            ) : null}
+                      <span style={{ marginLeft: "auto", color: "#e63973" }}>Apri ›</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {communityView === "fans" && (
+            <>
+              <div className="sk-community-fan-tools">
+                <button type="button" className="sk-sec-link" onClick={shareApp}>Invita un fan</button>
+                <button type="button" className="sk-sec-link" onClick={loadCommunity}>Aggiorna</button>
+              </div>
+              <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "12px", marginBottom: "10px" }}>
+                <button
+                  type="button"
+                  onClick={() => setFollowBoxTab((prev) => (prev === "followers" ? null : "followers"))}
+                  style={{
+                    background: followBoxTab === "followers" ? "#fce8ef" : "transparent",
+                    border: followBoxTab === "followers" ? "1px solid #f0cbd8" : "1px solid transparent",
+                    borderRadius: "99px",
+                    padding: "4px 12px",
+                    fontSize: "0.82rem",
+                    fontWeight: 800,
+                    cursor: "pointer",
+                    color: "#1f171b"
+                  }}
+                >
+                  <strong>{myFollowers.length}</strong> <span style={{ color: "#7a5c68" }}>Follower</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFollowBoxTab((prev) => (prev === "following" ? null : "following"))}
+                  style={{
+                    background: followBoxTab === "following" ? "#fce8ef" : "transparent",
+                    border: followBoxTab === "following" ? "1px solid #f0cbd8" : "1px solid transparent",
+                    borderRadius: "99px",
+                    padding: "4px 12px",
+                    fontSize: "0.82rem",
+                    fontWeight: 800,
+                    cursor: "pointer",
+                    color: "#1f171b"
+                  }}
+                >
+                  <strong>{followingUids.length}</strong> <span style={{ color: "#7a5c68" }}>Seguiti</span>
+                </button>
+              </div>
+
+              {followBoxTab && (
+                <div className="sk-card" style={{ textAlign: "left", padding: "12px", borderRadius: "20px", marginBottom: "12px", border: "1px solid #f0cbd8" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                    <strong style={{ fontSize: "0.88rem", color: "#9f1239" }}>
+                      {followBoxTab === "followers" ? `I tuoi Follower (${myFollowers.length})` : `Persone che segui (${followingUids.length})`}
+                    </strong>
+                    <button
+                      type="button"
+                      onClick={() => setFollowBoxTab(null)}
+                      style={{ background: "none", border: "none", color: "#7a5c68", fontWeight: 800, cursor: "pointer", fontSize: "0.85rem" }}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  {(() => {
+                    const items = followBoxTab === "followers"
+                      ? myFollowers.map((f: any) => {
+                          const full = communityUsers.find((c: any) => c.uid === f.uid);
+                          return full || f;
+                        })
+                      : followingUids.map((uid: string) => {
+                          const full = communityUsers.find((c: any) => c.uid === uid);
+                          const fromFoll = myFollowers.find((f: any) => f.uid === uid);
+                          return full || fromFoll || { uid, nick: "Utente Sakura" };
+                        });
+
+                    if (items.length === 0) {
+                      return <p className="sk-muted" style={{ fontSize: "0.8rem", margin: 0 }}>Nessun utente in questo elenco al momento.</p>;
+                    }
+
+                    return (
+                      <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                        {items.map((person: any) => (
+                          <div
+                            key={person.uid}
+                            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 8px", borderRadius: "14px", background: "#fdf6f8" }}
+                          >
+                            <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
+                              {person.avatar && person.avatar.startsWith("data:") ? (
+                                <img src={person.avatar} alt="" style={{ width: "32px", height: "32px", borderRadius: "50%", objectFit: "cover" }} />
+                              ) : (
+                                <div style={{ width: "32px", height: "32px", borderRadius: "50%", background: "#fce8ef", color: "#e63973", fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.8rem" }}>
+                                  {(person.nick || "S").slice(0, 1).toUpperCase()}
+                                </div>
+                              )}
+                              <strong style={{ fontSize: "0.84rem", color: "#1f171b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                {person.nick || "Utente Sakura"}
+                              </strong>
+                            </div>
+                            <button
+                              type="button"
+                              className="sk-add-pill"
+                              style={{ fontSize: "0.72rem", padding: "4px 10px" }}
+                              onClick={() => {
+                                setFollowBoxTab(null);
+                                setViewingProfile(person);
+                              }}
+                            >
+                              Vedi profilo
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
+              {communityUsers.length === 0 ? (
+                <div className="sk-card" style={{ textAlign: "center", padding: "16px", borderRadius: "22px" }}>
+                  <p className="sk-muted">Nessun altro profilo attivo trovato al momento.</p>
+                </div>
+              ) : (
+                communityUsers.map((u) => {
+                  const isFollowing = followingUids.includes(u.uid);
+                  const hasActiveStory = u.myStory && Date.now() - u.myStory.createdAt < 86400000;
+                  return (
+                    <div className="sk-row sk-community-fan" key={u.uid}>
+                      <div className="sk-community-fan-avatar">
+                        {u.avatar && u.avatar.startsWith("data:") ? (
+                          <img src={u.avatar} alt={u.nick} style={{ width: "44px", height: "44px", borderRadius: "50%", objectFit: "cover", border: "2px solid #ffffff", display: "block" }} />
+                        ) : (
+                          <div style={{ width: "44px", height: "44px", borderRadius: "50%", background: "#fce8ef", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, color: "#e63973" }}>
+                            {u.nick.slice(0, 1).toUpperCase()}
+                          </div>
+                        )}
+                      </div>
+                      <button type="button" className="sk-info sk-community-fan-profile" onClick={() => setViewingProfile(u)}>
+                        <h3>{u.nick} {u.isPrivate ? "🔒" : ""}</h3>
+                        <p>{hasActiveStory ? `✨ Sta guardando: ${u.myStory.dramaTitle}` : (u.isPrivate ? "Profilo privato" : `${(u.myDramas || []).length} titoli in lista`)}</p>
+                      </button>
+                      <button
+                        className={`sk-pill ${isFollowing ? "active" : ""}`}
+                        style={{ padding: "6px 14px", fontSize: "0.74rem" }}
+                        type="button"
+                        onClick={() => toggleFollowUser(u.uid)}
+                      >
+                        {isFollowing ? "Seguito" : "+ Segui"}
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </>
+          )}
+        </section>
       )}
             {showStoryCreator && (
         <div className="sk-overlay" style={{ zIndex: 10025 }}>
@@ -3962,7 +4013,7 @@ useEffect(() => {
                     <span style={{ fontSize: "0.72rem", color: "#fbcfe8" }}>{viewingStory.story.epText}</span>
                   </div>
                 </div>
-                <button onClick={() => setViewingStory(null)} style={{ background: "rgba(255,255,255,0.18)", border: "none", color: "#ffffff", width: "36px", height: "36px", borderRadius: "50%", fontSize: "1rem", fontWeight: 900, cursor: "pointer" }}>
+                <button type="button" aria-label="Chiudi storia" onClick={() => setViewingStory(null)} style={{ background: "rgba(255,255,255,0.18)", border: "none", color: "#ffffff", width: "36px", height: "36px", borderRadius: "50%", fontSize: "1rem", fontWeight: 900, cursor: "pointer" }}>
                   ✕
                 </button>
               </div>
@@ -4933,7 +4984,7 @@ const isMine = !!user && m.uid === user.uid;
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
           <span>Calendario</span>
         </button>
-        <button type="button" className={nav === "Community" ? "active" : ""} aria-current={nav === "Community" ? "page" : undefined} onClick={() => setNav("Community")}>
+        <button type="button" className={nav === "Community" ? "active" : ""} aria-current={nav === "Community" ? "page" : undefined} onClick={() => { setNav("Community"); showCommunityView("feed"); }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <span>Community</span>
         </button>
