@@ -1000,12 +1000,7 @@ const openPrivateChat = async (target: any) => {
     setPrivateChatTarget(target);
     setActivePrivateConversation(conversationId);
     setPrivateMessages(messages.sort((a, b) => a.time - b.time));
-    setPrivateInbox((prev) =>
-      prev.map((item) =>
-        item.conversationId === conversationId ? { ...item, unreadCount: 0 } : item
-      )
-    );
-    
+
   } catch (error) {
     console.error(error);
     alert("Non riesco ad aprire la chat privata.");
@@ -1673,12 +1668,11 @@ const reportChatMessage = async (m: ChatMsg) => {
   
   
     useEffect(() => {
-        const isSubOpen = !!(selected || selectedActor || viewingStory || showStoryCreator || viewingProfile || showSettings || showImport || showPrivacy || nav !== "Discover" || fGenre || fSeason || fStatus || fProvider || fYear || fSort !== "popularity.desc");
+    const isSubOpen = !!(selected || selectedActor || viewingStory || showStoryCreator || viewingProfile || showSettings || showImport || showPrivacy || nav !== "Discover" || query || fGenre || fSeason || fStatus || fProvider || fYear || fSort !== "popularity.desc");
     if (isSubOpen) {
       window.history.pushState({ sakuraNav: true }, "");
     }
-  }, [selected, selectedActor, viewingStory, showStoryCreator, viewingProfile, showSettings, showImport, showPrivacy, nav, fGenre, fSeason, fStatus, fProvider, fYear, fSort]);
-  
+  }, [selected, selectedActor, viewingStory, showStoryCreator, viewingProfile, showSettings, showImport, showPrivacy, nav, query, fGenre, fSeason, fStatus, fProvider, fYear, fSort]);
 
   useEffect(() => {
     const onBack = () => {
@@ -2073,8 +2067,7 @@ useEffect(() => {
   const shareFolderList = (folderName: string, list: Drama[]) => {
     if (!list.length) return;
     const rows = list.map((d, idx) => `${idx + 1}. ${d.title} (${d.country})`).join("\n");
-        const msg = `La mia lista "${folderName}" su SAKURA K-DRAMA:\n\n${rows}\n\nScoprila su: https://sakura-drama-tv.vercel.app/`;
-    
+    const msg = `La mia lista "${folderName}" su SAKURA K-DRAMA:\n\n${rows}\n\nScoprila su: https://vercel.app`;
     if (navigator.share) {
       navigator.share({ title: `Lista ${folderName}`, text: msg });
     } else {
@@ -3322,11 +3315,8 @@ useEffect(() => {
           </div>
         </>
       )}
-                   {(nav === "Profile" || nav === "Community") && (
-  <>
-    {nav === "Profile" && (
-      <>
-            
+            {nav === "Profile" && (
+        <>
           <div style={{ position: "relative", marginBottom: "56px" }}>
             <div style={{ height: "205px", borderRadius: "24px", overflow: "hidden", background: "linear-gradient(135deg, #ffd1e2, #ffeaf1)", position: "relative" }}>
               {cover && (
@@ -3646,16 +3636,10 @@ useEffect(() => {
             <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0, borderRadius: "22px" }}>
               <strong style={{ display: "block", fontSize: "1.25rem", color: "#1f171b" }}>{totEp}h</strong>
               <span style={{ fontSize: "0.72rem", color: "#7a5c68", fontWeight: 700 }}>Tempo totale</span>
-                    </div>
-      </div>
-      
-      </>
-      )}
-      {nav === "Community" && (
-            <>
-        <div style={{ position: "relative", marginBottom: "56px" }}>
-          
-          
+            </div>
+          </div>
+                                                 
+     
 <div className="sk-card" style={{ padding: "16px", borderRadius: "22px", marginBottom: "18px" }}>
   <h2 style={{ margin: "0 0 12px", color: "#8c1d40", fontSize: "1.1rem" }}>💗 Bacheca Community</h2>
   <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
@@ -3890,13 +3874,8 @@ useEffect(() => {
               );
             })
           )}
-            </div>
-      </>
-    )}
-  </>
-)}
-            
-    
+        </>
+      )}
             {showStoryCreator && (
         <div className="sk-overlay" style={{ zIndex: 10025 }}>
           <div className="sk-modal">
@@ -4856,10 +4835,109 @@ useEffect(() => {
   )}
 </div>
             
-                
+                <button onClick={() => setChatSpoiler(!chatSpoiler)} className={`sk-pill ${chatSpoiler ? "active" : ""}`} style={{ padding: "0 10px" }}>
+                  {chatSpoiler ? "Spoiler ON" : "Spoiler"}
+                </button>
+                <button className="sk-add-pill" onClick={sendChat}>Invia</button>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "180px", overflowY: "auto" }}>
+                {chatMsgs.length === 0 ? <p className="sk-muted" style={{ fontSize: "0.78rem" }}>Nessun commento ancora. Scrivi il primo.</p> : chatMsgs.map((m) => {
+                  const isHidden = m.spoiler && !revealedIds.includes(m.id);
+const isMine = !!user && m.uid === user.uid;
           
-          
-            
+                  const msgAv = m.avatar || "";
+                  return (
+                    <div key={m.id} onClick={() => isHidden && setRevealedIds([...revealedIds, m.id])} className="sk-card" style={{ padding: "9px 11px", marginBottom: 0, cursor: isHidden ? "pointer" : "default" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.72rem", color: "#8c1d40", marginBottom: "4px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                          {msgAv.startsWith("data:") && <img src={msgAv} alt="" style={{ width: "20px", height: "20px", borderRadius: "50%", objectFit: "cover" }} />}
+                          <strong>{m.user} · {m.ep}</strong>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                          <span style={{ color: "#7a5c68" }}>{m.time}</span>
+                                              {isMine ? (
+                      <>
+                        <button
+                          onClick={async (e) => {
+                            e.stopPropagation();
+                            const ed = window.prompt("Modifica commento:", m.text)?.trim();
+                            if (!ed || !user || m.uid !== user.uid) return;
+
+                            try {
+                              const response = await dbFetch(
+                                "/chats/" + selected.id + "/" + m.id + ".json",
+                                {
+                                  method: "PATCH",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({ text: ed })
+                                }
+                              );
+                              if (!response.ok) throw new Error();
+                              loadChat(selected.id);
+                            } catch {
+                              alert("Non è stato possibile modificare il commento.");
+                            }
+                          }}
+                          style={{ background: "none", border: "none", color: "#e63973", cursor: "pointer", fontSize: "0.7rem" }}
+                        >
+                          Modifica
+                        </button>
+
+                        <button
+                          onClick={async (e) => {
+                            e.stopPropagation();
+                            if (!user || m.uid !== user.uid) return;
+                            if (!window.confirm("Vuoi eliminare questo commento?")) return;
+
+                            try {
+                              const response = await dbFetch(
+                                "/chats/" + selected.id + "/" + m.id + ".json",
+                                { method: "DELETE" }
+                              );
+                              if (!response.ok) throw new Error();
+                              loadChat(selected.id);
+                            } catch {
+                              alert("Non è stato possibile eliminare il commento.");
+                            }
+                          }}
+                          style={{ background: "none", border: "none", color: "#dc2626", cursor: "pointer", fontSize: "0.7rem" }}
+                        >
+                          Elimina
+                        </button>
+                      </>
+                    ) : null}
+ {user && !isMine && m.uid ? (
+  <button
+    onClick={(e) => {
+      e.stopPropagation();
+      reportChatMessage(m);
+    }}
+    style={{
+      background: "none",
+      border: "none",
+      color: "#b45309",
+      cursor: "pointer",
+      fontSize: "0.7rem"
+    }}
+  >
+    Segnala
+  </button>
+) : null}                         
+                        </div>
+                      </div>
+                      {isHidden ? (
+                        <div style={{ fontSize: "0.78rem", color: "#e63973", fontWeight: 700 }}>Contiene spoiler ({m.ep}) — Tocca per leggere</div>
+                      ) : (
+                        <p style={{ fontSize: "0.82rem", lineHeight: 1.4, color: "#1f171b" }}>{m.text}</p>
+                      )}
+                    </div>
+                  );
+                                                     })}
+
+            </div>
+          </div>
+      )}
+
       <nav className="sk-nav-float">
         <button className={nav === "Discover" ? "active" : ""} onClick={() => setNav("Discover")}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -4877,15 +4955,6 @@ useEffect(() => {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
           <span>Calendario</span>
         </button>
-          <button className={nav === "Community" ? "active" : ""} onClick={() => setNav("Community")}>
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-      <circle cx="10" cy="7" r="4"/>
-      <path d="M20 21v-2a4 4 0 0 0-3-3.87"/>
-      <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-    </svg>
-    <span>Community</span>
-  </button>
         <button className={nav === "Profile" ? "active" : ""} onClick={() => setNav("Profile")}>
           {avatar.startsWith("data:") ? (
             <img src={avatar} alt="Profilo" style={{ width: "20px", height: "20px", borderRadius: "50%", objectFit: "cover" }} />
