@@ -8,6 +8,7 @@ import type { TmdbTvItem } from "./catalogData";
 import { SakuraIntro } from "./SakuraIntro";
 import { SakuraLists, builtInLists } from "./SakuraLists";
 import type { ListStyle } from "./SakuraLists";
+import { SeasonReminders, useSeasonReminders } from "./SeasonReminders";
 import { SakuraNews } from "./SakuraNews";
 import { SakuraFlower, SakuraHome, SakuraIcon, SakuraMasthead, SoundtrackCards } from "./SakuraHome";
 
@@ -100,7 +101,7 @@ const MOOD_TAGS = ["😭 Ho pianto", "😱 Colpo di scena", "💔 Second Lead", 
 const mapTmdb = (items: TmdbTvItem[]) => items.map(catalogApi.mapDrama);
 
 function App() {
-  const [nav, setNav] = useState<"Home" | "Discover" | "News" | "Ost" | "Watch" | "Lists" | "Calendar" | "Community" | "Profile">("Home");
+  const [nav, setNav] = useState<"Home" | "Discover" | "Reminders" | "News" | "Ost" | "Watch" | "Lists" | "Calendar" | "Community" | "Profile">("Home");
   const catalogSearchInput = useRef<HTMLInputElement>(null);
   const [trending, setTrending] = useState<Drama[]>([]);
   const [trailers, setTrailers] = useState<Drama[]>([]);
@@ -1537,6 +1538,15 @@ const toggleFollowUser = async (targetUid: string) => {
     setNewFolder("");
   };
 
+  const toggleSeasonReminders = (name: string) => {
+    setListStyle((previous) => {
+      const seasonReminders = { ...previous.seasonReminders };
+      if (seasonReminders[name]) delete seasonReminders[name];
+      else seasonReminders[name] = localDateString(new Date());
+      return { ...previous, seasonReminders };
+    });
+  };
+
   const updateFolderReferences = (name: string, replacement?: string) => {
     const updateNames = (names: string[]) => names.flatMap((item) => item === name ? (replacement ? [replacement] : []) : [item]);
     setFolders(updateNames);
@@ -1548,7 +1558,10 @@ const toggleFollowUser = async (targetUid: string) => {
       const covers = { ...previous.covers };
       if (replacement && covers[name]) covers[replacement] = covers[name];
       delete covers[name];
-      return { order: updateNames(previous.order || []), covers };
+      const seasonReminders = { ...previous.seasonReminders };
+      if (replacement && seasonReminders[name]) seasonReminders[replacement] = seasonReminders[name];
+      delete seasonReminders[name];
+      return { ...previous, order: updateNames(previous.order || []), covers, seasonReminders };
     });
   };
 
@@ -2102,6 +2115,20 @@ useEffect(() => {
     return false;
   });
 
+  const subscriptions = profileReady && user ? myDramas.flatMap((drama) => {
+    const dates = (getP(drama.id).folders || [])
+      .filter((name) => folders.includes(name))
+      .map((name) => listStyle.seasonReminders?.[name])
+      .filter((date): date is string => !!date)
+      .sort();
+    return dates.length ? [{ id: drama.id, title: drama.title, since: dates[0] }] : [];
+  }) : [];
+  const reminderInbox = useSeasonReminders(user?.uid || "", subscriptions, catalogApi.loadSeasons);
+  const openReminders = () => navigate("Reminders");
+  useEffect(() => {
+    if (nav === "Reminders") reminderInbox.markRead();
+  }, [nav, reminderInbox.unread]);
+
   if (!user) {
     return (
       <main className="sk-app" style={{
@@ -2246,7 +2273,7 @@ useEffect(() => {
 
       {nav === "Home" && (
         <SakuraHome dramas={trending} latest={latest.filter((drama) => isNarrativeSeries(drama.genreIds) && !drama.genreIds?.includes(16))} loading={homeLoading} onNavigate={navigate}
-          onSearch={openCatalogSearch} onOpenDrama={openDrama}
+          onSearch={openCatalogSearch} onOpenDrama={openDrama} onReminders={openReminders} unreadReminders={reminderInbox.unread}
  />
       )}
 
@@ -2258,7 +2285,15 @@ useEffect(() => {
       )}
 
       {nav !== "Home" && (
-        <SakuraMasthead onSearch={openCatalogSearch} onCalendar={() => navigate("Calendar")} />
+        <SakuraMasthead onSearch={openCatalogSearch} onReminders={openReminders} unreadReminders={reminderInbox.unread} />
+      )}
+
+      {nav === "Reminders" && (
+        <SeasonReminders inbox={reminderInbox} tracking={subscriptions.length > 0}
+          onCalendar={() => navigate("Calendar")} onOpenTitle={(id) => {
+            const drama = myDramas.find((item) => item.id === id);
+            if (drama) void openDrama(drama);
+          }} />
       )}
 
       <DramaCatalog active={nav === "Discover"} api={catalogApi} searchInput={catalogSearchInput} imageUrl={getImg}
@@ -2406,7 +2441,7 @@ useEffect(() => {
               custom: folders.includes(name), secret: secretFolders.includes(name),
             }))} style={listStyle} onStyle={setListStyle}
               onOpen={(name, edit = false) => { setActiveFolder(name); setListSearch(""); setEditLists(edit); navigate("Lists"); }}
-              onCreate={addFolder} onRename={renameFolder} onDelete={deleteFolder} />
+              onCreate={addFolder} onRename={renameFolder} onDelete={deleteFolder} onToggleReminders={toggleSeasonReminders} />
       )}
       {nav === "Lists" && activeFolder && (
                 <>

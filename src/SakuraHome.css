@@ -424,3 +424,7 @@
     animation: none;
   }
 }
+
+.sk-home-tools .sk-reminder-bell { position: relative; }
+.sk-reminder-list { margin-top: 12px; }
+.sk-reminder-list .sk-news-card { padding: 10px 12px; }
