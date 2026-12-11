@@ -61,9 +61,9 @@ export function usePersonalDrama(uid: string, watchedIds: string, api: ReturnTyp
     return () => controller.abort();
   }, [uid, actors, api]);
 
-  const actorReleases = [...new Map<number, ActorRelease>(prefs.actors.flatMap(({ id, name }) =>
-    (actorData?.[id]?.works || []).filter((drama) => drama.firstAir && drama.firstAir >= today)
-      .map((drama) => [drama.id, { drama, actor: name }] as const))).values()]
+  const actorWorks = [...new Map<number, ActorRelease>(prefs.actors.flatMap(({ id, name }) =>
+    (actorData?.[id]?.works || []).map((drama) => [drama.id, { drama, actor: name }] as const))).values()];
+  const actorReleases = actorWorks.filter(({ drama }) => drama.firstAir && drama.firstAir >= today)
     .sort((a, b) => (a.drama.firstAir || "").localeCompare(b.drama.firstAir || ""));
   const episodes = prefs.episodes.flatMap((id) => {
     const details = schedule[id];
@@ -79,7 +79,7 @@ export function usePersonalDrama(uid: string, watchedIds: string, api: ReturnTyp
   }
 
   return {
-    episodes, unread: unread.length, actorReleases, followedActors: prefs.actors,
+    episodes, unread: unread.length, actorReleases, actorWorks, followedActors: prefs.actors,
     followsEpisode: (id: number) => prefs.episodes.includes(id),
     toggleEpisode: (id: number) => save({ ...prefs, episodes: prefs.episodes.includes(id)
       ? prefs.episodes.filter((item) => item !== id) : [...prefs.episodes, id] }),

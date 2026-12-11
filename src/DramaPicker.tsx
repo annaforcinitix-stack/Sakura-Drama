@@ -1,0 +1,109 @@
+import { useEffect, useState } from "react";
+import type { Drama } from "./App";
+import type { ProgressItem } from "./WatchProgress";
+
+export const dramaMoods = [
+  { id: "comedy", label: "Voglio ridere", genre: "35", reason: "È una commedia." },
+  { id: "romance", label: "Voglio una storia d’amore", genre: "romance", reason: "È un drama romantico." },
+  { id: "moving", label: "Voglio commuovermi", genre: "18", reason: "È una serie drammatica." },
+] as const;
+type Mood = typeof dramaMoods[number];
+export type EditorialPick = { drama: Drama; moods: readonly Mood["id"][]; reason: string };
+
+export function DramaPicker({ saved, progress, selection, actorWorks, excludedIds, loadMood, loadProviders, onOpen, onSave }: {
+  saved: Drama[];
+  progress: ProgressItem[];
+  selection: EditorialPick[];
+  actorWorks: { drama: Drama; actor: string }[];
+  excludedIds: ReadonlySet<number>;
+  loadMood: (genre: string, signal: AbortSignal) => Promise<Drama[]>;
+  loadProviders: (id: number, signal: AbortSignal) => Promise<string[]>;
+  onOpen: (drama: Drama) => void;
+  onSave: (drama: Drama) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [mood, setMood] = useState<Mood>(dramaMoods[0]);
+  const [resume, setResume] = useState(false);
+  const [index, setIndex] = useState(0);
+  const [remote, setRemote] = useState<{ genre: string; titles: Drama[]; failed: boolean }>();
+  const [provider, setProvider] = useState<{ id: number; names: string[] }>();
+
+  useEffect(() => {
+    if (!open || resume) return;
+    const controller = new AbortController();
+    loadMood(mood.genre, controller.signal).then((titles) => {
+      if (!controller.signal.aborted) setRemote({ genre: mood.genre, titles, failed: false });
+    }).catch(() => {
+      if (!controller.signal.aborted) setRemote({ genre: mood.genre, titles: [], failed: true });
+    });
+    return () => controller.abort();
+  }, [open, resume, mood.genre, loadMood]);
+
+  const moodTitles = remote?.genre === mood.genre ? remote.titles : [];
+  const curated = new Map(selection.filter((item) => item.moods.includes(mood.id)).map((item) => [item.drama.id, item]));
+  const matches = (drama: Drama) => curated.has(drama.id) || moodTitles.some(({ id }) => id === drama.id) ||
+    drama.genreIds?.includes(Number(mood.genre));
+  const savedMatches = saved.filter(matches);
+  const matchingProgress = progress.filter(({ drama }) => matches(drama));
+  const actors = new Map(actorWorks.filter(({ drama }) => matches(drama)).map(({ drama, actor }) => [drama.id, actor]));
+  const newTitles = [...new Map([
+    ...savedMatches, ...actorWorks.filter(({ drama }) => actors.has(drama.id)).map(({ drama }) => drama),
+    ...[...curated.values()].map(({ drama }) => drama), ...moodTitles,
+  ].map((drama) => [drama.id, drama])).values()].filter(({ id }) => !excludedIds.has(id));
+  const picks = resume
+    ? (matchingProgress.length ? matchingProgress : progress).map(({ drama, episode }) =>
+      ({ drama, reason: matchingProgress.length ? `Episodio ${episode} da riprendere · ${mood.reason}` : `Hai già iniziato questa serie. Puoi riprendere dall’episodio ${episode}.` }))
+    : newTitles.map((drama) => {
+      const reason = curated.get(drama.id)?.reason || mood.reason;
+      const context = savedMatches.some(({ id }) => id === drama.id) ? "È già in «Da iniziare». "
+        : actors.has(drama.id) ? `Nel cast c’è ${actors.get(drama.id)}, che segui. ` : "";
+      return { drama, reason: context + reason };
+    });
+  const current = picks[index % Math.max(picks.length, 1)];
+  const currentId = current?.drama.id;
+  const names = provider?.id === currentId ? provider?.names : undefined;
+
+  useEffect(() => {
+    if (!open || !currentId) return;
+    const controller = new AbortController();
+    loadProviders(currentId, controller.signal).then((names) => {
+      if (!controller.signal.aborted) setProvider({ id: currentId, names });
+    }).catch(() => {});
+    return () => controller.abort();
+  }, [open, currentId, loadProviders]);
+
+  return <section className="sk-home-shelf sk-home-personal sk-drama-picker" aria-labelledby="sk-picker-title">
+    <header className="sk-home-shelf-head">
+      <h2 id="sk-picker-title">Scegli per me</h2>
+      <button type="button" aria-expanded={open} aria-controls="sk-picker-panel" onClick={() => setOpen(!open)}>
+        {open ? "Chiudi" : "Trova un drama →"}
+      </button>
+    </header>
+    {open && <div className="sk-card sk-picker-panel" id="sk-picker-panel">
+      <div role="group" aria-label="Tipo di visione" className="sk-picker-controls">
+        <button type="button" className="sk-add-pill" aria-pressed={!resume} onClick={() => { setResume(false); setIndex(0); }}>Inizia un drama</button>
+        <button type="button" className="sk-add-pill" aria-pressed={resume} onClick={() => { setResume(true); setIndex(0); }}>Continua una serie</button>
+      </div>
+      <div role="group" aria-label="Come ti senti?" className="sk-picker-controls">
+        {dramaMoods.map((item) => <button key={item.id} type="button" className="sk-add-pill" aria-pressed={mood.id === item.id}
+          onClick={() => { setMood(item); setIndex(0); }}>{item.label}</button>)}
+      </div>
+      {current ? <>
+        <div className="sk-picker-result" aria-live="polite">
+          {current.drama.image && <img src={current.drama.image} alt="" loading="lazy" />}
+          <div><h3>{current.drama.title}</h3><p>{current.reason}</p>
+            {!!names?.length && <small>Disponibile in Italia su {names.join(", ")}</small>}
+          </div>
+        </div>
+        <div className="sk-picker-controls">
+          <button type="button" className="sk-add-pill" onClick={() => onOpen(current.drama)}>Apri scheda</button>
+          {!resume && <button type="button" className="sk-add-pill" disabled={saved.some(({ id }) => id === currentId)}
+            onClick={() => onSave(current.drama)}>{saved.some(({ id }) => id === currentId) ? "Salvato" : "Salva per dopo"}</button>}
+          {picks.length > 1 && <button type="button" className="sk-add-pill" onClick={() => setIndex((previous) => previous + 1)}>Proponimene un altro</button>}
+        </div>
+      </> : <p role="status">{resume ? "Non hai ancora serie in corso." :
+        remote?.genre !== mood.genre ? "Cerco nel catalogo…" :
+        remote.failed ? "Il catalogo al momento non risponde." : "Nessun titolo trovato per questo umore."}</p>}
+    </div>}
+  </section>;
+}

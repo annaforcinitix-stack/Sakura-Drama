@@ -1,6 +1,7 @@
 import { WatchProgress } from "./WatchProgress";
 import type { ProgressItem } from "./WatchProgress";
-import { localDateString } from "./catalogData";
+import { DramaPicker } from "./DramaPicker";
+import type { EditorialPick } from "./DramaPicker";
 import { useEffect, useState } from "react";
 import type { Drama } from "./App";
 import "./SakuraHome.css";
@@ -58,151 +59,81 @@ export function SakuraMasthead({ onSearch, onReminders, unreadReminders, home = 
   );
 }
 
+const editorial = [
+  { id: 230923, moods: ["romance", "comedy"], reason: "Un romance con viaggi nel tempo e seconde possibilità." },
+  { id: 219246, moods: ["romance", "moving"], reason: "Una storia di famiglia e amore sull’isola di Jeju." },
+  { id: 279388, moods: ["romance", "moving"], reason: "Un drama cinese in costume tra guerra e identità segrete." },
+  { id: 132925, moods: ["romance", "moving"], reason: "Un amore di corte tra sentimento e dovere." },
+] as const;
+
 type SakuraHomeProps = {
   dramas: Drama[];
-  latest: Drama[];
   progress: ProgressItem[];
-  completed: Drama[];
-  actorReleases: { drama: Drama; actor: string }[];
+  saved: Drama[];
+  actorWorks: { drama: Drama; actor: string }[];
+  excludedIds: ReadonlySet<number>;
+  loadEditorial: (id: number, signal: AbortSignal) => Promise<Drama | null>;
+  loadMood: (genre: string, signal: AbortSignal) => Promise<Drama[]>;
+  loadProviders: (id: number, signal: AbortSignal) => Promise<string[]>;
+  onSave: (drama: Drama) => void;
   onWatch: () => void;
   onMark: (drama: Drama, episode: number) => void;
   loading: boolean;
-  onNavigate: (page: "Discover" | "Ost" | "Calendar" | "News") => void;
+  onCatalog: () => void;
   onSearch: () => void;
   onReminders: () => void;
   unreadReminders: number;
   onOpenDrama: (drama: Drama) => void;
 };
 
-export function SakuraHome({ dramas, latest, progress, completed, actorReleases, onWatch, onMark, loading, onNavigate, onSearch, onOpenDrama, onReminders, unreadReminders }: SakuraHomeProps) {
-  const [slide, setSlide] = useState(0);
-  const [paused, setPaused] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const now = new Date();
-  const today = localDateString(now);
-  const recent = new Date(now);
-  recent.setDate(recent.getDate() - 44);
-  const cutoff = localDateString(recent);
-  const releases = [...new Map(latest.map((drama) => [drama.id, drama])).values()]
-    .filter((drama) => drama.firstAir && drama.firstAir >= cutoff && drama.firstAir <= today)
-    .sort((a, b) => (b.firstAir ?? "").localeCompare(a.firstAir ?? ""))
-    .slice(0, 8);
-  const releaseIds = new Set(releases.map((drama) => drama.id));
-  const candidates = [...new Map(dramas.map((drama) => [drama.id, drama])).values()]
-    .filter((drama) => !releaseIds.has(drama.id));
-  const offset = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000)
-    % Math.max(candidates.length, 1);
-  const daily = [...candidates.slice(offset), ...candidates.slice(0, offset)];
-  const banner = [...daily].sort((a, b) => Number(Boolean(b.backdrop)) - Number(Boolean(a.backdrop)));
-  const slideCount = Math.min(3, Math.max(1, banner.length - 3), banner.length);
-  const featuredTitles = banner.slice(0, slideCount);
-  const featuredIds = new Set(featuredTitles.map((drama) => drama.id));
-  const completedIds = new Set(completed.map(({ id }) => id));
-  const suggestedBy = new Map<number, string>();
-  const remaining = daily.filter((drama) => !featuredIds.has(drama.id) && !completedIds.has(drama.id));
-  for (const drama of remaining) {
-    const related = completed.find((item) => item.genreIds?.some((genre) => genre !== 18 && drama.genreIds?.includes(genre)));
-    if (related) suggestedBy.set(drama.id, related.title);
-  }
-  remaining.sort((a, b) => Number(suggestedBy.has(b.id)) - Number(suggestedBy.has(a.id)));
-  const countries = new Set<string>();
-  const firstPerCountry = remaining.filter((drama) => {
-    if (!drama.country || countries.has(drama.country)) return false;
-    countries.add(drama.country);
-    return true;
-  });
-  const countryPickIds = new Set(firstPerCountry.map((drama) => drama.id));
-  const picks = [...firstPerCountry, ...remaining.filter((drama) => !countryPickIds.has(drama.id))].slice(0, 10);
-  const activeSlide = slide % Math.max(slideCount, 1);
-  const featured = featuredTitles[activeSlide];
-
+export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, loadEditorial, loadMood, loadProviders,
+  onSave, onWatch, onMark, loading, onCatalog, onSearch, onOpenDrama, onReminders, unreadReminders }: SakuraHomeProps) {
+  const [selection, setSelection] = useState<EditorialPick[]>([]);
   useEffect(() => {
-    if (paused || slideCount < 2) return;
-
-    const timer = window.setInterval(() => {
-      setSlide((current) => (current + 1) % slideCount);
-    }, 6500);
-    return () => window.clearInterval(timer);
-  }, [paused, slideCount, slide]);
+    const controller = new AbortController();
+    void Promise.allSettled(editorial.map(async ({ id, moods, reason }) => ({
+      drama: await loadEditorial(id, controller.signal), moods, reason,
+    }))).then((results) => {
+      if (!controller.signal.aborted) setSelection(results.flatMap((result) =>
+        result.status === "fulfilled" && result.value.drama ? [{ ...result.value, drama: result.value.drama }] : []));
+    });
+    return () => controller.abort();
+  }, [loadEditorial]);
+  const featured = selection.length
+    ? selection
+    : dramas.slice(0, 4).map((drama) => ({ drama, reason: "" }));
 
   return (
     <div className="sk-home">
-      <section className="sk-home-banner" aria-label="Drama in evidenza">
-        {featured && (
-          <img className="sk-home-backdrop" key={featured.id} src={featured.backdrop || featured.image} alt="" fetchPriority="high"
-            onError={(event) => { event.currentTarget.hidden = true; }} />
-        )}
-        <SakuraMasthead home onSearch={onSearch} onReminders={onReminders} unreadReminders={unreadReminders} />
-        <div className="sk-home-feature" aria-live={paused ? "polite" : "off"}>
-          {featured ? (
-            <>
-              <span className="sk-home-feature-label">★ In evidenza</span>
-              <h2>{featured.title}</h2>
-              <p>{featured.score && <span>★ {featured.score} · </span>}{featured.country}</p>
-              <button type="button" className="sk-home-play" onClick={() => onOpenDrama(featured)}>
-                <span aria-hidden="true">▶︎</span> Guarda ora
-              </button>
-            </>
-          ) : (
-            <>
-              <h2>Scopri i drama</h2>
-              {loading && <p role="status">Caricamento dei titoli…</p>}
-              <button type="button" className="sk-home-play" onClick={() => onNavigate("Discover")}>Apri il catalogo</button>
-            </>
-          )}
-        </div>
-        {slideCount > 1 && (
-          <div className="sk-home-slides" aria-label="Controlli del banner">
-            {featuredTitles.map((drama, index) => (
-              <button type="button" key={drama.id} className="sk-home-slide"
-                aria-label={`Mostra ${drama.title}`} aria-pressed={index === activeSlide} onClick={() => setSlide(index)} />
-            ))}
-            <button type="button" className="sk-home-pause" aria-label={paused ? "Avvia il banner" : "Pausa il banner"}
-              onClick={() => setPaused((current) => !current)}>{paused ? "▶︎" : "Ⅱ"}</button>
-          </div>
-        )}
-      </section>
+      <div className="sk-home-masthead"><SakuraMasthead home onSearch={onSearch} onReminders={onReminders} unreadReminders={unreadReminders} /></div>
 
       {progress.length > 0 && <section className="sk-home-shelf sk-home-personal" aria-labelledby="sk-home-continue">
         <header className="sk-home-shelf-head"><h2 id="sk-home-continue">Continua a guardare</h2>
           <button type="button" onClick={onWatch}>Da vedere →</button>
         </header>
-        <WatchProgress items={progress} onOpen={onOpenDrama} onMark={onMark} />
+        <WatchProgress items={progress.slice(0, 3)} onOpen={onOpenDrama} onMark={onMark} />
       </section>}
 
-      {actorReleases.length > 0 && <section className="sk-home-shelf sk-home-personal" aria-labelledby="sk-home-actor-releases">
-        <header className="sk-home-shelf-head"><h2 id="sk-home-actor-releases">In arrivo con gli attori che segui</h2></header>
-        <ul className="sk-personal-events">
-          {actorReleases.map(({ drama, actor }) => <li key={drama.id}>
-            <button type="button" className="sk-sec-link" onClick={() => onOpenDrama(drama)}>{drama.title}</button>
-            <span>Con {actor}</span>
-            <time dateTime={drama.firstAir}>{drama.firstAir?.split("-").reverse().join("/")}</time>
-          </li>)}
-        </ul>
-      </section>}
+      <DramaPicker saved={saved} progress={progress} selection={selection} actorWorks={actorWorks} excludedIds={excludedIds}
+        loadMood={loadMood} loadProviders={loadProviders} onOpen={onOpenDrama} onSave={onSave} />
 
-      {([
-        ["Da non perdere", picks, "picks"],
-        ["Nuove uscite", releases, "releases"],
-      ] as const).map(([title, items, key]) => (
-        <section className="sk-home-shelf" key={key} aria-labelledby={`sk-home-${key}`}>
-          <header className="sk-home-shelf-head">
-            <h2 id={`sk-home-${key}`}>{title}</h2>
-            <button type="button" onClick={() => onNavigate("Discover")}>Vedi tutti <span aria-hidden="true">→</span></button>
-          </header>
-          {items.length > 0 ? (
-            <ul className={`sk-home-rail sk-drama-rail sk-home-${key}`}>
-              {items.map((drama) => (
-                <li key={drama.id}>
-                  <button type="button" className="sk-home-poster" onClick={() => onOpenDrama(drama)}>
-                    <img src={drama.image || drama.backdrop} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.hidden = true; }} />
-                    <span className="sk-home-card-caption"><span className="sk-home-card-title">{drama.title}</span>{key === "picks" && suggestedBy.has(drama.id) && <small className="sk-pick-reason">Genere in comune con {suggestedBy.get(drama.id)}</small>}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : <p className="sk-home-empty">{loading ? "Caricamento dei titoli…" : key === "releases" ? "Nessuna nuova uscita negli ultimi 45 giorni." : "Nessun altro titolo disponibile."}</p>}
-        </section>
-      ))}
+      <section className="sk-home-shelf" aria-labelledby="sk-home-picks">
+        <header className="sk-home-shelf-head">
+          <h2 id="sk-home-picks">{selection.length ? "Scelta Sakura" : "Drama in evidenza"}</h2>
+          <button type="button" onClick={onCatalog}>Esplora Drama →</button>
+        </header>
+        {featured.length > 0 ? <ul className="sk-home-rail sk-drama-rail sk-home-picks">
+          {featured.map(({ drama, reason }) => (
+            <li key={drama.id}>
+              <button type="button" className="sk-home-poster" onClick={() => onOpenDrama(drama)}>
+                <img src={drama.image || drama.backdrop} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.hidden = true; }} />
+                <span className="sk-home-card-caption"><span className="sk-home-card-title">{drama.title}</span></span>
+              </button>
+              {reason && <p className="sk-home-editorial-note">{reason}</p>}
+            </li>
+          ))}
+        </ul> : <p className="sk-home-empty">{loading ? "Caricamento dei titoli…" : "Nessun titolo in evidenza al momento."}</p>}
+      </section>
     </div>
   );
 }
