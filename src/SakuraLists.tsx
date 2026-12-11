@@ -159,7 +159,7 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
                 }} />
                 <span className="sk-list-description">
                   <SakuraIcon name={listIcons[folder] || "lists"} />
-                  <span>{tile.secret && "🔒 "}{folder}<small>{tile.count} {tile.count === 1 ? "titolo" : "titoli"}</small></span>
+                  <span>{tile.secret && "🔒 "}{folder === "Watchlist" ? "Tutti i titoli" : folder}<small>{tile.count} {tile.count === 1 ? "titolo" : "titoli"}</small></span>
                 </span>
               </button>
               {reordering && <button type="button" className="sk-list-drag" aria-label={`Riordina ${folder}`}

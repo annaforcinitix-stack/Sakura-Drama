@@ -2,7 +2,8 @@
   --home-edge: clamp(14px, 2.7vw, 32px);
   max-width: 1200px;
   min-height: 100dvh;
-  padding: 0;
+  padding-block-start: 0;
+  padding-inline: 0;
   background: var(--sakura-ivory) !important;
 }
 
@@ -353,3 +354,35 @@
 .sk-home-tools .sk-reminder-bell { position: relative; }
 .sk-reminder-list { margin-top: 12px; }
 .sk-reminder-list .sk-news-card { padding: 10px 12px; }
+
+.sk-home-personal .sk-progress-list,
+.sk-home-personal .sk-personal-events { margin-inline: var(--home-edge); }
+.sk-progress-list, .sk-personal-events { display: grid; gap: 7px; padding: 0; list-style: none; }
+.sk-progress-card, .sk-personal-events li {
+  padding: 7px;
+  border: 1px solid var(--sakura-color-border);
+  border-radius: var(--sakura-radius-sm);
+  background: var(--sakura-ivory);
+}
+.sk-progress-card { display: flex; align-items: center; gap: 5px; }
+.sk-progress-open {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sakura-burgundy-800);
+  text-align: start;
+  cursor: pointer;
+}
+.sk-progress-open img { width: 35px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; }
+.sk-progress-open span { min-width: 0; overflow-wrap: anywhere; }
+.sk-progress-open small { display: block; margin-top: 2px; color: var(--sakura-color-text-muted); }
+.sk-progress-card .sk-add-pill { flex-shrink: 0; }
+.sk-progress-card .sk-add-pill:disabled { opacity: .6; cursor: default; }
+.sk-personal-panel { margin-top: 14px; }
+.sk-personal-events li { display: grid; justify-items: start; gap: 3px; font-size: .82rem; }
+.sk-pick-reason { display: block; font: 600 .65rem/1.2 var(--sakura-font-body); }

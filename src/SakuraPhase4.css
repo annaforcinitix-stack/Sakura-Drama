@@ -203,12 +203,21 @@
 .sk-profile-card { overflow: hidden; box-shadow: var(--sakura-shadow-soft); }
 .sk-profile-cover {
   position: relative;
-  height: clamp(136px, 42vw, 200px);
+  height: clamp(175px, 51vw, 240px);
   background: var(--sakura-rose-100) url("/sakura-lists/mountain.webp") center / cover no-repeat;
+}
+.sk-profile-cover::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: min(58%, 120px);
+  background: linear-gradient(to bottom, transparent, var(--sakura-ivory));
+  pointer-events: none;
 }
 .sk-profile-cover > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .sk-profile-cover-actions {
   position: absolute;
+  z-index: 1;
   inset: 9px 9px auto;
   display: flex;
   flex-wrap: wrap;
@@ -235,7 +244,7 @@
   place-items: center;
   width: 76px;
   aspect-ratio: 1;
-  margin: -38px auto 4px;
+  margin: -72px auto 4px;
   overflow: hidden;
   border: 3px solid var(--sakura-color-border);
   border-radius: 50%;
@@ -411,3 +420,8 @@
 .sk-confirm-dialog h2 { color: var(--sakura-burgundy-800); margin-bottom: 8px; }
 .sk-confirm-dialog p { line-height: 1.5; }
 .sk-confirm-dialog footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+.sk-actor-bio { padding: 10px 12px; }
+.sk-actor-bio summary { color: var(--sakura-burgundy-800); font-weight: 800; cursor: pointer; }
+.sk-actor-bio p { margin-top: 8px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.sk-actor-role { display: block; color: var(--sakura-color-text-muted); overflow-wrap: anywhere; }

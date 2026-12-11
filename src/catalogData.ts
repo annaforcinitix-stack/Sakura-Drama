@@ -14,12 +14,12 @@ export type CatalogFilters = typeof catalogDefaults;
 export type CatalogOption = { value: string; label: string };
 
 export const quickCountries = [
-  { value: "KR", label: "Corea", icon: "🇰🇷" },
-  { value: "CN", label: "Cina", icon: "🇨🇳" },
-  { value: "JP", label: "Giappone", icon: "🇯🇵" },
-  { value: "TH", label: "Thailandia", icon: "🇹🇭" },
-  { value: "TW", label: "Taiwan", icon: "🇹🇼" },
-  { value: "", label: "Tutti", icon: "▦" },
+  { value: "KR", label: "Corea" },
+  { value: "CN", label: "Cina" },
+  { value: "JP", label: "Giappone" },
+  { value: "TH", label: "Thailandia" },
+  { value: "TW", label: "Taiwan" },
+  { value: "", label: "Tutti" },
 ];
 
 export const genres = [
@@ -121,6 +121,15 @@ type TmdbPage<T> = { results: T[]; total_pages: number };
 export type CatalogPage<T> = { results: T[]; hasMore: boolean };
 
 export type NewsCategory = "Tutte" | "Uscite" | "Annunci" | "Cast" | "On Air" | "Trailer";
+export type ActorDetails = {
+  biography?: string;
+  birthday?: string;
+  place_of_birth?: string;
+  profile_path?: string;
+  also_known_as?: string[];
+  works: (Drama & { character?: string })[];
+};
+
 export type CatalogTitle = Drama & { movie?: boolean };
 export type NewsTitle = CatalogTitle & { castNames?: string[]; category?: Exclude<NewsCategory, "Tutte"> };
 export type NewsFilters = { regions: string[]; section: string; period: string; genre: string; providers: string[] };
@@ -299,6 +308,26 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
     };
   }
 
+  async function featuredActors(dramas: Drama[], signal: AbortSignal): Promise<CatalogPage<CastMember>> {
+    const casts = await Promise.allSettled(dramas.slice(0, 4).map(async (drama) => {
+      const { cast } = await request<{ cast: CastMember[] }>(`/tv/${drama.id}/credits`, {}, signal);
+      return (cast || []).filter(({ id }) => id).slice(0, 3).map((actor) => ({ ...actor, knownFor: drama.title }));
+    }));
+    if (casts.length && casts.every((result) => result.status === "rejected")) throw new Error("Cast non disponibile");
+    const actors = casts.flatMap((result) => result.status === "fulfilled" ? result.value : []);
+    return { results: [...new Map(actors.map((actor) => [actor.id, actor])).values()], hasMore: false };
+  }
+
+  async function actorDetails(id: number, signal: AbortSignal): Promise<ActorDetails> {
+    const detail = await request<Omit<ActorDetails, "works"> & {
+      tv_credits?: { cast: (TmdbTvItem & { character?: string })[] };
+    }>(`/person/${id}`, { append_to_response: "tv_credits" }, signal);
+    const credits = (detail.tv_credits?.cast || []).filter(isAsianDrama);
+    const unique = [...new Map(credits.map((item) => [item.id, item])).values()];
+    return { ...detail, works: unique.map((item) => ({ ...mapDrama(item), character: item.character }))
+      .sort((a, b) => (b.firstAir || "").localeCompare(a.firstAir || "")) };
+  }
+
   async function newsPlatforms(signal: AbortSignal) {
     const lists = await Promise.all(["tv", "movie"].map((mode) =>
       request<{ results: { provider_id: number; provider_name: string }[] }>(
@@ -434,10 +463,16 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
     return { results: mapped.filter((item): item is NewsTitle => !!item), hasMore: page < Math.min(data.total_pages, TMDB_MAX_PAGE) };
   }
 
+  async function episodeSchedule(id: number, signal: AbortSignal) {
+    type Episode = { season_number: number; episode_number: number; air_date: string };
+    const detail = await request<{ next_episode_to_air?: Episode; last_episode_to_air?: Episode; number_of_episodes?: number }>(`/tv/${id}`, {}, signal);
+    return { next: detail.next_episode_to_air, last: detail.last_episode_to_air, episodes: detail.number_of_episodes };
+  }
+
   async function loadSeasons(id: number, signal: AbortSignal) {
     const data = await request<{ seasons?: { season_number: number; air_date: string | null }[] }>(`/tv/${id}`, {}, signal);
     return data.seasons || [];
   }
 
-  return { queryPage, searchActors, mapDrama, newsPage, newsPlatforms, loadSeasons };
+  return { queryPage, searchActors, actorDetails, featuredActors, mapDrama, newsPage, newsPlatforms, episodeSchedule, loadSeasons };
 }
