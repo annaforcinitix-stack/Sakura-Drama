@@ -4938,7 +4938,9 @@ const isMine = !!user && m.uid === user.uid;
                         <div style={{ fontSize: "0.78rem", color: "#e63973", fontWeight: 700 }}>Contiene spoiler ({m.ep}) — Tocca per leggere</div>
                       ) : (
                         <p style={{ fontSize: "0.82rem", lineHeight: 1.4, color: "#1f171b" }}>{m.text}</p>
-                               );
+                                                     )}
+                    </div>
+                  );
                                                      })}
 
             </div>
