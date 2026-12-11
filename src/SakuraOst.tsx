@@ -1,0 +1,162 @@
+import { useState } from "react";
+import { SakuraIcon } from "./SakuraHome";
+import "./SakuraOst.css";
+
+type Track = {
+  id: string;
+  drama: string;
+  title: string;
+  artist: string;
+  art: string;
+  release: string;
+  videoId?: string;
+};
+
+const tracks: Track[] = [
+  { id: "sudden-shower", drama: "Lovely Runner", title: "Sudden Shower", artist: "ECLIPSE", art: "track-1", release: "2024-04-08" },
+  { id: "stay-with-me", drama: "Goblin", title: "Stay With Me", artist: "CHANYEOL & Punch", art: "track-2", release: "2016-12-03", videoId: "pcKR0LPwoYs" },
+  { id: "love-you-with-all-my-heart", drama: "Queen of Tears", title: "Love You With All My Heart", artist: "Crush", art: "track-3", release: "2024-03-24" },
+  { id: "here-i-am-again", drama: "Crash Landing on You", title: "Here I Am Again", artist: "Baek Yerin", art: "track-4", release: "2020-01-12" },
+  { id: "always", drama: "Descendants of the Sun", title: "Always", artist: "Yoon Mirae", art: "track-5", release: "2016-02-18" },
+  { id: "starlight", drama: "True Beauty", title: "Starlight", artist: "Chani (SF9)", art: "track-6", release: "2021-01-14" },
+];
+
+type Playlist = { id: string; name: string; trackIds: string[] };
+type Library = { favorites: string[]; playlists: Playlist[] };
+const emptyLibrary: Library = { favorites: [], playlists: [] };
+const tabs = ["In evidenza", "Nuove", "Preferiti", "Playlist"] as const;
+
+function readLibrary(key: string): Library {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || "null") as Library | null;
+    if (Array.isArray(saved?.favorites) && Array.isArray(saved?.playlists)) return saved;
+  } catch {
+    // A blocked or invalid local store should not prevent listening.
+  }
+  return emptyLibrary;
+}
+
+function TrackArt({ track }: { track: Track }) {
+  return <img src={`/sakura-ost/${track.art}.webp`} alt="" loading="lazy" decoding="async" />;
+}
+
+export function SakuraOst({ userId }: { userId: string }) {
+  const storageKey = `sakura:ost:${userId}`;
+  const [library, setLibrary] = useState(() => readLibrary(storageKey));
+  const [storageError, setStorageError] = useState(false);
+  const [tab, setTab] = useState<typeof tabs[number]>("In evidenza");
+  const [selectedId, setSelectedId] = useState("stay-with-me");
+  const [playing, setPlaying] = useState(false);
+  const [playlistId, setPlaylistId] = useState("");
+  const [editingPlaylist, setEditingPlaylist] = useState(false);
+  const [name, setName] = useState("");
+  const selected = tracks.find(({ id }) => id === selectedId) ?? tracks[0];
+  const playlist = library.playlists.find(({ id }) => id === playlistId) ?? library.playlists[0];
+  const cutoff = Date.now() - 90 * 86400000;
+  const visibleTracks = tab === "Nuove" ? tracks.filter(({ release }) => Date.parse(release) >= cutoff && Date.parse(release) <= Date.now())
+    .sort((a, b) => b.release.localeCompare(a.release))
+    : tab === "Preferiti" ? tracks.filter(({ id }) => library.favorites.includes(id))
+    : tab === "Playlist" && !editingPlaylist ? tracks.filter(({ id }) => playlist?.trackIds.includes(id)) : tracks;
+  const search = `${selected.title} ${selected.artist} ${selected.drama} OST`;
+
+  function save(next: Library) {
+    setLibrary(next);
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
+    }
+  }
+
+  function toggleFavorite(id: string) {
+    save({ ...library, favorites: library.favorites.includes(id)
+      ? library.favorites.filter((item) => item !== id) : [...library.favorites, id] });
+  }
+
+  function togglePlaylistTrack(id: string) {
+    if (!playlist) return;
+    save({ ...library, playlists: library.playlists.map((item) => item.id === playlist.id ? {
+      ...item, trackIds: item.trackIds.includes(id) ? item.trackIds.filter((trackId) => trackId !== id) : [...item.trackIds, id],
+    } : item) });
+  }
+
+  return (
+    <section className="sk-ost-page" aria-labelledby="sk-ost-title">
+      <header className="sk-catalog-heading">
+        <SakuraIcon name="ost" />
+        <div><h1 id="sk-ost-title">Colonne sonore</h1><p>OST di Sakura Universe</p></div>
+      </header>
+      <div className="sk-news-tabs" role="group" aria-label="Sezioni OST">
+        {tabs.map((item) => <button type="button" key={item} aria-pressed={tab === item} onClick={() => setTab(item)}>{item}</button>)}
+      </div>
+      <article className="sk-ost-player" aria-label="Brano selezionato">
+        {playing && selected.videoId ? (
+          <iframe title={`Player YouTube di ${selected.title}`}
+            src={`https://www.youtube-nocookie.com/embed/${selected.videoId}?autoplay=1`}
+            allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
+        ) : <TrackArt track={selected} />}
+        <div className="sk-ost-player-copy">
+          <small>{selected.drama}</small>
+          <h2>{selected.title}</h2>
+          <p>{selected.artist}</p>
+          <div className="sk-ost-player-links">
+            {selected.videoId && <button className="sk-catalog-button" type="button" onClick={() => setPlaying(!playing)}>
+              {playing ? "Chiudi player" : "Riproduci"}
+            </button>}
+            <a href={selected.videoId ? `https://www.youtube.com/watch?v=${selected.videoId}`
+              : `https://www.youtube.com/results?search_query=${encodeURIComponent(search)}`} target="_blank" rel="noreferrer">YouTube</a>
+            <a href={`https://open.spotify.com/search/${encodeURIComponent(search)}`} target="_blank" rel="noreferrer">Spotify</a>
+            <a href={`https://music.apple.com/it/search?term=${encodeURIComponent(search)}`} target="_blank" rel="noreferrer">Apple Music</a>
+          </div>
+        </div>
+      </article>
+      {tab === "Playlist" && (
+        <div className="sk-ost-playlists">
+          <form onSubmit={(event) => {
+            event.preventDefault();
+            const trimmed = name.trim();
+            if (!trimmed) return;
+            const id = crypto.randomUUID();
+            save({ ...library, playlists: [...library.playlists, { id, name: trimmed, trackIds: [] }] });
+            setPlaylistId(id);
+            setEditingPlaylist(true);
+            setName("");
+          }}>
+            <input aria-label="Nome playlist" placeholder="Nome playlist" maxLength={60}
+              value={name} onChange={(event) => setName(event.target.value)} />
+            <button type="submit" className="sk-catalog-button" disabled={!name.trim()}>Crea playlist</button>
+          </form>
+          {playlist && <label>Playlist <select value={playlist.id} onChange={(event) => { setPlaylistId(event.target.value); setEditingPlaylist(false); }}>
+            {library.playlists.map((item) => <option value={item.id} key={item.id}>{item.name} · {item.trackIds.length}</option>)}
+          </select></label>}
+          {playlist && <button type="button" className="sk-catalog-link" onClick={() => setEditingPlaylist(!editingPlaylist)}>
+            {editingPlaylist ? "Mostra la playlist" : "Modifica brani"}
+          </button>}
+          <p>Playlist e preferiti sono salvati su questo dispositivo.</p>
+        </div>
+      )}
+      {storageError && <p role="alert">Il browser non ha salvato le modifiche sul dispositivo.</p>}
+      {visibleTracks.length ? <ul className="sk-ost-tracks">
+        {visibleTracks.map((track) => (
+          <li key={track.id}>
+            <button type="button" className="sk-ost-track" aria-pressed={selected.id === track.id}
+              onClick={() => { if (selected.id !== track.id) setPlaying(false); setSelectedId(track.id); }}>
+              <TrackArt track={track} />
+              <span><strong>{track.title}</strong><small>{track.artist} · {track.drama}</small></span>
+            </button>
+            {tab === "Playlist" && playlist && editingPlaylist ? (
+              <button type="button" className="sk-ost-action" aria-label={`Includi ${track.title} nella playlist`}
+                aria-pressed={playlist.trackIds.includes(track.id)} onClick={() => togglePlaylistTrack(track.id)}>
+                <SakuraIcon name={playlist.trackIds.includes(track.id) ? "done" : "lists"} />
+              </button>
+            ) : <button type="button" className="sk-ost-action" aria-label={`Preferiti · ${track.title}`}
+              aria-pressed={library.favorites.includes(track.id)} onClick={() => toggleFavorite(track.id)}>
+              <SakuraIcon name="heart" />
+            </button>}
+          </li>
+        ))}
+      </ul> : <p className="sk-catalog-muted">{tab === "Nuove" ? "Nessuna uscita negli ultimi 90 giorni nel catalogo OST." : tab === "Playlist" ? "Nessun brano in questa playlist." : "Nessun brano tra i preferiti."}</p>}
+    </section>
+  );
+}

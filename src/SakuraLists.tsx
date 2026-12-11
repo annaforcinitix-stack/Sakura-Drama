@@ -12,6 +12,27 @@ const coverArt: Record<string, string> = {
   "Da guardare": "mountain",
   "In pausa": "petals",
 };
+const coverGallery = [
+  ["blossoms", "Viale di ciliegi"],
+  ["cinema", "Cinema"],
+  ["lanterns", "Lanterne al tramonto"],
+  ["torii", "Torii"],
+  ["mountain", "Monte Fuji"],
+  ["petals", "Petali di ciliegio"],
+] as const;
+
+const coverPath = (art: string) => `/sakura-lists/${art}.webp`;
+
+function defaultCovers(tiles: ListTile[]) {
+  const covers = new Map<string, string>();
+  const custom = tiles.filter(({ name }) => !Object.hasOwn(coverArt, name));
+  custom.forEach(({ name }, index) => {
+    covers.set(name, coverPath(coverGallery[index % coverGallery.length][0]));
+  });
+  for (const [name, art] of Object.entries(coverArt)) covers.set(name, coverPath(art));
+  return covers;
+}
+
 const listIcons: Record<string, "heart" | "lists" | "play" | "done" | "drama"> = {
   "Preferiti": "heart", "Watchlist": "drama", "In visione": "play", "Completati": "done",
 };
@@ -37,9 +58,12 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [notice, setNotice] = useState("");
+  const [coverFolder, setCoverFolder] = useState("");
+  const coverDialog = useRef<HTMLDialogElement>(null);
   const [menu, setMenu] = useState<string>();
   const [dragging, setDragging] = useState<string>();
   const [over, setOver] = useState<string>();
+  const fallbacks = defaultCovers(tiles);
   const ordered = orderedLists(tiles.map((tile) => tile.name), style.order);
   const drag = useRef<{ from: string; pointer: number; x: number; y: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
@@ -70,6 +94,17 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
     drag.current = null;
     setDragging(undefined);
     setOver(undefined);
+  }
+
+  function chooseCover(folder: string, cover?: string) {
+    onStyle((previous) => {
+      const covers = { ...previous.covers };
+      if (cover) covers[folder] = cover;
+      else delete covers[folder];
+      return { ...previous, covers };
+    });
+    setNotice(cover ? "Copertina aggiornata." : "Copertina predefinita ripristinata.");
+    coverDialog.current?.close();
   }
 
   async function saveCover(file: File, folder: string) {
@@ -114,11 +149,14 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
       <ul className="sk-list-grid">
         {ordered.map((folder, index) => {
           const tile = tiles.find((item) => item.name === folder)!;
-          const cover = style.covers?.[folder] || `/sakura-lists/${coverArt[folder] || "petals"}.webp`;
+          const fallback = fallbacks.get(folder) ?? coverPath("petals");
+          const cover = style.covers?.[folder] || fallback;
           return (
             <li className="sk-list-tile" key={folder} data-list-tile={folder} data-dragging={dragging === folder} data-target={over === folder && dragging !== folder}>
               <button type="button" className="sk-list-open" onClick={() => { if (!suppressClick.current) onOpen(folder); }}>
-                <img src={cover} alt="" draggable={false} />
+                <img src={cover} alt="" draggable={false} loading="lazy" decoding="async" onError={(event) => {
+                  if (event.currentTarget.getAttribute("src") !== fallback) event.currentTarget.src = fallback;
+                }} />
                 <span className="sk-list-description">
                   <SakuraIcon name={listIcons[folder] || "lists"} />
                   <span>{tile.secret && "🔒 "}{folder}<small>{tile.count} {tile.count === 1 ? "titolo" : "titoli"}</small></span>
@@ -145,7 +183,12 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
                 onClick={() => setMenu(menu === folder ? undefined : folder)}><SakuraIcon name="more" /></button>
               {menu === folder && (
                 <div className="sk-list-menu">
-                  <label>Cambia copertina <input type="file" accept="image/*" aria-label={`Cambia copertina di ${folder}`}
+                  <button type="button" onClick={() => {
+                    setCoverFolder(folder);
+                    coverDialog.current?.showModal();
+                    setMenu(undefined);
+                  }}>Scegli dalla raccolta</button>
+                  <label>Carica una copertina <input type="file" accept="image/*" aria-label={`Cambia copertina di ${folder}`}
                     onChange={(event) => { const file = event.target.files?.[0]; if (file) void saveCover(file, folder); }} /></label>
                   {tile.custom && <>
                     <button type="button" aria-pressed={!!style.seasonReminders?.[folder]} onClick={() => {
@@ -168,6 +211,29 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
           );
         })}
       </ul>
+      <dialog ref={coverDialog} className="sk-list-cover-dialog" aria-labelledby="sk-list-cover-title"
+        onClose={() => {
+          document.querySelectorAll<HTMLButtonElement>(".sk-list-menu-toggle").forEach((button) => {
+            if (button.closest<HTMLElement>("[data-list-tile]")?.dataset.listTile === coverFolder) button.focus();
+          });
+          setCoverFolder("");
+        }}>
+        <header>
+          <h2 id="sk-list-cover-title">Copertina di {coverFolder}</h2>
+          <button type="button" className="sk-add-pill" aria-label="Chiudi raccolta copertine" onClick={() => coverDialog.current?.close()}>×</button>
+        </header>
+        <div className="sk-list-cover-gallery">
+          {coverGallery.map(([art, label]) => {
+            const cover = coverPath(art);
+            return <button type="button" key={art} aria-pressed={(style.covers?.[coverFolder] || fallbacks.get(coverFolder)) === cover}
+              onClick={() => chooseCover(coverFolder, cover)}>
+              <img src={cover} alt="" loading="lazy" decoding="async" />{label}
+            </button>;
+          })}
+        </div>
+        {style.covers && Object.hasOwn(style.covers, coverFolder) &&
+          <button type="button" className="sk-sec-link" onClick={() => chooseCover(coverFolder)}>Ripristina copertina predefinita</button>}
+      </dialog>
       <div className="sk-list-instruction">
         {reordering ? <span>Trascina le liste dal simbolo ⠿ per cambiare l’ordine.</span> : <span>Puoi cambiare l’ordine delle tue liste.</span>}
         <button type="button" className="sk-add-pill" aria-pressed={reordering} onClick={() => setReordering(!reordering)}>

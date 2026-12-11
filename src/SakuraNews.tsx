@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { Drama } from "./App";
-import { genres, localDateString, platforms, quickCountries } from "./catalogData";
-import type { CatalogPage, NewsCategory, NewsFilters, NewsTitle } from "./catalogData";
+import { genres, localDateString, quickCountries } from "./catalogData";
+import type { CatalogOption, CatalogPage, NewsCategory, NewsFilters, NewsTitle } from "./catalogData";
 import { SakuraIcon } from "./SakuraHome";
 
 const categories = ["Tutte", "Uscite", "Annunci", "Cast", "On Air", "Trailer"] as const;
 type Category = NewsCategory;
-const defaults: NewsFilters = { regions: [], section: "", period: "", genre: "", provider: "" };
+const defaults: NewsFilters = { regions: [], section: "", period: "", genre: "", providers: [] };
 const sections = [
   ["", "Tutte"], ["drama", "Drama"], ["bl", "BL – Boys Love"], ["gl", "GL – Girls Love"],
   ["anime", "Anime"], ["film", "Film"], ["special", "Speciali e miniserie"],
@@ -16,6 +16,7 @@ const periods = [["", "Tutti i periodi"], ["today", "Oggi"], ["week", "Questa se
 
 type NewsProps = {
   loadNews: (filters: NewsFilters, category: NewsCategory, page: number, signal: AbortSignal) => Promise<CatalogPage<NewsTitle>>;
+  loadPlatforms: (signal: AbortSignal) => Promise<CatalogOption[]>;
   latest: Drama[];
   upcoming: Drama[];
   airing: Drama[];
@@ -25,16 +26,35 @@ type NewsProps = {
   onOpenCatalog: () => void;
 };
 
-export function SakuraNews({ loadNews, latest, upcoming, airing, trailers, onOpenDrama, onOpenCalendar, onOpenCatalog }: NewsProps) {
+export function SakuraNews({ loadNews, loadPlatforms, latest, upcoming, airing, trailers, onOpenDrama, onOpenCalendar, onOpenCatalog }: NewsProps) {
   const [category, setCategory] = useState<Category>("Tutte");
   const [filters, setFilters] = useState(defaults);
+  const [draft, setDraft] = useState(defaults);
+  const [services, setServices] = useState<CatalogOption[]>([]);
+  const [platformStatus, setPlatformStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
   const [filteredItems, setFilteredItems] = useState<NewsTitle[]>([]);
   const [loading, setLoading] = useState(false);
   const [nextPage, setNextPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState(false);
   const request = useRef<AbortController | null>(null);
-  const filtered = filters.regions.length > 0 || !!(filters.section || filters.period || filters.genre || filters.provider);
+  const filtered = filters.regions.length > 0 || !!(filters.section || filters.period || filters.genre || filters.providers.length);
+
+  const useRemote = filtered || category === "Cast";
+
+  useEffect(() => {
+    if (!filtersOpen) return;
+    const controller = new AbortController();
+    setPlatformStatus("loading");
+    loadPlatforms(controller.signal).then((options) => {
+      if (controller.signal.aborted) return;
+      setServices(options);
+      setPlatformStatus("ready");
+    }).catch(() => { if (!controller.signal.aborted) setPlatformStatus("error"); });
+    return () => controller.abort();
+  }, [filtersOpen, loadPlatforms]);
 
   async function load(page: number) {
     request.current?.abort();
@@ -50,7 +70,7 @@ export function SakuraNews({ loadNews, latest, upcoming, airing, trailers, onOpe
     try {
       const data = await loadNews(filters, category, page, controller.signal);
       if (controller.signal.aborted) return;
-      setFilteredItems((current) => [...new Map([...current, ...data.results].map((item) => [item.id, item])).values()]);
+      setFilteredItems((current) => [...new Map([...current, ...data.results].map((item) => [`${item.category || category}:${item.movie ? "film" : "serie"}:${item.id}`, item])).values()]);
       setHasMore(data.hasMore);
       setNextPage(page + 1);
     } catch {
@@ -61,127 +81,134 @@ export function SakuraNews({ loadNews, latest, upcoming, airing, trailers, onOpe
   }
 
   useEffect(() => {
-    if (filtered) void load(1);
+    if (useRemote) void load(1);
     else { setLoading(false); setError(false); }
     return () => request.current?.abort();
-  }, [filters, category, filtered]);
+  }, [filters, category, useRemote]);
 
   const today = localDateString(new Date());
   const todayShows = airing.filter((drama) => drama.nextAirDate === today);
-  const items: NewsTitle[] = filtered ? filteredItems : category === "Uscite" ? latest
-    : category === "Annunci" || category === "Cast" ? upcoming
-    : category === "On Air" ? todayShows
-    : category === "Trailer" ? trailers
-    : [];
-  const cards = [
-    { category: "Uscite", title: "Ultimi debutti in catalogo", art: latest[0]?.backdrop, icon: "drama" },
-    { category: "Annunci", title: "Drama in arrivo", art: upcoming[0]?.backdrop, icon: "news" },
-    { category: "Cast", title: "Scopri il cast dei prossimi drama", art: upcoming[1]?.backdrop, icon: "profile" },
-    { category: "On Air", title: "Gli episodi in uscita oggi", art: todayShows[0]?.backdrop, icon: "bell" },
-    { category: "Trailer", title: "Trailer e anteprime", art: trailers[0]?.backdrop, icon: "drama" },
+  const sources = [
+    ["Uscite", latest.filter((drama) => drama.firstAir && drama.firstAir <= today).slice(0, 12)],
+    ["Annunci", upcoming.filter((drama) => drama.firstAir && drama.firstAir > today)],
+    ["On Air", todayShows],
+    ["Trailer", trailers],
   ] as const;
+  const items: NewsTitle[] = useRemote ? filteredItems : sources
+    .filter(([kind]) => category === "Tutte" || category === kind)
+    .flatMap(([kind, dramas]) => dramas.map((drama) => ({ ...drama, category: kind })));
+  const appliedCount = [filters.regions.length, filters.section, filters.period, filters.genre, filters.providers.length].filter(Boolean).length;
 
-  const label = category === "On Air" ? "Nessun episodio per oggi nei dati disponibili."
-    : category === "Cast" ? "Le schede dei prossimi drama compariranno qui quando disponibili."
-    : "Nessuna notizia disponibile per questa categoria.";
+  function toggle(field: "regions" | "providers", value: string) {
+    setDraft((current) => ({ ...current, [field]: current[field].includes(value)
+      ? current[field].filter((item) => item !== value) : [...current[field], value] }));
+  }
 
   return (
     <section className="sk-news sk-catalog" aria-labelledby="sk-news-title">
       <header className="sk-catalog-heading">
         <SakuraIcon name="news" />
-        <div><h1 id="sk-news-title">Sakura News</h1><p>Ultime uscite, anticipazioni e trailer</p></div>
+        <div><h1 id="sk-news-title">Sakura News</h1><p>Uscite, programmazione e trailer da TMDb</p></div>
+        <button type="button" className="sk-news-filter-trigger" aria-haspopup="dialog" onClick={() => {
+          setDraft(filters);
+          setFiltersOpen(true);
+          dialog.current?.showModal();
+        }}>Filtri{appliedCount ? ` (${appliedCount})` : ""}</button>
       </header>
       <div className="sk-news-tabs" role="group" aria-label="Categorie di Sakura News">
         {categories.map((name) => (
           <button type="button" key={name} aria-pressed={category === name} onClick={() => setCategory(name)}>{name}</button>
         ))}
       </div>
-      <div className="sk-news-filters">
-        <details>
-          <summary>{filters.regions.length ? `${filters.regions.length} regioni selezionate` : "Tutte le regioni"}</summary>
-          <div className="sk-news-region-options">
-            <label><input type="checkbox" checked={!filters.regions.length} onChange={(event) => {
-              if (event.target.checked) setFilters({ ...filters, regions: [] });
-            }} /> Tutte le regioni</label>
-            {[...quickCountries.filter(({ value }) => !!value), { value: "other", label: "Altre regioni", icon: "🌐" }].map(({ value, label, icon }) => (
-              <label key={value}><input type="checkbox" checked={filters.regions.includes(value)} onChange={(event) =>
-                setFilters({ ...filters, regions: event.target.checked ? [...filters.regions, value] : filters.regions.filter((region) => region !== value) })} />
-                <span aria-hidden="true">{icon}</span> {label}</label>
-            ))}
-          </div>
-        </details>
-        {([
-          ["period", "Periodo", periods],
-          ["section", "Sezione", sections],
-          ["genre", "Genere", [["", "Tutti i generi"], ...genres.map(({ value, label }) => [value, label])]],
-          ["provider", "Piattaforma (Italia)", [["", "Tutte le piattaforme"], ...platforms.map(({ value, label }) => [value, label])]],
-        ] as const).map(([field, label, options]) => (
-          <label key={field}>{label}
-            <select aria-label={label} value={filters[field]} onChange={(event) => setFilters({ ...filters, [field]: event.target.value })}>
-              {options.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
-            </select>
-          </label>
-        ))}
-        {filtered && <button type="button" className="sk-catalog-link" onClick={() => setFilters(defaults)}>Azzera filtri</button>}
-      </div>
-      {filtered && loading && <p role="status" className="sk-catalog-muted">Caricamento…</p>}
-      {filtered && error && <p role="alert" className="sk-catalog-muted">Impossibile caricare le notizie.</p>}
-      {category === "Tutte" && !filtered ? (
-        <ul className="sk-news-list">
-          {cards.map((card) => (
-            <li key={card.category}>
-              <button type="button" className="sk-news-card" onClick={() => setCategory(card.category)}>
-                <span className="sk-news-art">
-                  {card.art ? <img src={card.art} alt="" onError={(event) => { event.currentTarget.hidden = true; }} /> : <SakuraIcon name={card.icon} />}
-                </span>
-                <span className="sk-news-copy"><small>{card.category}</small><strong>{card.title}</strong></span>
-                <span aria-hidden="true">›</span>
+      <dialog ref={dialog} className="sk-news-filter-panel" aria-labelledby="sk-news-filter-title"
+        onClose={() => setFiltersOpen(false)}>
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          setFilters(draft);
+          dialog.current?.close();
+        }}>
+          <header><h2 id="sk-news-filter-title">Filtri News</h2>
+            <button type="button" onClick={() => dialog.current?.close()} aria-label="Chiudi filtri">×</button></header>
+          <fieldset><legend>Regione</legend>
+            <button type="button" aria-pressed={!draft.regions.length} onClick={() => setDraft({ ...draft, regions: [] })}>Tutte le regioni</button>
+            {[...quickCountries.filter(({ value }) => value), { value: "other", label: "Altre regioni asiatiche" }].map(({ value, label }) => (
+              <button key={value} type="button" aria-pressed={draft.regions.includes(value)} onClick={() => toggle("regions", value)}>
+                {value === "KR" ? "Corea del Sud" : label}
               </button>
-            </li>
+            ))}
+          </fieldset>
+          {([
+            ["section", "Sezione", sections],
+            ["period", "Periodo", periods],
+            ["genre", "Genere", [["", "Tutti i generi"], ...genres.map(({ value, label }) => [value, label])]],
+          ] as const).map(([field, label, options]) => (
+            <details key={field}>
+              <summary>{label} · {options.find(([value]) => value === draft[field])?.[1]}</summary>
+              <fieldset aria-label={label}>{options.map(([value, name]) => (
+                <button key={value} type="button" aria-pressed={draft[field] === value}
+                  onClick={() => setDraft({ ...draft, [field]: value })}>{name}</button>
+              ))}</fieldset>
+            </details>
           ))}
+          <fieldset className="sk-news-platforms"><legend>Piattaforme in Italia</legend>
+            {platformStatus === "loading" && <p role="status">Verifica delle piattaforme…</p>}
+            {platformStatus === "error" && <p role="status">Disponibilità in Italia al momento non verificabile.</p>}
+            {platformStatus === "ready" && services.map(({ value, label }) => (
+              <label key={label}><input type="checkbox" disabled={!value} checked={draft.providers.includes(value)}
+                onChange={() => toggle("providers", value)} /> {label}{!value && <small> · non rilevata</small>}</label>
+            ))}
+          </fieldset>
+          <footer>
+            <button type="button" onClick={() => setDraft(defaults)}>Azzera filtri</button>
+            <button type="submit">Applica filtri</button>
+          </footer>
+        </form>
+      </dialog>
+      {useRemote && loading && <p role="status" className="sk-catalog-muted">Caricamento…</p>}
+      {useRemote && error && <p role="alert" className="sk-catalog-muted">Impossibile caricare le notizie.</p>}
+      {items.length > 0 ? (
+        <ul className="sk-news-list">
+          {items.map((drama) => {
+            const kind = drama.category || category;
+            const episode = kind === "On Air" && drama.nextEpNum ? `Episodio ${drama.nextEpNum}` : "";
+            const release = kind === "On Air" ? drama.nextAirDate : drama.firstAir;
+            const date = release && Number.isFinite(Date.parse(release)) ? new Intl.DateTimeFormat("it-IT", { dateStyle: "long", timeZone: "UTC" }).format(new Date(release)) : "";
+
+            const description = (
+              <>
+                <span className="sk-news-art">
+                  {drama.backdrop || drama.image ? <img src={drama.backdrop || drama.image} alt="" loading="lazy"
+                    onError={(event) => { event.currentTarget.hidden = true; }} /> : <SakuraIcon name="drama" />}
+                </span>
+                <span className="sk-news-copy">
+                  <small>{kind}</small>
+                  <strong>{drama.title}</strong>
+                  {drama.country && <span>{drama.country}</span>}
+                  {date && <time dateTime={release}>{kind === "On Air" ? date : `Prima uscita · ${date}`}</time>}
+                  {episode && <span>{episode}</span>}
+                  {drama.castNames?.length ? <span>{drama.castNames.join(" · ")}</span>
+                    : drama.description !== "Trama non disponibile." && <span className="sk-news-description">{drama.description}</span>}
+                  <span className="sk-news-source">Fonte · TMDb</span>
+                </span>
+                <span aria-hidden="true">{kind === "Trailer" ? "▶︎" : "›"}</span>
+              </>
+            );
+            return (
+              <li key={`${kind}:${drama.movie ? "film" : "serie"}:${drama.id}`}>
+                {kind === "Trailer" && drama.trailerKey ? (
+                  <a className="sk-news-card" aria-label={`Trailer di ${drama.title}`}
+                    href={`https://www.youtube.com/watch?v=${encodeURIComponent(drama.trailerKey)}`} target="_blank" rel="noreferrer">{description}</a>
+                ) : drama.movie ? (
+                  <a className="sk-news-card" href={`https://www.themoviedb.org/movie/${drama.id}`} target="_blank" rel="noreferrer">{description}</a>
+                ) : <button type="button" className="sk-news-card" onClick={() => onOpenDrama(drama)}>{description}</button>}
+              </li>
+            );
+          })}
         </ul>
-      ) : (
-        <>
-          {items.length > 0 ? (
-            <ul className="sk-news-list">
-              {items.map((drama) => {
-                const episode = category === "On Air" && drama.nextEpNum ? `Episodio ${drama.nextEpNum}` : "";
-                const release = drama.nextAirDate || drama.firstAir;
-                const date = release ? new Intl.DateTimeFormat("it-IT", { dateStyle: "long", timeZone: "UTC" }).format(new Date(release)) : "";
-                const caption = episode || date;
-                const description = (
-                  <>
-                    <span className="sk-news-art">
-                      {drama.backdrop || drama.image ? <img src={drama.backdrop || drama.image} alt="" loading="lazy"
-                        onError={(event) => { event.currentTarget.hidden = true; }} /> : <SakuraIcon name="drama" />}
-                    </span>
-                    <span className="sk-news-copy">
-                      <small>{category}</small>
-                      <strong>{drama.title}</strong>
-                      {drama.country && <span>{drama.country}</span>}
-                      {caption && <span>{caption}</span>}
-                    </span>
-                    <span aria-hidden="true">{category === "Trailer" ? "▶︎" : "›"}</span>
-                  </>
-                );
-                return (
-                  <li key={drama.id}>
-                    {category === "Trailer" && drama.trailerKey ? (
-                      <a className="sk-news-card" aria-label={`Trailer di ${drama.title}`}
-                        href={`https://www.youtube.com/watch?v=${encodeURIComponent(drama.trailerKey)}`} target="_blank" rel="noreferrer">{description}</a>
-                    ) : drama.movie ? (
-                      <a className="sk-news-card" href={`https://www.themoviedb.org/movie/${drama.id}`} target="_blank" rel="noreferrer">{description}</a>
-                    ) : <button type="button" className="sk-news-card" onClick={() => onOpenDrama(drama)}>{description}</button>}
-                  </li>
-                );
-              })}
-            </ul>
-          ) : !loading && !error && <p className="sk-catalog-muted" role="status">{filtered ? "Nessun risultato nelle pagine caricate." : label}</p>}
-          {filtered && (hasMore || error) && <button type="button" className="sk-catalog-button sk-catalog-more" disabled={loading} onClick={() => void load(nextPage)}>{error ? "Riprova" : "Carica altre notizie"}</button>}
-          {category === "On Air" && <button type="button" className="sk-catalog-link" onClick={onOpenCalendar}>Apri il calendario →</button>}
-          {category === "Uscite" && <button type="button" className="sk-catalog-link" onClick={onOpenCatalog}>Apri il catalogo →</button>}
-        </>
-      )}
+      ) : !loading && !error && <p className="sk-catalog-muted" role="status">{useRemote ? "Nessun risultato nelle pagine caricate." : "Nessun aggiornamento disponibile."}</p>}
+      {useRemote && (hasMore || error) && <button type="button" className="sk-catalog-button sk-catalog-more" disabled={loading} onClick={() => void load(nextPage)}>{error ? "Riprova" : "Carica altre notizie"}</button>}
+      {category === "On Air" && <button type="button" className="sk-catalog-link" onClick={onOpenCalendar}>Apri il calendario →</button>}
+      {category === "Uscite" && <button type="button" className="sk-catalog-link" onClick={onOpenCatalog}>Apri il catalogo →</button>}
     </section>
   );
 }
