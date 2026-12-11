@@ -256,12 +256,12 @@ export function DramaCatalog({ active, featuredDramas, followedActors, api, sear
         <header className="sk-catalog-section-head">
           <h2 id="sk-catalog-genres">Generi</h2>
           <div className="sk-catalog-genre-links">
-            <button type="button" className="sk-catalog-link" aria-expanded={showAllGenres}
-              onClick={() => setShowAllGenres((visible) => !visible)}>{showAllGenres ? "Mostra meno" : "Vedi tutti →"}</button>
+            <button type="button" className="sk-catalog-link" aria-expanded={showAllGenres} aria-controls="sk-catalog-genre-grid"
+              onClick={() => setShowAllGenres((visible) => !visible)}>{showAllGenres ? "Chiudi generi" : "Mostra generi"}</button>
           </div>
         </header>
-        <div className="sk-catalog-genres">
-          {genres.slice(0, showAllGenres ? undefined : 4).map(({ value, label, art }) => (
+        <div className="sk-catalog-genres" id="sk-catalog-genre-grid" hidden={!showAllGenres}>
+          {genres.map(({ value, label, art }) => (
             <button type="button" key={value} aria-pressed={criteria.filters.genre === value}
               onClick={() => applyFilters({ ...draft, genre: criteria.filters.genre === value ? "" : value })}>
               {art && <img src={`/sakura-genres/${art}.webp`} alt="" />}

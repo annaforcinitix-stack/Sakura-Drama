@@ -175,6 +175,10 @@ export function SakuraNews({ loadNews, loadPlatforms, latest, upcoming, airing, 
             const release = kind === "On Air" ? drama.nextAirDate : drama.firstAir;
             const date = release && Number.isFinite(Date.parse(release)) ? new Intl.DateTimeFormat("it-IT", { dateStyle: "long", timeZone: "UTC" }).format(new Date(release)) : "";
 
+            const labels: Record<string, string> = {
+              Uscite: "Uscita in catalogo", Annunci: "Uscita prevista", Cast: "Informazioni sul cast",
+              "On Air": "Episodio in onda", Trailer: "Trailer",
+            };
             const description = (
               <>
                 <span className="sk-news-art">
@@ -182,13 +186,15 @@ export function SakuraNews({ loadNews, loadPlatforms, latest, upcoming, airing, 
                     onError={(event) => { event.currentTarget.hidden = true; }} /> : <SakuraIcon name="drama" />}
                 </span>
                 <span className="sk-news-copy">
-                  <small>{kind}</small>
+                  <small data-kind={kind}>{labels[kind] ?? kind}</small>
                   <strong>{drama.title}</strong>
-                  {drama.country && <span>{drama.country}</span>}
-                  {date && <time dateTime={release}>{kind === "On Air" ? date : `Prima uscita · ${date}`}</time>}
-                  {episode && <span>{episode}</span>}
+                  <span className="sk-news-meta">
+                    {drama.country && <span>{drama.country}</span>}
+                    {date && <time dateTime={release}>{date}</time>}
+                    {episode && <span>{episode}</span>}
+                  </span>
                   {drama.castNames?.length ? <span>{drama.castNames.join(" · ")}</span>
-                    : drama.description !== "Trama non disponibile." && <span className="sk-news-description">{drama.description}</span>}
+                    : drama.localizedOverview && <span className="sk-news-description">{drama.localizedOverview}</span>}
                   <span className="sk-news-source">Fonte · TMDb</span>
                 </span>
                 <span aria-hidden="true">{kind === "Trailer" ? "▶︎" : "›"}</span>

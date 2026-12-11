@@ -1,8 +1,7 @@
 .sk-home-app.sk-app {
-  --home-edge: clamp(14px, 2.7vw, 32px);
+  --home-edge: var(--sakura-page-gutter);
   max-width: 1200px;
   min-height: 100dvh;
-  padding-block-start: 0;
   padding-inline: 0;
   background: var(--sakura-ivory) !important;
 }
@@ -65,22 +64,29 @@
 }
 
 .sk-home-header {
-  padding: max(14px, env(safe-area-inset-top)) 0 8px;
+  margin-bottom: var(--sakura-section-gap);
+  padding: 6px 10px;
+  border: 1px solid var(--sakura-color-border);
+  border-radius: var(--sakura-radius-md);
+  background: var(--sakura-burgundy-800);
+  color: var(--sakura-ivory);
 }
+
+.sk-home-app > .sk-home-header { margin-inline: var(--home-edge); }
 
 .sk-home-logo {
   display: flex;
   align-items: center;
   gap: clamp(4px, 1.2vw, 14px);
   color: inherit;
-  font: 400 clamp(1.35rem, 4vw, 3.25rem)/0.95 var(--home-display);
+  font: 400 clamp(1.25rem, 5vw, 1.65rem)/0.95 var(--sakura-font-display);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   text-shadow: 0 2px 12px #2c061b9c;
 }
 
 .sk-home-logo .sk-sakura-flower {
-  width: clamp(41px, 7vw, 84px);
+  width: 40px;
   height: auto;
 }
 
@@ -94,13 +100,13 @@
 .sk-home-tools {
   display: flex;
   align-items: center;
-  gap: clamp(2px, 1.1vw, 16px);
+  gap: 5px;
 }
 
 .sk-home-tools button {
   display: grid;
   place-items: center;
-  width: clamp(34px, 5vw, 56px);
+  width: 44px;
   aspect-ratio: 1;
   padding: 5px;
   background: #42142d66;
@@ -387,12 +393,6 @@
 .sk-personal-events li { display: grid; justify-items: start; gap: 3px; font-size: .82rem; }
 .sk-pick-reason { display: block; font: 600 .65rem/1.2 var(--sakura-font-body); }
 
-.sk-home-masthead {
-  padding-inline: var(--home-edge);
-  background: var(--sakura-burgundy-800);
-  color: var(--sakura-ivory);
-}
-
 .sk-picker-panel { margin-inline: var(--home-edge); padding: 12px; }
 .sk-picker-controls { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 6px; }
 .sk-picker-controls button[aria-pressed="true"] { background: var(--sakura-burgundy-800); color: var(--sakura-ivory); }
@@ -402,3 +402,12 @@
 .sk-picker-result img { width: 62px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 8px; }
 .sk-picker-result p, .sk-picker-result small { margin-top: 3px; color: var(--sakura-color-text-muted); }
 .sk-home-editorial-note { margin: 5px 2px 0; font-size: .73rem; color: var(--sakura-color-text-muted); overflow-wrap: anywhere; }
+
+.sk-home .sk-drama-picker[data-open="false"] { margin-top: 8px; }
+.sk-drama-picker[data-open="false"] .sk-home-shelf-head {
+  margin-bottom: 0;
+  padding-inline: 8px;
+  border: 1px solid var(--sakura-color-border);
+  border-radius: var(--sakura-radius-sm);
+}
+.sk-drama-picker[data-open="false"] + .sk-home-shelf { margin-top: 12px; }

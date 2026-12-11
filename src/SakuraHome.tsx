@@ -1,3 +1,4 @@
+import { isReleasedAsianDrama, localDateString } from "./catalogData";
 import { WatchProgress } from "./WatchProgress";
 import type { ProgressItem } from "./WatchProgress";
 import { DramaPicker } from "./DramaPicker";
@@ -45,7 +46,7 @@ export function SakuraMasthead({ onSearch, onReminders, unreadReminders, home = 
 }) {
   const Brand = home ? "h1" : "div";
   return (
-    <header className={home ? "sk-home-header" : "sk-home-header sk-catalog-masthead"}>
+    <header className="sk-home-header">
       <Brand className="sk-home-logo"><SakuraFlower /><span>Sakura<small>Universe</small></span></Brand>
       <div className="sk-home-tools">
         <button type="button" onClick={onSearch} aria-label="Cerca drama e attori"><SakuraIcon name="search" /></button>
@@ -80,14 +81,11 @@ type SakuraHomeProps = {
   onMark: (drama: Drama, episode: number) => void;
   loading: boolean;
   onCatalog: () => void;
-  onSearch: () => void;
-  onReminders: () => void;
-  unreadReminders: number;
   onOpenDrama: (drama: Drama) => void;
 };
 
 export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, loadEditorial, loadMood, loadProviders,
-  onSave, onWatch, onMark, loading, onCatalog, onSearch, onOpenDrama, onReminders, unreadReminders }: SakuraHomeProps) {
+  onSave, onWatch, onMark, loading, onCatalog, onOpenDrama }: SakuraHomeProps) {
   const [selection, setSelection] = useState<EditorialPick[]>([]);
   useEffect(() => {
     const controller = new AbortController();
@@ -99,14 +97,13 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
     });
     return () => controller.abort();
   }, [loadEditorial]);
+  const today = localDateString(new Date());
   const featured = selection.length
     ? selection
-    : dramas.slice(0, 4).map((drama) => ({ drama, reason: "" }));
+    : dramas.filter((drama) => isReleasedAsianDrama(drama, today)).slice(0, 4).map((drama) => ({ drama, reason: "" }));
 
   return (
     <div className="sk-home">
-      <div className="sk-home-masthead"><SakuraMasthead home onSearch={onSearch} onReminders={onReminders} unreadReminders={unreadReminders} /></div>
-
       {progress.length > 0 && <section className="sk-home-shelf sk-home-personal" aria-labelledby="sk-home-continue">
         <header className="sk-home-shelf-head"><h2 id="sk-home-continue">Continua a guardare</h2>
           <button type="button" onClick={onWatch}>Da vedere →</button>

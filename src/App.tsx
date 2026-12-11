@@ -1,3 +1,4 @@
+import { ProfileStatistics } from "./ProfileStatistics";
 import { useState, useEffect, useRef } from "react";
 import { WatchProgress } from "./WatchProgress";
 import { usePersonalDrama } from "./personalDrama";
@@ -2305,8 +2306,6 @@ useEffect(() => {
   });
   const totEp = myDramas.reduce((s, d) => s + getP(d.id).watched, 0);
   const completed = myDramas.filter((d) => d.episodes > 0 && getP(d.id).watched >= d.episodes);
-  const completedDrama = completed.filter((d) => d.genreIds?.length && !d.genreIds.includes(16)).length;
-  const unclassified = completed.filter((d) => !d.genreIds?.length).length;
   const doneCount = completed.length;
 
   
@@ -2494,9 +2493,12 @@ useEffect(() => {
   }
   
   return (
-          <main className={nav === "Home" ? "sk-app sk-home-app" : "sk-app sk-catalog-app"}>
+    <main className={nav === "Home" ? "sk-app sk-home-app" : "sk-app sk-catalog-app"}>
       <SakuraIntro musicEnabled={introMusicEnabled} onPlayMusic={playIntroSound}
         onToggleMusic={() => setIntroMusicEnabled((enabled) => !enabled)} />
+
+      <SakuraMasthead home={nav === "Home"} onSearch={openCatalogSearch}
+        onReminders={openReminders} unreadReminders={reminderInbox.unread + personal.unread} />
 
       {nav === "Home" && (
         <SakuraHome dramas={trending} loading={homeLoading} onCatalog={() => navigate("Discover")}
@@ -2509,15 +2511,10 @@ useEffect(() => {
           loadEditorial={catalogApi.editorialDrama} loadMood={catalogApi.moodDramas} loadProviders={catalogApi.italianProviders}
           onSave={(drama) => { saveDrama(drama); setP(drama.id, { watchlist: true }); }}
           onMark={(drama, episode) => updateEpisode(drama, episode, true)}
-          onWatch={() => navigate("Watch")} onSearch={openCatalogSearch} onOpenDrama={openDrama}
-          onReminders={openReminders} unreadReminders={reminderInbox.unread + personal.unread} />
+          onWatch={() => navigate("Watch")} onOpenDrama={openDrama} />
       )}
 
-      {nav !== "Home" && (
-        <SakuraMasthead onSearch={openCatalogSearch} onReminders={openReminders} unreadReminders={reminderInbox.unread + personal.unread} />
-      )}
-
-      {nav === "Ost" && <SakuraOst key={user.uid} userId={user.uid} />}
+      {nav === "Ost" && <SakuraOst key={user.uid} userId={user.uid} loadPoster={catalogApi.dramaPoster} />}
 
       {nav === "Reminders" && (
         <>
@@ -2619,18 +2616,17 @@ useEffect(() => {
             <button type="button" onClick={() => navigate("Calendar")}><SakuraIcon name="bell" />Calendario<span aria-hidden="true">›</span></button>
             <button type="button" onClick={() => setShowSettings(true)}><SakuraIcon name="profile" />Impostazioni<span aria-hidden="true">›</span></button>
           </div>
-          <section className="sk-profile-statistics" aria-labelledby="sk-profile-statistics">
-            <h2 id="sk-profile-statistics">Statistiche</h2>
-            <dl className="sk-profile-stats">
-              <div><dt>Drama visti</dt><dd>{completedDrama}</dd></div>
-              <div><dt>Film visti</dt><dd aria-label="Non registrati">—</dd></div>
-              <div><dt>Episodi completati</dt><dd>{totEp}</dd></div>
-              <div><dt>Titoli completati</dt><dd>{doneCount}</dd></div>
-              <div><dt>Liste personali</dt><dd>{folders.length}</dd></div>
-            </dl>
-            <p className="sk-muted">Tempo stimato · {totEp} h (1 h per episodio). I film non sono tracciati separatamente.</p>
-            {unclassified > 0 && <p className="sk-muted">Titoli completati senza genere registrato · {unclassified}</p>}
-          </section>
+          <ProfileStatistics folders={folders.length} loadMetadata={catalogApi.viewingMetadata}
+            history={myDramas.flatMap((drama) => {
+              const progress = getP(drama.id);
+              if (!progress.watched) return [];
+              return [{
+                id: drama.id,
+                hasSavedGenres: Boolean(drama.genreIds?.length),
+                completed: drama.episodes > 0 && progress.watched >= drama.episodes,
+                episodes: watchedEpisodes(progress),
+              }];
+            })} />
           <section className="sk-profile-goals" aria-labelledby="sk-profile-goals">
             <h2 id="sk-profile-goals">Obiettivi e badge</h2>
             <ul>
@@ -2907,7 +2903,7 @@ useEffect(() => {
           {communityNotice && <p className="sk-community-notice" role="status">{communityNotice}</p>}
           {communityView === "feed" && (
             <>
-              <form className="sk-card sk-community-composer" onSubmit={(event) => {
+              <form className="sk-community-composer" onSubmit={(event) => {
                 event.preventDefault();
                 void publishCommunityPost();
               }}>
@@ -2922,6 +2918,7 @@ useEffect(() => {
                       value={communityPostText}
                       onChange={(event) => setCommunityPostText(event.target.value)}
                       placeholder="Condividi qualcosa con la Community…"
+                      rows={2}
                       maxLength={1000}
                     />
                   </div>
@@ -2967,9 +2964,9 @@ useEffect(() => {
                 <p className="sk-muted" role="alert">Impossibile caricare la bacheca. Tocca Aggiorna per riprovare.</p>
               )}
               {visiblePosts.length === 0 && communityFeedStatus !== "error" ? (
-                <div className="sk-card" style={{ textAlign: "center", padding: "18px", borderRadius: "18px" }}>
+                <div className="sk-community-empty">
                   {communityFeedStatus === "loading" && <p className="sk-muted" role="status">Caricamento dei post…</p>}
-                  {communityFeedStatus === "ready" && <p className="sk-muted">{savedFeed ? "Nessun post salvato." : "Ancora nessun post da mostrare."}</p>}
+                  {communityFeedStatus === "ready" && <p className="sk-muted">{savedFeed ? "Qui ritroverai i post che salvi." : "Quale drama stai guardando? Raccontalo alla Community nel primo post."}</p>}
                 </div>
               ) : (
                 visiblePosts.map((post) => (
@@ -4420,7 +4417,7 @@ const isMine = !!user && m.uid === user.uid;
         <button type="button" aria-current={nav === "Community" ? "page" : undefined} onClick={() => navigate("Community")}>
           <SakuraIcon name="community" /><span>Community</span>
         </button>
-        <button type="button" aria-current={nav === "Profile" || nav === "Lists" ? "page" : undefined}
+        <button type="button" aria-current={["Profile", "Lists", "Watch", "Calendar"].includes(nav) ? "page" : undefined}
           onClick={() => { setActiveFolder(""); navigate("Profile"); }}>
           <SakuraIcon name="profile" /><span>Profilo</span>
         </button>
