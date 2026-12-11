@@ -18,7 +18,7 @@
   isolation: isolate;
   overflow: hidden;
   min-height: clamp(340px, 42vw, 510px);
-  padding: 0 var(--home-edge) 66px;
+  padding: 0 var(--home-edge) 32px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -209,44 +209,6 @@
   color: white;
   background: #4a132ea6;
   font-weight: 800;
-}
-
-.sk-home-shortcuts {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 88px), 1fr));
-  gap: clamp(7px, 1.1vw, 14px);
-  margin: -38px var(--home-edge) 0;
-  scroll-margin-top: 12px;
-}
-
-.sk-home-shortcuts button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 9px 2px;
-  min-height: clamp(59px, 8vw, 100px);
-  border: 1px solid #fff8f9;
-  border-radius: clamp(12px, 2vw, 20px);
-  background: linear-gradient(135deg, #ffe9f2, #f9ccdd);
-  color: var(--home-ink);
-  box-shadow: 0 5px 13px #7f184022;
-  font: inherit;
-  font-size: clamp(0.7rem, 1.6vw, 1.08rem);
-  font-weight: 800;
-  text-align: center;
-  cursor: pointer;
-}
-
-.sk-home-shortcuts svg {
-  width: clamp(22px, 3.5vw, 38px);
-}
-
-.sk-home-shortcuts button[aria-current="page"] {
-  color: white;
-  background: linear-gradient(155deg, #d72f68, #a91b52);
 }
 
 .sk-home-shelf {
@@ -460,15 +422,9 @@
   text-align: left;
 }
 
-@media (max-width: 600px) {
-  .sk-home-shortcuts {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 420px) {
   .sk-home-banner {
-    padding-bottom: 61px;
+    padding-bottom: 31px;
   }
 
   .sk-home-banner::after {

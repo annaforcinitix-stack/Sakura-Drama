@@ -3,6 +3,7 @@ import "./App.css";
 import { DramaCatalog } from "./DramaCatalog";
 import { createCatalogApi, localDateString } from "./catalogData";
 import type { TmdbTvItem } from "./catalogData";
+import { SakuraIntro } from "./SakuraIntro";
 import { SakuraNews } from "./SakuraNews";
 import { SakuraFlower, SakuraHome, SakuraIcon, SakuraMasthead, SoundtrackCards } from "./SakuraHome";
 
@@ -211,7 +212,7 @@ const loadedProfileUid = useRef<string | null>(null);
 
   const [followingUids, setFollowingUids] = useState<string[]>(() => JSON.parse(localStorage.getItem("sakura_following") || "[]"));
   const [secretFolders, setSecretFolders] = useState<string[]>(() => JSON.parse(localStorage.getItem("sakura_secret_folders") || "[]"));
-  const [communityView, setCommunityView] = useState<"feed" | "messages" | "fans">("feed");
+  const [communityView, setCommunityView] = useState<"feed" | "stories" | "messages" | "fans">("feed");
   const [openCommunityComments, setOpenCommunityComments] = useState<string | null>(null);
   const communityHeader = useRef<HTMLHeadingElement>(null);
   const [communityUsers, setCommunityUsers] = useState<any[]>([]);
@@ -1749,19 +1750,23 @@ const reportChatMessage = async (m: ChatMsg) => {
     if (!user?.uid) return;
     const controller = new AbortController();
     const today = localDateString(new Date());
-    const editorial = async (filters: Record<string, string>) => {
+    const editorial = async (filters: Record<string, string>, dramaOnly = false) => {
       const params = new URLSearchParams({
         api_key: TMDB_KEY, language: "it-IT", with_origin_country: "KR|CN|JP|TH|TW",
-        without_genres: "10764,10767,10763,99", ...filters,
+        without_genres: dramaOnly ? "16,10764,10767,10763,99" : "10764,10767,10763,99",
+        ...(dramaOnly ? { with_genres: "18" } : {}), ...filters,
       });
       const response = await fetch(`${getTmdb()}/discover/tv?${params}`, { signal: controller.signal });
       if (!response.ok) throw new Error("Impossibile caricare le selezioni.");
-      const data = await response.json();
-      return mapTmdb((data.results || []).filter((item: any) => item.poster_path || item.backdrop_path));
+      const { results = [] }: { results?: TmdbTvItem[] } = await response.json();
+      const items = results.filter((item) => item.poster_path || item.backdrop_path);
+      return mapTmdb(dramaOnly
+        ? items.filter(({ genre_ids }) => genre_ids?.includes(18) && !genre_ids.includes(16))
+        : items);
     };
 
     setHomeLoading(true);
-    void editorial({ sort_by: "popularity.desc", "first_air_date.lte": today })
+    void editorial({ sort_by: "popularity.desc", "first_air_date.lte": today }, true)
       .then((items) => {
         if (controller.signal.aborted) return;
         setTrending(items.slice(0, 10));
@@ -2022,7 +2027,7 @@ useEffect(() => {
           textAlign: "center"
         }}>
           <img
-            src="/image_148bab52.jpg"
+            src="/sakura-app-192.png"
             alt="Sakura Universe"
             style={{
               width: "76px",
@@ -2143,45 +2148,9 @@ useEffect(() => {
   }
   
   return (
-          <main className={nav === "Home" ? "sk-app sk-home-app" : nav === "Discover" || nav === "News" ? "sk-app sk-catalog-app" : "sk-app"}>
-        <div className="sk-splash" onClick={introMusicEnabled ? playIntroSound : undefined}>
-          
-      
-        <div className="sk-splash-logo">
-          <img
-  src="/image_148bab52.jpg"
-  alt="Sakura Universe"
-  style={{
-    width: "62px",
-    height: "62px",
-    objectFit: "cover",
-    borderRadius: "16px"
-  }}
-/>
-          <h1>SAKURA UNIVERSE</h1>
-          <div className="sk-splash-bar" /></div>
-          <button
-  type="button"
-  onClick={(e) => {
-    e.stopPropagation();
-    setIntroMusicEnabled((enabled) => !enabled);
-  }}
-  style={{
-    position: "absolute",
-    bottom: "38px",
-    border: "1px solid #cdb5c5",
-    borderRadius: "24px",
-    padding: "9px 18px",
-    background: "#fffaf7cc",
-    color: "#69485f",
-    fontSize: "13px",
-    cursor: "pointer"
-  }}
->
-  {introMusicEnabled ? "♫ Musica attiva · Disattiva" : "♫ Musica disattivata · Attiva"}
-</button>
-      
-      </div>
+          <main className={nav === "Home" ? "sk-app sk-home-app" : (nav === "Discover" || nav === "News" || nav === "Community") ? "sk-app sk-catalog-app" : "sk-app"}>
+      <SakuraIntro musicEnabled={introMusicEnabled} onPlayMusic={playIntroSound}
+        onToggleMusic={() => setIntroMusicEnabled((enabled) => !enabled)} />
 
       {nav === "Home" && (
         <SakuraHome dramas={trending} avatar={avatar} loading={homeLoading} onNavigate={navigate}
@@ -2195,7 +2164,7 @@ useEffect(() => {
         </section>
       )}
 
-      {(nav === "Discover" || nav === "News") && (
+      {(nav === "Discover" || nav === "News" || nav === "Community") && (
         <SakuraMasthead avatar={avatar} onSearch={openCatalogSearch}
           onCalendar={() => navigate("Calendar")} onProfile={() => navigate("Profile")} />
       )}
@@ -2605,87 +2574,105 @@ useEffect(() => {
       {nav === "Community" && (
         <section className="sk-community" aria-labelledby="community-title">
           <header className="sk-community-header">
-            {communityView !== "feed" && (
-              <button type="button" className="sk-sec-link" onClick={() => showCommunityView("feed")}>‹ Community</button>
-            )}
-            <h1 id="community-title" ref={communityHeader} tabIndex={-1}>
-              {communityView === "feed" && <span aria-hidden="true">🌸</span>}
-              {communityView === "messages" ? "Messaggi privati" : communityView === "fans" ? "Scopri altri fan" : "Community"}
-            </h1>
-            {communityView === "feed" && (
-              <button type="button" className="sk-icon-btn sk-community-messages" aria-label={privateInbox.some((item) => (item.unreadCount ?? 0) > 0) ? "Messaggi privati, ci sono messaggi non letti" : "Messaggi privati"} onClick={() => showCommunityView("messages")}>
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L4 20l.9-4.1A8.5 8.5 0 1 1 21 11.5Z" />
-                </svg>
-                {privateInbox.some((item) => (item.unreadCount ?? 0) > 0) && <span className="sk-community-unread" aria-hidden="true" />}
-              </button>
-            )}
+            <SakuraIcon name="community" />
+            <div>
+              <h1 id="community-title" ref={communityHeader} tabIndex={-1}>Community</h1>
+              <p>Condividi la tua passione per i drama</p>
+            </div>
           </header>
+          <div className="sk-community-views" role="group" aria-label="Sezioni della Community">
+            {([
+              ["feed", "Bacheca", "news"],
+              ["stories", "Storie", "play"],
+              ["fans", "Fan", "heart"],
+              ["messages", "Messaggi", "mail"],
+            ] as const).map(([view, label, icon]) => {
+              const unread = view === "messages" && privateInbox.some((item) => (item.unreadCount ?? 0) > 0);
+              return (
+                <button type="button" key={view} aria-pressed={communityView === view} onClick={() => showCommunityView(view)}
+                  aria-label={view === "messages" ? (unread ? "Messaggi privati, ci sono messaggi non letti" : "Messaggi privati") : undefined}>
+                  <SakuraIcon name={icon} />
+                  <span>{label}</span>
+                  {unread && <span className="sk-community-unread" aria-hidden="true" />}
+                </button>
+              );
+            })}
+          </div>
+
+          {communityView === "stories" && (
+            <section className="sk-community-stories" aria-labelledby="community-stories">
+              <h2 id="community-stories">Storie</h2>
+              <div className="sk-community-story-strip">
+                <div className="sk-community-own-story">
+                  <button
+                    type="button"
+                    className="sk-community-story"
+                    aria-label="La tua storia"
+                    onClick={() => {
+                      if (hasOwnStory && myStory) {
+                        setViewingStory({ uid: user.uid, nick: user.nick, avatar, story: myStory });
+                      } else {
+                        openStoryCreator();
+                      }
+                    }}
+                  >
+                    <span className="sk-community-story-ring">
+                      {hasOwnStory
+                        ? (avatar ? <img src={avatar} alt="" /> : user.nick.slice(0, 1).toUpperCase())
+                        : "+"}
+                    </span>
+                    <span>La tua</span>
+                  </button>
+                  {hasOwnStory && (
+                    <button
+                      type="button"
+                      className="sk-community-story-edit"
+                      aria-label="Aggiorna la tua storia"
+                      onClick={openStoryCreator}
+                    >
+                      +
+                    </button>
+                  )}
+                </div>
+                {communityUsers.filter((fan) => fan.myStory && Date.now() - fan.myStory.createdAt < 86400000).map((fan) => (
+                  <button
+                    type="button"
+                    className="sk-community-story"
+                    key={fan.uid}
+                    aria-label={`Storia di ${fan.nick}`}
+                    onClick={() => setViewingStory({ uid: fan.uid, nick: fan.nick, avatar: fan.avatar, story: fan.myStory })}
+                  >
+                    <span className="sk-community-story-ring">
+                      {fan.avatar ? <img src={fan.avatar} alt="" /> : fan.nick.slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="sk-community-story-name">{fan.nick}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
 
           {communityView === "feed" && (
             <>
-              <section className="sk-community-stories" aria-labelledby="community-stories">
-                <h2 id="community-stories">Storie</h2>
-                <div className="sk-community-story-strip">
-                  <div className="sk-community-own-story">
-                    <button
-                      type="button"
-                      className="sk-community-story"
-                      aria-label="La tua storia"
-                      onClick={() => {
-                        if (hasOwnStory && myStory) {
-                          setViewingStory({ uid: user.uid, nick: user.nick, avatar, story: myStory });
-                        } else {
-                          openStoryCreator();
-                        }
-                      }}
-                    >
-                      <span className="sk-community-story-ring">
-                        {hasOwnStory
-                          ? (avatar ? <img src={avatar} alt="" /> : user.nick.slice(0, 1).toUpperCase())
-                          : "+"}
-                      </span>
-                      <span>La tua</span>
-                    </button>
-                    {hasOwnStory && (
-                      <button
-                        type="button"
-                        className="sk-community-story-edit"
-                        aria-label="Aggiorna la tua storia"
-                        onClick={openStoryCreator}
-                      >
-                        +
-                      </button>
-                    )}
-                  </div>
-                  {communityUsers.filter((fan) => fan.myStory && Date.now() - fan.myStory.createdAt < 86400000).map((fan) => (
-                    <button
-                      type="button"
-                      className="sk-community-story"
-                      key={fan.uid}
-                      aria-label={`Storia di ${fan.nick}`}
-                      onClick={() => setViewingStory({ uid: fan.uid, nick: fan.nick, avatar: fan.avatar, story: fan.myStory })}
-                    >
-                      <span className="sk-community-story-ring">
-                        {fan.avatar ? <img src={fan.avatar} alt="" /> : fan.nick.slice(0, 1).toUpperCase()}
-                      </span>
-                      <span className="sk-community-story-name">{fan.nick}</span>
-                    </button>
-                  ))}
-                </div>
-              </section>
               <form className="sk-card sk-community-composer" onSubmit={(event) => {
                 event.preventDefault();
                 void publishCommunityPost();
               }}>
-                <h2><label htmlFor="community-post-text">A cosa stai pensando?</label></h2>
-                <textarea
-                  id="community-post-text"
-                  value={communityPostText}
-                  onChange={(event) => setCommunityPostText(event.target.value)}
-                  placeholder="Condividi qualcosa con la Community…"
-                  maxLength={1000}
-                />
+                <div className="sk-community-composer-entry">
+                  <div className="sk-community-composer-avatar" aria-hidden="true">
+                    {avatar ? <img src={avatar} alt="" /> : <SakuraFlower />}
+                  </div>
+                  <div>
+                    <h2><label htmlFor="community-post-text">A cosa stai pensando?</label></h2>
+                    <textarea
+                      id="community-post-text"
+                      value={communityPostText}
+                      onChange={(event) => setCommunityPostText(event.target.value)}
+                      placeholder="Condividi qualcosa con la Community…"
+                      maxLength={1000}
+                    />
+                  </div>
+                </div>
                 <div className="sk-community-composer-actions">
                   <label className="sk-community-photo">
                     <span aria-hidden="true">📷</span> Foto
@@ -2718,7 +2705,7 @@ useEffect(() => {
               </form>
 
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "18px 2px 12px" }}>
-                <h2>Bacheca</h2>
+                <h2 className="sk-community-feed-title">Post recenti</h2>
                 <button type="button" className="sk-sec-link" onClick={loadCommunityPosts}>Aggiorna</button>
               </div>
 
@@ -2841,15 +2828,13 @@ useEffect(() => {
                   </div>
                 ))
               )}
-              <button type="button" className="sk-community-discover" onClick={() => showCommunityView("fans")}>
-                Scopri altri fan
-              </button>
             </>
           )}
 
           {communityView === "messages" && (
             <div className="sk-card" style={{ padding: "14px", borderRadius: "22px", marginBottom: "14px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+                <h2>Messaggi privati</h2>
                 <button
                   onClick={loadPrivateInbox}
                   className="sk-add-pill"
@@ -2927,6 +2912,7 @@ useEffect(() => {
 
           {communityView === "fans" && (
             <>
+              <h2>Scopri altri fan</h2>
               <div className="sk-community-fan-tools">
                 <button type="button" className="sk-sec-link" onClick={shareApp}>Invita un fan</button>
                 <button type="button" className="sk-sec-link" onClick={loadCommunity}>Aggiorna</button>

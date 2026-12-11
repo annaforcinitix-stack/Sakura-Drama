@@ -21,121 +21,6 @@ h1, h2, h3, strong {
   padding: 14px 14px 104px;
 }
 
-/* Splash Screen */
-
-.sk-splash {
-  position: fixed;
-  inset: 0;
-  background:
-    radial-gradient(ellipse at center, #fffaf7 0%, #f5e9e9 55%, #e9dce8 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 99999;
-  overflow: hidden;
-  animation: splashFade 0.9s ease 4.8s forwards;
-}
-
-.sk-splash-logo {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  position: relative;
-  animation: sakuraLogoAppear 1.8s ease both;
-}
-
-.sk-splash-logo img {
-  width: 112px !important;
-  height: 112px !important;
-  object-fit: cover;
-  border-radius: 50% !important;
-  border: 3px solid #d8bdca;
-  padding: 5px;
-  background: #fffaf7;
-  box-shadow: 0 0 0 9px #ffffff80, 0 12px 40px #98758b35;
-  animation: sakuraFlowerGlow 3s ease-in-out infinite;
-}
-
-.sk-splash-logo h1 {
-  font-family: Georgia, serif;
-  font-size: 1.55rem;
-  font-weight: 500;
-  letter-spacing: 0.19em;
-  color: #69485f;
-  margin: 28px 0 16px;
-  animation: sakuraTextAppear 2s ease both;
-}
-
-.sk-splash-bar {
-  width: 90px;
-  height: 2px;
-  border-radius: 99px;
-  background: #dfcbd7;
-  overflow: hidden;
-  position: relative;
-}
-
-.sk-splash-bar::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, #a982a0, #e7c4ce, #a982a0);
-  animation: splashLoad 4.5s ease forwards;
-}
-
-.sk-splash-logo::before,
-.sk-splash-logo::after {
-  content: "✿";
-  position: absolute;
-  color: #c99daf;
-  font-size: 25px;
-  opacity: 0.55;
-  animation: sakuraPetalFloat 4s ease-in-out infinite;
-}
-
-.sk-splash-logo::before {
-  top: 28px;
-  left: -75px;
-}
-
-.sk-splash-logo::after {
-  content: "✧";
-  top: 85px;
-  right: -72px;
-  font-size: 30px;
-  animation-delay: 1s;
-}
-
-@keyframes sakuraLogoAppear {
-  from { opacity: 0; transform: translateY(18px) scale(0.94); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes sakuraFlowerGlow {
-  0%, 100% { box-shadow: 0 0 0 9px #ffffff80, 0 12px 40px #98758b35; }
-  50% { box-shadow: 0 0 0 13px #ffffff65, 0 12px 48px #98758b50; }
-}
-
-@keyframes sakuraTextAppear {
-  from { opacity: 0; letter-spacing: 0.32em; }
-  to { opacity: 1; letter-spacing: 0.19em; }
-}
-
-@keyframes sakuraPetalFloat {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-13px) rotate(18deg); }
-}
-
-@keyframes splashLoad {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(0); }
-}
-
-@keyframes splashFade {
-  to { opacity: 0; visibility: hidden; pointer-events: none; }
-}
-
-
 /* Top Bar & Header */
 .sk-top-bar {
   display: flex;
@@ -1280,35 +1165,81 @@ h1, h2, h3, strong {
 
 .sk-community-header {
   position: relative;
-  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 99px;
+  margin: -1px -1px 12px;
+  padding: 12px;
+  border-radius: 15px;
+  background:
+    linear-gradient(90deg, #fcf1ecf5 4%, #fcf1ecc4 58%, #f7d8e82c),
+    url("/sakura-community.webp") right center / cover no-repeat, #f8dae6;
 }
 
-.sk-community-header h1,
+.sk-community-header > svg {
+  width: 30px;
+  flex: none;
+  color: #861b46;
+}
+
+.sk-community-header p {
+  margin-top: 3px;
+  color: #662d49;
+  font-size: 0.79rem;
+}
+
 .sk-community h2 {
   color: #8c1d40;
   margin: 0;
 }
 
 .sk-community-header h1 {
-  font-size: clamp(1.55rem, 5vw, 2rem);
-  line-height: 1.15;
-  scroll-margin-top: 16px;
+  margin: 0;
+  color: #761b3d;
+  font: italic 400 clamp(1.75rem, 7vw, 2.45rem)/1.07 "DM Serif Display", Georgia, serif;
+  scroll-margin-top: 14px;
 }
 
-.sk-community-header h1 span {
-  display: block;
-  margin-bottom: 4px;
+.sk-community-views {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 14px;
 }
 
-.sk-community-header > .sk-sec-link {
-  margin-bottom: 10px;
+.sk-community-views button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-height: 60px;
+  padding: 7px 2px;
+  border: 1px solid #fff9f5;
+  border-radius: 12px;
+  background: linear-gradient(150deg, #fff5ec, #f3d9e3);
+  box-shadow: 0 2px 6px #58213d25;
+  color: #791d43;
+  font: 800 0.72rem/1.2 "Plus Jakarta Sans", sans-serif;
+  cursor: pointer;
 }
 
-.sk-community-header .sk-community-messages {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
+.sk-community-views button svg {
+  width: 21px;
+}
+
+.sk-community-views button[aria-pressed="true"] {
+  background: linear-gradient(145deg, #ad5076, #792b4d);
+  color: #fff9f7;
+}
+
+.sk-community h2.sk-community-feed-title {
+  color: #761b3d;
+  padding-left: 8px;
+  border-left: 4px solid #ba5f85;
+  font: italic 400 1.48rem/1.12 "DM Serif Display", Georgia, serif;
 }
 
 .sk-community-unread {
@@ -1397,11 +1328,39 @@ h1, h2, h3, strong {
 
 .sk-community .sk-community-composer,
 .sk-community .sk-community-post {
-  background: #fff !important;
+  background: linear-gradient(145deg, #fffaf5, #fff3f6) !important;
 }
 
 .sk-community-composer {
   padding: 14px;
+}
+
+.sk-community-composer-entry {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 35px minmax(0, 1fr);
+}
+
+.sk-community-composer-avatar {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  border: 1px solid #efd0dc;
+  border-radius: 50%;
+  background: #f9dbe8;
+}
+
+.sk-community-composer-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.sk-community-composer-avatar .sk-sakura-flower {
+  width: 80%;
+  height: auto;
 }
 
 .sk-community-composer textarea {
@@ -1490,7 +1449,6 @@ h1, h2, h3, strong {
 }
 
 .sk-community-post-actions button,
-.sk-community-discover,
 .sk-community-fan-profile {
   border: 0;
   background: transparent;
@@ -1508,12 +1466,6 @@ h1, h2, h3, strong {
 
 .sk-community-post-actions button[aria-pressed="true"] {
   color: #b82255;
-}
-
-.sk-community-discover {
-  display: block;
-  margin: 12px auto 0;
-  padding: 8px;
 }
 
 .sk-community-fan-avatar {
