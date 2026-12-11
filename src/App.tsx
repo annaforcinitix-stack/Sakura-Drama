@@ -5,7 +5,7 @@ import "./App.css";
 import "./SakuraPhase4.css";
 import { DramaSheet } from "./DramaSheet";
 import { DramaCatalog } from "./DramaCatalog";
-import { asianRegions, createCatalogApi, isAsianDrama, localDateString } from "./catalogData";
+import { asianRegions, createCatalogApi, excludedSeriesGenres, excludedSeriesKeywords, isAsianDrama, localDateString } from "./catalogData";
 import type { ActorDetails, TmdbTvItem } from "./catalogData";
 import { SakuraIntro } from "./SakuraIntro";
 import { SakuraLists, builtInLists } from "./SakuraLists";
@@ -25,7 +25,7 @@ export type CastMember = {
   knownFor?: string;
 };
 type ReviewItem = { author: string; content: string; rating?: number; };
-export type Drama = { id: number; genreIds?: number[]; title: string; country: string; episodes: number; image: string; backdrop?: string; firstAir?: string; nextAirDate?: string; nextEpNum?: number; description: string; score?: string; providers?: Provider[]; watchLink?: string; trailerKey?: string; cast?: CastMember[]; reviews?: ReviewItem[]; similar?: Drama[]; };
+export type Drama = { id: number; genreIds?: number[]; popularity?: number; title: string; country: string; episodes: number; image: string; backdrop?: string; firstAir?: string; nextAirDate?: string; nextEpNum?: number; description: string; score?: string; providers?: Provider[]; watchLink?: string; trailerKey?: string; cast?: CastMember[]; reviews?: ReviewItem[]; similar?: Drama[]; };
 type Prog = { watched: number; watchedList?: number[]; rating: number; mood?: string; note: string; favorite: boolean; watchlist: boolean; paused?: boolean; folders?: string[]; };
 type ChatMsg = {
   id: string;
@@ -1955,7 +1955,7 @@ const reportChatMessage = async (m: Pick<ChatMsg, "uid" | "id" | "text">, commun
     try {
       const params = new URLSearchParams({
         api_key: TMDB_KEY, language: "en-US", with_origin_country: asianRegions.join("|"),
-        without_genres: "16,99,10763,10764,10767", with_status: "0", sort_by: "popularity.desc",
+        without_genres: excludedSeriesGenres.join(","), without_keywords: excludedSeriesKeywords, with_status: "0", sort_by: "popularity.desc",
       });
       const response = await fetch(`${getTmdb()}/discover/tv?${params}`, { signal });
       if (!response.ok) throw new Error("Calendario non disponibile");
@@ -2026,7 +2026,7 @@ const reportChatMessage = async (m: Pick<ChatMsg, "uid" | "id" | "text">, commun
     const editorial = async (filters: Record<string, string>, dramaOnly = false) => {
       const params = new URLSearchParams({
         api_key: TMDB_KEY, language: "en-US", with_origin_country: asianRegions.join("|"),
-        without_genres: "16,10764,10767,10763,99",
+        without_genres: excludedSeriesGenres.join(","), without_keywords: excludedSeriesKeywords,
         ...(dramaOnly ? { with_genres: "18" } : {}), ...filters,
       });
       const response = await fetch(`${getTmdb()}/discover/tv?${params}`, { signal: controller.signal });
@@ -2040,10 +2040,10 @@ const reportChatMessage = async (m: Pick<ChatMsg, "uid" | "id" | "text">, commun
 
     setHomeLoading(true);
     const recommendationStart = new Date();
-    recommendationStart.setFullYear(recommendationStart.getFullYear() - 8);
+    recommendationStart.setFullYear(recommendationStart.getFullYear() - 2);
     const recommendations = editorial({
       sort_by: "popularity.desc",
-      "vote_count.gte": "30",
+      "vote_count.gte": "40",
       "vote_average.gte": "7",
       "first_air_date.gte": localDateString(recommendationStart),
       "first_air_date.lte": today,
@@ -2053,7 +2053,9 @@ const reportChatMessage = async (m: Pick<ChatMsg, "uid" | "id" | "text">, commun
         setTrending(items);
       })
       .catch(() => {});
-    const newReleases = editorial({ sort_by: "first_air_date.desc", "first_air_date.lte": today })
+    const recent = new Date();
+    recent.setDate(recent.getDate() - 44);
+    const newReleases = editorial({ sort_by: "popularity.desc", "first_air_date.gte": localDateString(recent), "first_air_date.lte": today })
       .then((items) => { if (!controller.signal.aborted) setLatest(items); })
       .catch(() => {});
     void Promise.allSettled([recommendations, newReleases]).then(() => {
@@ -2061,7 +2063,9 @@ const reportChatMessage = async (m: Pick<ChatMsg, "uid" | "id" | "text">, commun
     });
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    void editorial({ sort_by: "first_air_date.asc", "first_air_date.gte": localDateString(tomorrow) })
+    const nextMonth = new Date();
+    nextMonth.setDate(nextMonth.getDate() + 30);
+    void editorial({ sort_by: "first_air_date.asc", "first_air_date.gte": localDateString(tomorrow), "first_air_date.lte": localDateString(nextMonth) })
       .then((items) => { if (!controller.signal.aborted) setUpcoming(items.slice(0, 12)); })
       .catch(() => {});
     return () => controller.abort();
@@ -2495,11 +2499,18 @@ useEffect(() => {
         onToggleMusic={() => setIntroMusicEnabled((enabled) => !enabled)} />
 
       {nav === "Home" && (
-        <SakuraHome dramas={trending} latest={latest} loading={homeLoading} onNavigate={navigate}
-          progress={continueWatching.slice(0, 4)} onMark={(drama, episode) => updateEpisode(drama, episode, true)}
-          actorReleases={personal.actorReleases.slice(0, 5)} completed={completed}
-          onWatch={() => navigate("Watch")} onSearch={openCatalogSearch} onOpenDrama={openDrama} onReminders={openReminders} unreadReminders={reminderInbox.unread + personal.unread}
- />
+        <SakuraHome dramas={trending} loading={homeLoading} onCatalog={() => navigate("Discover")}
+          progress={continueWatching} saved={toStart}
+          actorWorks={personal.actorWorks.filter(({ drama }) => drama.firstAir && drama.firstAir <= localDateString(new Date()))}
+          excludedIds={new Set(myDramas.filter((drama) => {
+            const progress = getP(drama.id);
+            return progress.paused || progress.watched > 0;
+          }).map(({ id }) => id))}
+          loadEditorial={catalogApi.editorialDrama} loadMood={catalogApi.moodDramas} loadProviders={catalogApi.italianProviders}
+          onSave={(drama) => { saveDrama(drama); setP(drama.id, { watchlist: true }); }}
+          onMark={(drama, episode) => updateEpisode(drama, episode, true)}
+          onWatch={() => navigate("Watch")} onSearch={openCatalogSearch} onOpenDrama={openDrama}
+          onReminders={openReminders} unreadReminders={reminderInbox.unread + personal.unread} />
       )}
 
       {nav !== "Home" && (
@@ -2533,8 +2544,20 @@ useEffect(() => {
         onOpenDrama={openDrama} onOpenActor={openActor} />
 
       {nav === "News" && (
+        <>
         <SakuraNews loadNews={catalogApi.newsPage} loadPlatforms={catalogApi.newsPlatforms} latest={latest} upcoming={upcoming} airing={onAirShows} trailers={trailers}
           onOpenDrama={openDrama} onOpenCalendar={() => navigate("Calendar")} onOpenCatalog={() => navigate("Discover")} />
+        {personal.actorReleases.length > 0 && <section className="sk-card sk-personal-panel" aria-labelledby="sk-actor-releases">
+          <h2 id="sk-actor-releases">In arrivo con gli attori che segui</h2>
+          <ul className="sk-personal-events">
+            {personal.actorReleases.slice(0, 5).map(({ drama, actor }) => <li key={drama.id}>
+              <button type="button" className="sk-sec-link" onClick={() => void openDrama(drama)}>{drama.title}</button>
+              <span>Con {actor}</span>
+              <time dateTime={drama.firstAir}>{drama.firstAir?.split("-").reverse().join("/")}</time>
+            </li>)}
+          </ul>
+        </section>}
+        </>
       )}
             {nav === "Watch" && (
         <>

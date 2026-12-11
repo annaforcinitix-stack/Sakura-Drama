@@ -13,7 +13,8 @@ const seasons = [
   { value: "fall", label: "Autunno (ott–dic)" },
 ];
 const sortOptions = [
-  { value: catalogDefaults.sort, label: "Più recenti" },
+  { value: catalogDefaults.sort, label: "Più popolari dell’ultimo anno" },
+  { value: "first_air_date.desc", label: "Più recenti" },
   { value: "first_air_date.asc", label: "Meno recenti" },
   { value: "popularity.desc", label: "Popolarità" },
   { value: "vote_average.desc", label: "Voto più alto" },
@@ -309,8 +310,14 @@ export function DramaCatalog({ active, featuredDramas, followedActors, api, sear
       )}
 
       {!actorMode && <section aria-labelledby="sk-catalog-results" aria-busy={titles.loading}>
+        {!criteria.query && <div className="sk-catalog-sections" role="group" aria-label="Ordine dei titoli">
+          <button type="button" aria-pressed={criteria.filters.sort === catalogDefaults.sort}
+            onClick={() => applyFilters({ ...draft, sort: catalogDefaults.sort })}>In evidenza</button>
+          <button type="button" aria-pressed={criteria.filters.sort === "first_air_date.desc"}
+            onClick={() => applyFilters({ ...draft, sort: "first_air_date.desc" })}>Ultime uscite</button>
+        </div>}
         <header className="sk-catalog-section-head">
-          <h2 id="sk-catalog-results">{criteria.query ? `Risultati per “${criteria.query}”` : hasFilters ? "Risultati" : "Novità in catalogo"}</h2>
+          <h2 id="sk-catalog-results">{criteria.query ? `Risultati per “${criteria.query}”` : criteria.filters.sort === "first_air_date.desc" ? "Novità in catalogo" : hasFilters ? "Risultati" : "Drama popolari dell’ultimo anno"}</h2>
           {(hasFilters || criteria.query) && <button type="button" className="sk-catalog-link" onClick={clearFilters}>Azzera</button>}
         </header>
         {titles.results.length > 0 && (

@@ -386,3 +386,19 @@
 .sk-personal-panel { margin-top: 14px; }
 .sk-personal-events li { display: grid; justify-items: start; gap: 3px; font-size: .82rem; }
 .sk-pick-reason { display: block; font: 600 .65rem/1.2 var(--sakura-font-body); }
+
+.sk-home-masthead {
+  padding-inline: var(--home-edge);
+  background: var(--sakura-burgundy-800);
+  color: var(--sakura-ivory);
+}
+
+.sk-picker-panel { margin-inline: var(--home-edge); padding: 12px; }
+.sk-picker-controls { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 6px; }
+.sk-picker-controls button[aria-pressed="true"] { background: var(--sakura-burgundy-800); color: var(--sakura-ivory); }
+.sk-picker-controls button:disabled { opacity: .68; cursor: default; }
+.sk-picker-result { display: flex; align-items: flex-start; gap: 10px; padding-block: 8px; }
+.sk-picker-result > div { min-width: 0; overflow-wrap: anywhere; }
+.sk-picker-result img { width: 62px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 8px; }
+.sk-picker-result p, .sk-picker-result small { margin-top: 3px; color: var(--sakura-color-text-muted); }
+.sk-home-editorial-note { margin: 5px 2px 0; font-size: .73rem; color: var(--sakura-color-text-muted); overflow-wrap: anywhere; }

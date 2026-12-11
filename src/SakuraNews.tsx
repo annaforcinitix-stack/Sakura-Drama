@@ -89,7 +89,8 @@ export function SakuraNews({ loadNews, loadPlatforms, latest, upcoming, airing, 
   const today = localDateString(new Date());
   const todayShows = airing.filter((drama) => drama.nextAirDate === today);
   const sources = [
-    ["Uscite", latest.filter((drama) => drama.firstAir && drama.firstAir <= today).slice(0, 12)],
+    ["Uscite", latest.filter((drama) => drama.firstAir && drama.firstAir <= today)
+      .sort((a, b) => (b.firstAir ?? "").localeCompare(a.firstAir ?? "")).slice(0, 12)],
     ["Annunci", upcoming.filter((drama) => drama.firstAir && drama.firstAir > today)],
     ["On Air", todayShows],
     ["Trailer", trailers],
