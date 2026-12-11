@@ -120,6 +120,8 @@ function CatalogPoster({ title, onOpenDrama }: { title: CatalogTitle; onOpenDram
 
 type CatalogProps = {
   active: boolean;
+  featuredDramas: Drama[];
+  followedActors: { id: number; name: string }[];
   api: ReturnType<typeof createCatalogApi>;
   searchInput: Ref<HTMLInputElement>;
   imageUrl: (path: string, size?: string) => string;
@@ -127,7 +129,8 @@ type CatalogProps = {
   onOpenActor: (actor: CastMember) => void;
 };
 
-export function DramaCatalog({ active, api, searchInput, imageUrl, onOpenDrama, onOpenActor }: CatalogProps) {
+export function DramaCatalog({ active, featuredDramas, followedActors, api, searchInput, imageUrl, onOpenDrama, onOpenActor }: CatalogProps) {
+  const [actorMode, setActorMode] = useState(false);
   const [draftQuery, setDraftQuery] = useState("");
   const [draft, setDraft] = useState(catalogDefaults);
   const [criteria, setCriteria] = useState({ query: "", filters: catalogDefaults });
@@ -139,8 +142,11 @@ export function DramaCatalog({ active, api, searchInput, imageUrl, onOpenDrama, 
     api.queryPage(criteria.query, criteria.filters, page, signal), [api, criteria]);
   const loadActors = useCallback((page: number, signal: AbortSignal) =>
     api.searchActors(criteria.query, page, signal), [api, criteria.query]);
-  const titles = usePagedResults(active, loadTitles);
+  const loadFeatured = useCallback((_: number, signal: AbortSignal) => api.featuredActors(featuredDramas, signal), [api, featuredDramas]);
+  const titles = usePagedResults(active && !actorMode, loadTitles);
+  const featured = usePagedResults(active && actorMode && !criteria.query && featuredDramas.length > 0, loadFeatured);
   const actors = usePagedResults(active && !!criteria.query, loadActors);
+  const actorResults = criteria.query ? actors : featured;
   const hasFilters = Object.keys(catalogDefaults).some((key) => {
     const field = key as keyof CatalogFilters;
     return criteria.filters[field] !== catalogDefaults[field];
@@ -161,6 +167,11 @@ export function DramaCatalog({ active, api, searchInput, imageUrl, onOpenDrama, 
     return true;
   };
 
+  const clearSearch = () => {
+    setDraftQuery("");
+    setCriteria((current) => current.query ? { ...current, query: "" } : current);
+  };
+
   const clearFilters = () => {
     setDraftQuery("");
     setDraft(catalogDefaults);
@@ -173,19 +184,31 @@ export function DramaCatalog({ active, api, searchInput, imageUrl, onOpenDrama, 
         <SakuraIcon name="drama" />
         <h1 id="sk-catalog-title">Drama</h1>
       </header>
-      <form className="sk-catalog-search" onSubmit={(event) => { event.preventDefault(); applyFilters(); }}>
-        <label className="sk-catalog-search-input">
+      <div className="sk-catalog-sections" role="group" aria-label="Esplora catalogo">
+        <button type="button" aria-pressed={!actorMode} onClick={() => setActorMode(false)}>Titoli</button>
+        <button type="button" aria-pressed={actorMode} onClick={() => setActorMode(true)}>Attori</button>
+      </div>
+      <form className="sk-catalog-search" onSubmit={(event) => { event.preventDefault();
+        if (actorMode) setCriteria((current) => ({ ...current, query: draftQuery.trim().replace(/\s+/g, " ") }));
+        else applyFilters(); }}>
+        <div className="sk-catalog-search-input">
           <SakuraIcon name="search" />
-          <input ref={searchInput} type="search" aria-label="Cerca drama e attori"
-            placeholder="Titolo internazionale, originale o attore…" value={draftQuery} onChange={(event) => setDraftQuery(event.target.value)} />
-        </label>
+          <input ref={searchInput} type="search" aria-label={actorMode ? "Cerca attori" : "Cerca drama e attori"}
+            placeholder={actorMode ? "Nome originale o internazionale…" : "Titolo internazionale, originale o attore…"} value={draftQuery} onChange={(event) => {
+              if (!event.target.value) clearSearch();
+              else setDraftQuery(event.target.value);
+            }} />
+          {(draftQuery || criteria.query) && <button type="button" className="sk-catalog-clear-search"
+            aria-label="Cancella ricerca" onClick={clearSearch}>×</button>}
+        </div>
         <button type="submit" className="sk-catalog-button">Cerca</button>
-        <button type="button" className="sk-catalog-button sk-catalog-filter-button" aria-label="Filtri"
+        {!actorMode && <button type="button" className="sk-catalog-button sk-catalog-filter-button" aria-label="Filtri"
           aria-expanded={showFilters} aria-controls="sk-catalog-filters" onClick={() => setShowFilters((visible) => !visible)}>
           <SakuraIcon name="filter" />
-        </button>
+        </button>}
       </form>
 
+      {!actorMode && <>
       <div className="sk-catalog-sections" role="group" aria-label="Sezioni catalogo">
         {catalogSections.map(({ value, label }) => (
           <button type="button" key={value} aria-pressed={criteria.filters.section === value}
@@ -196,10 +219,10 @@ export function DramaCatalog({ active, api, searchInput, imageUrl, onOpenDrama, 
       </div>
 
       <div className="sk-catalog-regions" role="group" aria-label="Regioni">
-        {[...quickCountries, { value: "other", label: "Altre regioni", icon: "🌏" }].map(({ value, label, icon }) => (
+        {[...quickCountries.filter(({ value }) => !value), ...quickCountries.filter(({ value }) => value),
+          { value: "other", label: "Altre regioni" }].map(({ value, label }) => (
           <button type="button" key={value} aria-pressed={criteria.filters.country === value}
             onClick={() => applyFilters({ ...draft, country: value })}>
-            <span aria-hidden="true">{icon}</span>
             {label}
           </button>
         ))}
@@ -247,11 +270,23 @@ export function DramaCatalog({ active, api, searchInput, imageUrl, onOpenDrama, 
         </div>
       </section>
 
-      {!!criteria.query && (actors.results.length > 0 || actors.hasMore || actors.error || actors.loading) && (
-        <section aria-labelledby="sk-catalog-actors" aria-busy={actors.loading}>
-          <header className="sk-catalog-section-head"><h2 id="sk-catalog-actors">Attori trovati</h2></header>
+      </>}
+
+      {actorMode && !criteria.query && followedActors.length > 0 && (
+        <section aria-labelledby="sk-followed-actors">
+          <header className="sk-catalog-section-head"><h2 id="sk-followed-actors">Attori che segui</h2></header>
+          <div className="sk-catalog-sections">
+            {followedActors.map((actor) => <button key={actor.id} type="button"
+              onClick={() => onOpenActor({ ...actor, profile_path: "" })}>{actor.name}</button>)}
+          </div>
+        </section>
+      )}
+
+      {(actorMode || (!!criteria.query && (actors.results.length > 0 || actors.hasMore || actors.error || actors.loading))) && (
+        <section aria-labelledby="sk-catalog-actors" aria-busy={actorResults.loading}>
+          <header className="sk-catalog-section-head"><h2 id="sk-catalog-actors">{criteria.query ? "Attori trovati" : "Dal cast dei drama in evidenza"}</h2></header>
           <ul className="sk-catalog-actors">
-            {actors.results.map((actor) => (
+            {actorResults.results.map((actor) => (
               <li key={actor.id}>
                 <button type="button" onClick={() => onOpenActor(actor)}>
                   {actor.profile_path ? <img src={imageUrl(actor.profile_path, "w185")} alt="" loading="lazy" /> : <SakuraIcon name="profile" />}
@@ -261,17 +296,19 @@ export function DramaCatalog({ active, api, searchInput, imageUrl, onOpenDrama, 
               </li>
             ))}
           </ul>
-          {actors.loading && <p className="sk-catalog-muted" role="status">Ricerca degli attori…</p>}
-          {actors.error && <p className="sk-catalog-muted" role="alert">Impossibile caricare gli attori.</p>}
-          {(actors.hasMore || actors.error) && (
-            <button type="button" className="sk-catalog-button sk-catalog-more" disabled={actors.loading} onClick={actors.loadNext}>
-              {actors.error ? "Riprova la ricerca di attori" : "Carica altri attori"}
+          {!actorResults.loading && !actorResults.error && !actorResults.results.length &&
+            <p className="sk-catalog-muted">{criteria.query ? "Nessun attore trovato." : "Cerca un attore per nome."}</p>}
+          {actorResults.loading && <p className="sk-catalog-muted" role="status">Ricerca degli attori…</p>}
+          {actorResults.error && <p className="sk-catalog-muted" role="alert">Impossibile caricare gli attori.</p>}
+          {(actorResults.hasMore || actorResults.error) && (
+            <button type="button" className="sk-catalog-button sk-catalog-more" disabled={actorResults.loading} onClick={actorResults.loadNext}>
+              {actorResults.error ? "Riprova la ricerca di attori" : "Carica altri attori"}
             </button>
           )}
         </section>
       )}
 
-      <section aria-labelledby="sk-catalog-results" aria-busy={titles.loading}>
+      {!actorMode && <section aria-labelledby="sk-catalog-results" aria-busy={titles.loading}>
         <header className="sk-catalog-section-head">
           <h2 id="sk-catalog-results">{criteria.query ? `Risultati per “${criteria.query}”` : hasFilters ? "Risultati" : "Novità in catalogo"}</h2>
           {(hasFilters || criteria.query) && <button type="button" className="sk-catalog-link" onClick={clearFilters}>Azzera</button>}
@@ -291,7 +328,7 @@ export function DramaCatalog({ active, api, searchInput, imageUrl, onOpenDrama, 
             {titles.error ? "Riprova" : "Carica altri titoli"}
           </button>
         )}
-      </section>
+      </section>}
 
 
     </section>

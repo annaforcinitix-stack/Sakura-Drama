@@ -1,3 +1,5 @@
+import { WatchProgress } from "./WatchProgress";
+import type { ProgressItem } from "./WatchProgress";
 import { localDateString } from "./catalogData";
 import { useEffect, useState } from "react";
 import type { Drama } from "./App";
@@ -59,6 +61,11 @@ export function SakuraMasthead({ onSearch, onReminders, unreadReminders, home = 
 type SakuraHomeProps = {
   dramas: Drama[];
   latest: Drama[];
+  progress: ProgressItem[];
+  completed: Drama[];
+  actorReleases: { drama: Drama; actor: string }[];
+  onWatch: () => void;
+  onMark: (drama: Drama, episode: number) => void;
   loading: boolean;
   onNavigate: (page: "Discover" | "Ost" | "Calendar" | "News") => void;
   onSearch: () => void;
@@ -67,7 +74,7 @@ type SakuraHomeProps = {
   onOpenDrama: (drama: Drama) => void;
 };
 
-export function SakuraHome({ dramas, latest, loading, onNavigate, onSearch, onOpenDrama, onReminders, unreadReminders }: SakuraHomeProps) {
+export function SakuraHome({ dramas, latest, progress, completed, actorReleases, onWatch, onMark, loading, onNavigate, onSearch, onOpenDrama, onReminders, unreadReminders }: SakuraHomeProps) {
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const now = new Date();
@@ -89,7 +96,14 @@ export function SakuraHome({ dramas, latest, loading, onNavigate, onSearch, onOp
   const slideCount = Math.min(3, Math.max(1, banner.length - 3), banner.length);
   const featuredTitles = banner.slice(0, slideCount);
   const featuredIds = new Set(featuredTitles.map((drama) => drama.id));
-  const remaining = daily.filter((drama) => !featuredIds.has(drama.id));
+  const completedIds = new Set(completed.map(({ id }) => id));
+  const suggestedBy = new Map<number, string>();
+  const remaining = daily.filter((drama) => !featuredIds.has(drama.id) && !completedIds.has(drama.id));
+  for (const drama of remaining) {
+    const related = completed.find((item) => item.genreIds?.some((genre) => genre !== 18 && drama.genreIds?.includes(genre)));
+    if (related) suggestedBy.set(drama.id, related.title);
+  }
+  remaining.sort((a, b) => Number(suggestedBy.has(b.id)) - Number(suggestedBy.has(a.id)));
   const countries = new Set<string>();
   const firstPerCountry = remaining.filter((drama) => {
     if (!drama.country || countries.has(drama.country)) return false;
@@ -148,6 +162,24 @@ export function SakuraHome({ dramas, latest, loading, onNavigate, onSearch, onOp
         )}
       </section>
 
+      {progress.length > 0 && <section className="sk-home-shelf sk-home-personal" aria-labelledby="sk-home-continue">
+        <header className="sk-home-shelf-head"><h2 id="sk-home-continue">Continua a guardare</h2>
+          <button type="button" onClick={onWatch}>Da vedere →</button>
+        </header>
+        <WatchProgress items={progress} onOpen={onOpenDrama} onMark={onMark} />
+      </section>}
+
+      {actorReleases.length > 0 && <section className="sk-home-shelf sk-home-personal" aria-labelledby="sk-home-actor-releases">
+        <header className="sk-home-shelf-head"><h2 id="sk-home-actor-releases">In arrivo con gli attori che segui</h2></header>
+        <ul className="sk-personal-events">
+          {actorReleases.map(({ drama, actor }) => <li key={drama.id}>
+            <button type="button" className="sk-sec-link" onClick={() => onOpenDrama(drama)}>{drama.title}</button>
+            <span>Con {actor}</span>
+            <time dateTime={drama.firstAir}>{drama.firstAir?.split("-").reverse().join("/")}</time>
+          </li>)}
+        </ul>
+      </section>}
+
       {([
         ["Da non perdere", picks, "picks"],
         ["Nuove uscite", releases, "releases"],
@@ -163,7 +195,7 @@ export function SakuraHome({ dramas, latest, loading, onNavigate, onSearch, onOp
                 <li key={drama.id}>
                   <button type="button" className="sk-home-poster" onClick={() => onOpenDrama(drama)}>
                     <img src={drama.image || drama.backdrop} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.hidden = true; }} />
-                    <span className="sk-home-card-caption"><span className="sk-home-card-title">{drama.title}</span></span>
+                    <span className="sk-home-card-caption"><span className="sk-home-card-title">{drama.title}</span>{key === "picks" && suggestedBy.has(drama.id) && <small className="sk-pick-reason">Genere in comune con {suggestedBy.get(drama.id)}</small>}</span>
                   </button>
                 </li>
               ))}

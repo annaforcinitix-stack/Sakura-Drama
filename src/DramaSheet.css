@@ -215,17 +215,63 @@ body.sk-drama-open {
   padding: 12px;
 }
 
-.sk-drama-library select {
-  max-width: 100%;
-  margin: 5px 0 9px;
-  padding: 8px;
+.sk-drama-folder-picker { width: min(100%, 300px); margin-block: 8px 10px; }
+.sk-drama-folder-picker summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--sakura-color-border);
+  border-radius: 9px;
+  background: var(--sakura-color-surface-soft);
+  color: var(--sakura-burgundy-800);
+  font-size: .82rem;
+  cursor: pointer;
+  list-style: none;
+}
+.sk-drama-folder-picker summary::-webkit-details-marker { display: none; }
+.sk-drama-folder-picker summary::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-inline-end: 1px solid;
+  border-block-end: 1px solid;
+  transform: rotate(45deg);
+}
+.sk-drama-folder-picker[open] summary::after { transform: rotate(225deg); }
+.sk-drama-folder-options {
+  max-height: 180px;
+  margin-top: 4px;
+  padding: 4px;
+  overflow-y: auto;
   border: 1px solid var(--sakura-color-border);
   border-radius: 9px;
   background: var(--sakura-ivory);
-  color: var(--sakura-burgundy-800);
-  font: inherit;
-  font-size: .8rem;
 }
+.sk-drama-folder-options button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sakura-burgundy-800);
+  font-size: .82rem;
+  font-weight: 700;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.sk-drama-folder-options button:hover { background: var(--sakura-color-surface-soft); }
+.sk-drama-folder-options svg { flex: 0 0 15px; width: 15px; }
+.sk-drama-folder-empty { margin: 6px; font-size: .8rem; }
+.sk-drama-folder-options button ~ .sk-drama-folder-empty { display: none; }
 
 .sk-drama-inline-link {
   color: #842b50;

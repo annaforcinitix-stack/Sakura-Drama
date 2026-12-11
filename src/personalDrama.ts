@@ -1,0 +1,92 @@
+import { useEffect, useState } from "react";
+import type { Drama } from "./App";
+import { localDateString } from "./catalogData";
+import type { ActorDetails, createCatalogApi } from "./catalogData";
+
+type Preferences = { episodes: number[]; actors: { id: number; name: string }[]; read: string[] };
+const empty: Preferences = { episodes: [], actors: [], read: [] };
+type Episode = { season_number: number; episode_number: number; air_date: string };
+type Schedule = { next?: Episode; last?: Episode; episodes?: number };
+type ActorRelease = { drama: ActorDetails["works"][number]; actor: string };
+
+export function usePersonalDrama(uid: string, watchedIds: string, api: ReturnType<typeof createCatalogApi>) {
+  const key = `sakura:personal-drama:${uid}`;
+  const [stored, setStored] = useState<{ key: string; value: Preferences }>();
+  const [schedule, setSchedule] = useState<Record<number, Schedule>>({});
+  const [actorData, setActorData] = useState<Record<number, ActorDetails>>();
+  const prefs = stored?.key === key ? stored.value : empty;
+  const ids = prefs.episodes.join(",");
+  const actors = prefs.actors.map(({ id }) => id).join(",");
+  const today = localDateString(new Date());
+
+  useEffect(() => {
+    let value = empty;
+    try {
+      const parsed = JSON.parse(localStorage.getItem(key) || "null");
+      if (Array.isArray(parsed?.episodes) && Array.isArray(parsed?.actors) && Array.isArray(parsed?.read)) value = parsed;
+    } catch {}
+    setStored({ key, value });
+  }, [key]);
+
+  useEffect(() => {
+    if (!uid) return;
+    const controller = new AbortController();
+    const series = [...new Set([watchedIds, ids].filter(Boolean).join(",").split(",").filter(Boolean).map(Number))];
+    async function load() {
+      for (let index = 0; index < series.length && !controller.signal.aborted; index += 4) {
+        const batch = await Promise.allSettled(series.slice(index, index + 4).map(async (id) =>
+          [id, await api.episodeSchedule(id, controller.signal)] as const));
+        if (!controller.signal.aborted) setSchedule((current) => ({ ...current, ...Object.fromEntries(batch.flatMap((item) =>
+          item.status === "fulfilled" ? [item.value] : [])) }));
+      }
+    }
+    void load();
+    window.addEventListener("focus", load);
+    return () => { controller.abort(); window.removeEventListener("focus", load); };
+  }, [uid, watchedIds, ids, api]);
+
+  useEffect(() => {
+    if (!uid || !actors) return;
+    const controller = new AbortController();
+    const followedIds = actors.split(",").map(Number);
+    async function load() {
+      for (let index = 0; index < followedIds.length && !controller.signal.aborted; index += 4) {
+        const batch = await Promise.allSettled(followedIds.slice(index, index + 4).map(async (id) =>
+          [id, await api.actorDetails(id, controller.signal)] as const));
+        if (!controller.signal.aborted) setActorData((current) => ({ ...current, ...Object.fromEntries(batch.flatMap((item) =>
+          item.status === "fulfilled" ? [item.value] : [])) }));
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [uid, actors, api]);
+
+  const actorReleases = [...new Map<number, ActorRelease>(prefs.actors.flatMap(({ id, name }) =>
+    (actorData?.[id]?.works || []).filter((drama) => drama.firstAir && drama.firstAir >= today)
+      .map((drama) => [drama.id, { drama, actor: name }] as const))).values()]
+    .sort((a, b) => (a.drama.firstAir || "").localeCompare(b.drama.firstAir || ""));
+  const episodes = prefs.episodes.flatMap((id) => {
+    const details = schedule[id];
+    const episode = details?.last?.air_date === today ? details.last : details?.next;
+    return episode?.air_date && episode.air_date >= today
+      ? [{ ...episode, id, key: `${id}:${episode.season_number}:${episode.episode_number}:${episode.air_date}` }] : [];
+  }).sort((a, b) => a.air_date.localeCompare(b.air_date));
+  const unread = episodes.filter(({ key }) => !prefs.read.includes(key));
+
+  function save(value: Preferences) {
+    setStored({ key, value });
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+  }
+
+  return {
+    episodes, unread: unread.length, actorReleases, followedActors: prefs.actors,
+    followsEpisode: (id: number) => prefs.episodes.includes(id),
+    toggleEpisode: (id: number) => save({ ...prefs, episodes: prefs.episodes.includes(id)
+      ? prefs.episodes.filter((item) => item !== id) : [...prefs.episodes, id] }),
+    toggleActor: (id: number, name: string) => save({ ...prefs, actors: prefs.actors.some((item) => item.id === id)
+      ? prefs.actors.filter((item) => item.id !== id) : [...prefs.actors, { id, name }] }),
+    markRead: () => { if (unread.length) save({ ...prefs, read: [...prefs.read, ...unread.map(({ key }) => key)].slice(-250) }); },
+    upcoming: (drama: Drama) => schedule[drama.id]?.next,
+    episodeCount: (drama: Drama) => Math.max(drama.episodes, schedule[drama.id]?.episodes || 0),
+  };
+}
