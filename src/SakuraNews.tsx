@@ -9,7 +9,7 @@ type Category = NewsCategory;
 const defaults: NewsFilters = { regions: [], section: "", period: "", genre: "", providers: [] };
 const sections = [
   ["", "Tutte"], ["drama", "Drama"], ["bl", "BL – Boys Love"], ["gl", "GL – Girls Love"],
-  ["anime", "Anime"], ["film", "Film"], ["special", "Speciali e miniserie"],
+  ["film", "Film"], ["special", "Speciali e miniserie"],
 ];
 const periods = [["", "Tutti i periodi"], ["today", "Oggi"], ["week", "Questa settimana"], ["month", "Questo mese"], ["upcoming", "Prossime uscite"]];
 

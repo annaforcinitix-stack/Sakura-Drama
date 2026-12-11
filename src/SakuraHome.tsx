@@ -45,7 +45,7 @@ export function SakuraMasthead({ onSearch, onReminders, unreadReminders, home = 
     <header className={home ? "sk-home-header" : "sk-home-header sk-catalog-masthead"}>
       <Brand className="sk-home-logo"><SakuraFlower /><span>Sakura<small>Universe</small></span></Brand>
       <div className="sk-home-tools">
-        <button type="button" onClick={onSearch} aria-label="Cerca drama, anime e attori"><SakuraIcon name="search" /></button>
+        <button type="button" onClick={onSearch} aria-label="Cerca drama e attori"><SakuraIcon name="search" /></button>
         <button type="button" className="sk-reminder-bell" onClick={onReminders}
           aria-label={unreadReminders === 1 ? "Promemoria, un nuovo avviso" : unreadReminders > 1 ? `Promemoria, ${unreadReminders} nuovi avvisi` : "Promemoria"}>
           <SakuraIcon name="bell" />

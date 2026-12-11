@@ -97,10 +97,6 @@ function CatalogSelect({ label, all, value, options, onChange }: {
   );
 }
 
-function sectionGenres(section: string) {
-  return section === "anime" || section === "film" ? genres : genres.filter(({ value }) => value !== "16");
-}
-
 function CatalogPoster({ title, onOpenDrama }: { title: CatalogTitle; onOpenDrama: (drama: Drama) => void }) {
   const artwork = title.image || title.backdrop;
   const content = <>
@@ -180,7 +176,7 @@ export function DramaCatalog({ active, api, searchInput, imageUrl, onOpenDrama, 
       <form className="sk-catalog-search" onSubmit={(event) => { event.preventDefault(); applyFilters(); }}>
         <label className="sk-catalog-search-input">
           <SakuraIcon name="search" />
-          <input ref={searchInput} type="search" aria-label="Cerca drama, anime e attori"
+          <input ref={searchInput} type="search" aria-label="Cerca drama e attori"
             placeholder="Titolo internazionale, originale o attore…" value={draftQuery} onChange={(event) => setDraftQuery(event.target.value)} />
         </label>
         <button type="submit" className="sk-catalog-button">Cerca</button>
@@ -218,7 +214,7 @@ export function DramaCatalog({ active, api, searchInput, imageUrl, onOpenDrama, 
               onChange={(event) => setField("year", event.target.value)} />
           </label>
           <CatalogSelect label="Stagione" all="Tutte le stagioni" value={draft.season} options={seasons} onChange={(value) => setField("season", value)} />
-          <CatalogSelect label="Genere" all="Tutti i generi" value={draft.genre} options={sectionGenres(draft.section)} onChange={(value) => setField("genre", value)} />
+          <CatalogSelect label="Genere" all="Tutti i generi" value={draft.genre} options={genres} onChange={(value) => setField("genre", value)} />
           <CatalogSelect label="Piattaforma (Italia)" all="Tutte le piattaforme" value={draft.provider} options={platforms} onChange={(value) => setField("provider", value)} />
           {draft.section !== "film" && <CatalogSelect label="Stato" all="Tutti gli stati" value={draft.status} options={broadcastStatuses} onChange={(value) => setField("status", value)} />}
           {draftQuery.trim() ? <p className="sk-catalog-muted">La ricerca per nome usa l’ordine di rilevanza.</p>
@@ -241,7 +237,7 @@ export function DramaCatalog({ active, api, searchInput, imageUrl, onOpenDrama, 
           </div>
         </header>
         <div className="sk-catalog-genres">
-          {sectionGenres(criteria.filters.section).slice(0, showAllGenres ? undefined : 4).map(({ value, label, art }) => (
+          {genres.slice(0, showAllGenres ? undefined : 4).map(({ value, label, art }) => (
             <button type="button" key={value} aria-pressed={criteria.filters.genre === value}
               onClick={() => applyFilters({ ...draft, genre: criteria.filters.genre === value ? "" : value })}>
               {art && <img src={`/sakura-genres/${art}.webp`} alt="" />}
