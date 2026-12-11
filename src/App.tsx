@@ -3642,11 +3642,11 @@ useEffect(() => {
                   </div>
           </div>
           </div>
-
+</div>
           </>
         )}
         {nav === "Community" && (
-
+<>
         <div style={{ position: "relative", marginBottom: "56px" }}>
           
           
