@@ -18,8 +18,8 @@ body.sk-drama-open {
 }
 
 .sk-drama-panel {
-  --drama-paper: #fff8f1;
-  --drama-ink: #512538;
+  --drama-paper: var(--sakura-ivory);
+  --drama-ink: var(--sakura-burgundy-800);
   width: 100%;
   max-width: 640px;
   min-height: 100%;
@@ -67,7 +67,7 @@ body.sk-drama-open {
 }
 
 .sk-drama-header h2 {
-  font: 400 clamp(1.7rem, 6vw, 2.75rem)/1.08 "DM Serif Display", Georgia, serif;
+  font: 400 clamp(1.7rem, 6vw, 2.75rem)/1.08 var(--sakura-font-display);
   margin: 0 0 6px;
   overflow-wrap: anywhere;
 }
@@ -114,11 +114,11 @@ body.sk-drama-open {
   justify-content: center;
   min-height: 37px;
   padding: 6px 12px;
-  border: 1px solid #e6c6d3;
+  border: 1px solid var(--sakura-color-border);
   border-radius: 9px;
-  background: #fbecf3;
-  color: #742647;
-  font: 700 .78rem/1.25 "Plus Jakarta Sans", system-ui, sans-serif;
+  background: var(--sakura-color-surface-soft);
+  color: var(--sakura-burgundy-800);
+  font: 700 .78rem/1.25 var(--sakura-font-body);
   text-align: center;
   text-decoration: none;
   cursor: pointer;
@@ -126,8 +126,8 @@ body.sk-drama-open {
 
 .sk-drama-primary,
 .sk-drama-link[aria-pressed="true"] {
-  border-color: #82405d;
-  background: #82405d;
+  border-color: var(--sakura-color-primary);
+  background: var(--sakura-color-primary);
   color: #fff9f4;
 }
 
@@ -145,13 +145,13 @@ body.sk-drama-open {
 
 .sk-drama-nav button {
   padding-inline: 3px;
-  background: #fffaf5;
+  background: var(--sakura-ivory);
 }
 
 .sk-drama-section-title {
   margin: 0 0 5px;
-  color: #732443;
-  font: 400 1.19rem/1.1 "DM Serif Display", Georgia, serif;
+  color: var(--sakura-burgundy-800);
+  font: 400 1.19rem/1.1 var(--sakura-font-display);
   scroll-margin-top: 15px;
 }
 
@@ -180,7 +180,7 @@ body.sk-drama-open {
   border: 0;
   background: transparent;
   color: #553246;
-  font: 700 .7rem/1.3 "Plus Jakarta Sans", system-ui, sans-serif;
+  font: 700 .7rem/1.3 var(--sakura-font-body);
   overflow-wrap: anywhere;
   cursor: pointer;
 }
@@ -207,8 +207,8 @@ body.sk-drama-open {
 }
 
 .sk-drama-panel .sk-card {
-  background: #fffaf6 !important;
-  border-color: #e8cdd8 !important;
+  background: var(--sakura-ivory) !important;
+  border-color: var(--sakura-color-border) !important;
 }
 
 .sk-drama-library {
@@ -219,10 +219,10 @@ body.sk-drama-open {
   max-width: 100%;
   margin: 5px 0 9px;
   padding: 8px;
-  border: 1px solid #e8cdd8;
+  border: 1px solid var(--sakura-color-border);
   border-radius: 9px;
-  background: #fff8f7;
-  color: #742647;
+  background: var(--sakura-ivory);
+  color: var(--sakura-burgundy-800);
   font: inherit;
   font-size: .8rem;
 }
@@ -244,7 +244,7 @@ body.sk-drama-open {
   padding: 17px;
   border: 1px solid #f1d8e4;
   border-radius: 17px;
-  background: #fff8f2;
+  background: var(--sakura-ivory);
   color: #632740;
 }
 
@@ -258,9 +258,4 @@ body.sk-drama-open {
   color: #732840;
   font: inherit;
   font-weight: 800;
-}
-
-.sk-profile-links .sk-profile-install {
-  background: #82405d !important;
-  color: #fff9f4 !important;
 }

@@ -1,0 +1,65 @@
+.sk-ost-page { padding-block: 4px 12px; }
+.sk-ost-player,
+.sk-ost-tracks li {
+  background: var(--sakura-ivory);
+  color: var(--sakura-burgundy-800);
+  border: 1px solid var(--sakura-color-border);
+  border-radius: var(--sakura-radius-md);
+}
+.sk-ost-player { overflow: hidden; box-shadow: var(--sakura-shadow-soft); }
+.sk-ost-player > :is(img, iframe) {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 0;
+  background: var(--sakura-color-surface-soft);
+}
+.sk-ost-player-copy { padding: 12px; }
+.sk-ost-player-copy h2 { font-size: 1.65rem; line-height: 1.15; }
+.sk-ost-player-links { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 9px; }
+.sk-ost-player-links a { color: inherit; padding: 6px; font-size: .79rem; }
+.sk-ost-tracks { display: grid; gap: 6px; margin-top: 10px; list-style: none; }
+.sk-ost-tracks li { display: flex; align-items: center; min-width: 0; }
+.sk-ost-track {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sk-ost-track[aria-pressed="true"] { background: var(--sakura-color-surface-soft); }
+.sk-ost-track img { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; }
+.sk-ost-track span { overflow-wrap: anywhere; }
+.sk-ost-track small { display: block; color: var(--sakura-color-text-muted); }
+.sk-ost-action {
+  flex: 0 0 42px;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+}
+.sk-ost-action svg { width: 19px; }
+.sk-ost-action[aria-pressed="true"] svg { fill: var(--sakura-rose-100); stroke: var(--sakura-color-primary); }
+.sk-ost-playlists { display: grid; gap: 8px; margin-top: 12px; }
+.sk-ost-playlists form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sk-ost-playlists :is(input, select) {
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px;
+  border: 1px solid var(--sakura-color-border);
+  border-radius: var(--sakura-radius-sm);
+  background: var(--sakura-ivory);
+  color: var(--sakura-burgundy-800);
+}
+.sk-ost-playlists p { color: var(--sakura-color-text-muted); font-size: .8rem; }

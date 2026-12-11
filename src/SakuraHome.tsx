@@ -1,15 +1,7 @@
+import { localDateString } from "./catalogData";
 import { useEffect, useState } from "react";
 import type { Drama } from "./App";
 import "./SakuraHome.css";
-
-const SOUNDTRACKS = [
-  { drama: "Lovely Runner", song: "Sudden Shower — ECLIPSE", query: "Lovely Runner Sudden Shower ECLIPSE OST" },
-  { drama: "Goblin", song: "Stay With Me — Chanyeol & Punch", query: "Goblin Stay With Me Chanyeol Punch OST" },
-  { drama: "Queen of Tears", song: "Love You With All My Heart — Crush", query: "Queen of Tears Love You With All My Heart Crush OST" },
-  { drama: "Crash Landing on You", song: "Here I Am Again — Baek Yerin", query: "Crash Landing on You Here I Am Again Baek Yerin OST" },
-  { drama: "Descendants of the Sun", song: "Always — Yoon Mirae", query: "Descendants of the Sun Always Yoon Mirae OST" },
-  { drama: "True Beauty", song: "Starlight — Chani (SF9)", query: "True Beauty Starlight Chani OST" },
-];
 
 const ICON_PATHS = {
   home: "M3 11 12 3l9 8M5 10v11h5v-6h4v6h5V10",
@@ -64,24 +56,6 @@ export function SakuraMasthead({ onSearch, onReminders, unreadReminders, home = 
   );
 }
 
-export function SoundtrackCards() {
-  return (
-    <ul className="sk-ost-grid">
-      {SOUNDTRACKS.map((ost, index) => (
-        <li key={ost.query}>
-          <a className="sk-ost-card" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(ost.query)}`} target="_blank" rel="noreferrer">
-            <img src={`/sakura-ost/track-${index + 1}.webp`} alt="" loading="lazy" />
-            <span className="sk-home-card-caption">
-              <strong>{ost.drama}</strong>
-              <span>{ost.song}</span>
-            </span>
-          </a>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 type SakuraHomeProps = {
   dramas: Drama[];
   latest: Drama[];
@@ -96,27 +70,36 @@ type SakuraHomeProps = {
 export function SakuraHome({ dramas, latest, loading, onNavigate, onSearch, onOpenDrama, onReminders, unreadReminders }: SakuraHomeProps) {
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const unique = [...new Map(dramas.map((drama) => [drama.id, drama])).values()];
-  const offset = unique.length ? Math.floor(Date.now() / 86400000) % unique.length : 0;
-  const daily = [...unique.slice(offset), ...unique.slice(0, offset)];
+  const now = new Date();
+  const today = localDateString(now);
+  const recent = new Date(now);
+  recent.setDate(recent.getDate() - 44);
+  const cutoff = localDateString(recent);
+  const releases = [...new Map(latest.map((drama) => [drama.id, drama])).values()]
+    .filter((drama) => drama.firstAir && drama.firstAir >= cutoff && drama.firstAir <= today)
+    .sort((a, b) => (b.firstAir ?? "").localeCompare(a.firstAir ?? ""))
+    .slice(0, 8);
+  const releaseIds = new Set(releases.map((drama) => drama.id));
+  const candidates = [...new Map(dramas.map((drama) => [drama.id, drama])).values()]
+    .filter((drama) => !releaseIds.has(drama.id));
+  const offset = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000)
+    % Math.max(candidates.length, 1);
+  const daily = [...candidates.slice(offset), ...candidates.slice(0, offset)];
+  const banner = [...daily].sort((a, b) => Number(Boolean(b.backdrop)) - Number(Boolean(a.backdrop)));
+  const slideCount = Math.min(3, Math.max(1, banner.length - 3), banner.length);
+  const featuredTitles = banner.slice(0, slideCount);
+  const featuredIds = new Set(featuredTitles.map((drama) => drama.id));
+  const remaining = daily.filter((drama) => !featuredIds.has(drama.id));
   const countries = new Set<string>();
-  const firstPerCountry = daily.filter((drama) => {
+  const firstPerCountry = remaining.filter((drama) => {
     if (!drama.country || countries.has(drama.country)) return false;
     countries.add(drama.country);
     return true;
   });
-  const featuredIds = new Set(firstPerCountry.map((drama) => drama.id));
-  const rotated = [...firstPerCountry, ...daily.filter((drama) => !featuredIds.has(drama.id))];
-  const slideCount = Math.min(rotated.length > 3 ? 3 : 1, rotated.length);
-  const picks = rotated.slice(slideCount);
-  const seen = new Set(rotated.map((drama) => drama.id));
-  const releases = latest.filter((drama) => {
-    if (seen.has(drama.id)) return false;
-    seen.add(drama.id);
-    return true;
-  });
+  const countryPickIds = new Set(firstPerCountry.map((drama) => drama.id));
+  const picks = [...firstPerCountry, ...remaining.filter((drama) => !countryPickIds.has(drama.id))].slice(0, 10);
   const activeSlide = slide % Math.max(slideCount, 1);
-  const featured = rotated[activeSlide];
+  const featured = featuredTitles[activeSlide];
 
   useEffect(() => {
     if (paused || slideCount < 2) return;
@@ -155,7 +138,7 @@ export function SakuraHome({ dramas, latest, loading, onNavigate, onSearch, onOp
         </div>
         {slideCount > 1 && (
           <div className="sk-home-slides" aria-label="Controlli del banner">
-            {rotated.slice(0, slideCount).map((drama, index) => (
+            {featuredTitles.map((drama, index) => (
               <button type="button" key={drama.id} className="sk-home-slide"
                 aria-label={`Mostra ${drama.title}`} aria-pressed={index === activeSlide} onClick={() => setSlide(index)} />
             ))}
@@ -179,13 +162,13 @@ export function SakuraHome({ dramas, latest, loading, onNavigate, onSearch, onOp
               {items.map((drama) => (
                 <li key={drama.id}>
                   <button type="button" className="sk-home-poster" onClick={() => onOpenDrama(drama)}>
-                    <img src={drama.image || drama.backdrop} alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} />
+                    <img src={drama.image || drama.backdrop} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.hidden = true; }} />
                     <span className="sk-home-card-caption"><span className="sk-home-card-title">{drama.title}</span></span>
                   </button>
                 </li>
               ))}
             </ul>
-          ) : <p className="sk-home-empty">{loading ? "Caricamento dei titoli…" : "Nessun altro titolo disponibile."}</p>}
+          ) : <p className="sk-home-empty">{loading ? "Caricamento dei titoli…" : key === "releases" ? "Nessuna nuova uscita negli ultimi 45 giorni." : "Nessun altro titolo disponibile."}</p>}
         </section>
       ))}
     </div>

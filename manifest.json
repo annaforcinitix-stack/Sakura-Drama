@@ -3,8 +3,8 @@
   "short_name": "Sakura Universe",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#fce8ef",
-  "theme_color": "#bd3f6b",
+  "background_color": "#fff8f0",
+  "theme_color": "#5b2445",
   "icons": [
     {
       "src": "/sakura-su-192.png",

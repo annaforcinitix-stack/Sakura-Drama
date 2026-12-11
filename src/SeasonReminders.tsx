@@ -129,7 +129,7 @@ export function SeasonReminders({ inbox, tracking, onCalendar, onOpenTitle }: {
         <SakuraIcon name="bell" />
         <div><h1 id="sk-reminders-title">Promemoria</h1><p>Nuove stagioni dei drama che segui</p></div>
       </header>
-      <div className="sk-profile-links">
+      <div className="sk-secondary-actions">
         <button type="button" className="sk-add-pill" onClick={onCalendar}>Calendario On Air</button>
         {tracking && <button type="button" className="sk-add-pill" disabled={inbox.loading} onClick={inbox.refresh}>Controlla adesso</button>}
       </div>
