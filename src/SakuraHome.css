@@ -114,18 +114,6 @@
   max-width: 33px;
 }
 
-.sk-home-tools .sk-home-profile:has(img) {
-  padding: 0;
-  border: 2px solid #ffebf4;
-}
-
-.sk-home-profile img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: inherit;
-}
-
 .sk-home-feature {
   max-width: min(100%, 590px);
   padding-block: 4px 12px;
@@ -261,8 +249,7 @@
 }
 
 .sk-home-rail li,
-.sk-ost-grid li,
-.sk-universe-more li {
+.sk-ost-grid li {
   list-style: none;
   min-width: 0;
   scroll-snap-align: start;
@@ -403,23 +390,6 @@
   width: 75%;
   height: auto;
   filter: drop-shadow(0 0 5px #ffe0ee);
-}
-
-.sk-universe-more {
-  position: absolute;
-  right: 8px;
-  bottom: calc(100% + 9px);
-  min-width: 145px;
-  padding: 5px;
-  border: 1px solid #f0c4d6;
-  border-radius: 14px;
-  background: #fff3f8;
-  box-shadow: 0 6px 20px #791c4833;
-}
-
-.sk-universe-more button {
-  width: 100%;
-  text-align: left;
 }
 
 @media (max-width: 420px) {

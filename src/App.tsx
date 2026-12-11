@@ -98,7 +98,6 @@ const mapTmdb = (items: TmdbTvItem[]) => items.map(catalogApi.mapDrama);
 
 function App() {
   const [nav, setNav] = useState<"Home" | "Discover" | "News" | "Ost" | "Watch" | "Lists" | "Calendar" | "Community" | "Profile">("Home");
-  const [showMoreNav, setShowMoreNav] = useState(false);
   const catalogSearchInput = useRef<HTMLInputElement>(null);
   const [trending, setTrending] = useState<Drama[]>([]);
   const [trailers, setTrailers] = useState<Drama[]>([]);
@@ -1715,7 +1714,6 @@ const reportChatMessage = async (m: ChatMsg) => {
   };
 
   const navigate = (page: typeof nav) => {
-    setShowMoreNav(false);
     setNav(page);
     if (page === "Community") showCommunityView("feed");
     window.scrollTo(0, 0);
@@ -1727,15 +1725,14 @@ const reportChatMessage = async (m: ChatMsg) => {
   };
 
     useEffect(() => {
-    const isSubOpen = !!(activePrivateConversation || selected || selectedActor || viewingStory || showStoryCreator || viewingProfile || showSettings || showImport || showPrivacy || nav !== "Home" || showMoreNav);
+    const isSubOpen = !!(activePrivateConversation || selected || selectedActor || viewingStory || showStoryCreator || viewingProfile || showSettings || showImport || showPrivacy || nav !== "Home");
     if (isSubOpen) {
       window.history.pushState({ sakuraNav: true }, "");
     }
-  }, [activePrivateConversation, selected, selectedActor, viewingStory, showStoryCreator, viewingProfile, showSettings, showImport, showPrivacy, nav, communityView, showMoreNav]);
+  }, [activePrivateConversation, selected, selectedActor, viewingStory, showStoryCreator, viewingProfile, showSettings, showImport, showPrivacy, nav, communityView]);
 
   useEffect(() => {
     const onBack = () => {
-      if (showMoreNav) { setShowMoreNav(false); return; }
       if (activePrivateConversation) { closePrivateChat(); return; }
       if (viewingStory) { setViewingStory(null); return; }
       if (showStoryCreator) { setShowStoryCreator(false); return; }
@@ -1758,7 +1755,7 @@ const reportChatMessage = async (m: ChatMsg) => {
     };
     window.addEventListener("popstate", onBack);
     return () => window.removeEventListener("popstate", onBack);
-  }, [activePrivateConversation, viewingStory, showStoryCreator, selected, selectedActor, lastActor, viewingProfile, showSettings, showImport, showPrivacy, nav, communityView, showMoreNav]);
+  }, [activePrivateConversation, viewingStory, showStoryCreator, selected, selectedActor, lastActor, viewingProfile, showSettings, showImport, showPrivacy, nav, communityView]);
 
   const loadOnAirSchedule = async (signal: AbortSignal) => {
     try {
@@ -2040,6 +2037,7 @@ useEffect(() => {
   const inFolder = (drama: Drama, name: string) => {
     const progress = getP(drama.id);
     if (name === "Watchlist") return true;
+    if (name === "Da guardare" && !folders.includes(name)) return progress.watchlist && progress.watched === 0;
     if (name === "Preferiti") return progress.favorite;
     if (name === "In visione" && !folders.includes(name)) return progress.watched > 0 && progress.watched < drama.episodes && !progress.paused;
     if (name === "Completati") return progress.watched === drama.episodes;
@@ -2217,7 +2215,7 @@ useEffect(() => {
         onToggleMusic={() => setIntroMusicEnabled((enabled) => !enabled)} />
 
       {nav === "Home" && (
-        <SakuraHome dramas={trending} latest={latest.filter((drama) => isNarrativeSeries(drama.genreIds) && !drama.genreIds?.includes(16))} avatar={avatar} loading={homeLoading} onNavigate={navigate}
+        <SakuraHome dramas={trending} latest={latest.filter((drama) => isNarrativeSeries(drama.genreIds) && !drama.genreIds?.includes(16))} loading={homeLoading} onNavigate={navigate}
           onSearch={openCatalogSearch} onOpenDrama={openDrama}
           isSaved={(id) => getP(id).watchlist}
           onToggleSaved={(drama) => {
@@ -2234,8 +2232,7 @@ useEffect(() => {
       )}
 
       {nav !== "Home" && (
-        <SakuraMasthead avatar={avatar} onSearch={openCatalogSearch}
-          onCalendar={() => navigate("Calendar")} onProfile={() => navigate("Profile")} />
+        <SakuraMasthead onSearch={openCatalogSearch} onCalendar={() => navigate("Calendar")} />
       )}
 
       <DramaCatalog active={nav === "Discover"} api={catalogApi} searchInput={catalogSearchInput} imageUrl={getImg}
@@ -2279,20 +2276,19 @@ useEffect(() => {
           )}
         </>
       )}
-            {nav === "Lists" && (
-        <>
-          {!activeFolder ? (
-            <SakuraLists tiles={[...new Set([...builtInLists, ...folders])].map((name) => ({
+      {(nav === "Profile" || (nav === "Lists" && !activeFolder)) && (
+            <SakuraLists tiles={[...new Set([...builtInLists.filter((name) => name !== "In pausa"), ...folders, "In pausa"])].map((name) => ({
               name, count: myDramas.filter((drama) => inFolder(drama, name)).length,
               custom: folders.includes(name), secret: secretFolders.includes(name),
             }))} style={listStyle} onStyle={setListStyle}
-              onOpen={(name, edit = false) => { setActiveFolder(name); setListSearch(""); setEditLists(edit); }}
+              onOpen={(name, edit = false) => { setActiveFolder(name); setListSearch(""); setEditLists(edit); navigate("Lists"); }}
               onCreate={addFolder} onRename={renameFolder} onDelete={deleteFolder} />
-              ) : (
+      )}
+      {nav === "Lists" && activeFolder && (
                 <>
                   <header className="sk-header">
                     <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                      <button className="sk-icon-btn" onClick={() => setActiveFolder("")} title="Tutte le liste">
+                      <button className="sk-icon-btn" onClick={() => { setActiveFolder(""); navigate("Profile"); }} title="Tutte le liste">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
                       </button>
                       <h1>{activeFolder}{secretFolders.includes(activeFolder) ? " 🔒" : ""}</h1>
@@ -2384,9 +2380,6 @@ useEffect(() => {
             </div>
           )}
                                   </>
-              )}
-          
-        </>
       )}
             {nav === "Calendar" && (
         <>
@@ -2472,8 +2465,15 @@ useEffect(() => {
           </div>
         </>
       )}
-            {nav === "Profile" && (
-        <>
+      {nav === "Profile" && (
+        <section className="sk-profile-tools" aria-label="Account e collegamenti">
+          <div className="sk-profile-links">
+            <button type="button" className="sk-add-pill" onClick={() => navigate("Watch")}>Da vedere</button>
+            <button type="button" className="sk-add-pill" onClick={() => navigate("Calendar")}>Calendario</button>
+            <button type="button" className="sk-add-pill" onClick={() => setShowSettings(true)}>Impostazioni</button>
+          </div>
+          <details className="sk-profile-details">
+            <summary>Dati e statistiche di {user.nick}</summary>
           <div style={{ position: "relative", marginBottom: "56px" }}>
             <div style={{ height: "205px", borderRadius: "24px", overflow: "hidden", background: "linear-gradient(135deg, #ffd1e2, #ffeaf1)", position: "relative" }}>
               {cover && (
@@ -2484,11 +2484,6 @@ useEffect(() => {
                 />
               )}
               <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(253,246,248,0) 52%, #fdf6f8 100%)", pointerEvents: "none" }} />
-              <div style={{ position: "absolute", top: "12px", right: "12px", display: "flex", gap: "8px", zIndex: 2 }}>
-                <button onClick={() => setShowSettings(true)} className="sk-icon-btn" style={{ width: "36px", height: "36px" }} title="Impostazioni">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                </button>
-              </div>
               <div style={{ position: "absolute", top: "12px", left: "12px", display: "flex", gap: "6px", zIndex: 2 }}>
                 <label style={{ background: "rgba(255,255,255,0.92)", border: "1px solid #efd0dc", color: "#8c1d40", borderRadius: "99px", padding: "6px 12px", fontSize: "0.72rem", fontWeight: 800, cursor: "pointer" }}>
                   Cambia copertina
@@ -2563,10 +2558,8 @@ useEffect(() => {
             </div>
           </div>
 
-          <button type="button" className="sk-add-pill" onClick={() => { setActiveFolder(""); setNav("Lists"); }}>
-            Le mie liste
-          </button>
-        </>
+          </details>
+        </section>
       )}
 
       {nav === "Community" && (
@@ -4106,13 +4099,7 @@ const isMine = !!user && m.uid === user.uid;
           </div>
       )}
 
-      <nav className="sk-nav-float sk-universe-nav" aria-label="Navigazione principale"
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && showMoreNav) {
-            setShowMoreNav(false);
-            event.currentTarget.querySelector<HTMLButtonElement>("[aria-controls='sk-universe-more']")?.focus();
-          }
-        }}>
+      <nav className="sk-nav-float sk-universe-nav" aria-label="Navigazione principale">
         <button type="button" aria-current={nav === "Home" ? "page" : undefined} onClick={() => navigate("Home")}>
           <SakuraIcon name="home" /><span>Home</span>
         </button>
@@ -4129,21 +4116,10 @@ const isMine = !!user && m.uid === user.uid;
         <button type="button" aria-current={nav === "Community" ? "page" : undefined} onClick={() => navigate("Community")}>
           <SakuraIcon name="community" /><span>Community</span>
         </button>
-        <button type="button" aria-expanded={showMoreNav} aria-controls="sk-universe-more" onClick={() => setShowMoreNav((open) => !open)}>
-          <SakuraIcon name="more" /><span>Altro</span>
+        <button type="button" aria-current={nav === "Profile" || nav === "Lists" ? "page" : undefined}
+          onClick={() => { setActiveFolder(""); navigate("Profile"); }}>
+          <SakuraIcon name="profile" /><span>Profilo</span>
         </button>
-        <ul className="sk-universe-more" id="sk-universe-more" hidden={!showMoreNav}>
-          {([
-            ["Watch", "Da vedere"],
-            ["Lists", "Le mie liste"],
-            ["Calendar", "Calendario"],
-            ["Profile", "Profilo"],
-          ] as const).map(([page, label]) => (
-            <li key={page}>
-              <button type="button" aria-current={nav === page ? "page" : undefined} onClick={() => navigate(page)}>{label}</button>
-            </li>
-          ))}
-        </ul>
       </nav>
     </main>
   );

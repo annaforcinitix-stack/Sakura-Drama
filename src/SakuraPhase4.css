@@ -123,3 +123,60 @@
   opacity: .43;
   pointer-events: none;
 }
+
+.sk-list-page .sk-list-header h1 {
+  font-size: clamp(1.7rem, 7vw, 2.45rem);
+}
+
+.sk-list-subtitle {
+  margin: 4px 0 12px;
+  color: #532738;
+  font-size: .82rem;
+}
+
+.sk-list-open .sk-list-description {
+  display: grid;
+  grid-template-columns: 19px minmax(0, 1fr);
+  align-items: start;
+  gap: 7px;
+  padding: 8px;
+}
+
+.sk-list-description svg {
+  width: 19px;
+  margin-top: 2px;
+}
+
+.sk-list-open .sk-list-description > span {
+  padding: 0;
+  line-height: 1.18;
+}
+
+.sk-list-instruction {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  margin-top: 12px;
+  border: 1px solid #e6c3d1;
+  border-radius: 12px;
+  background: #faeaf0;
+}
+
+.sk-profile-tools { margin-top: 14px; }
+
+.sk-profile-links { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.sk-profile-details { margin-top: 12px; }
+
+.sk-profile-details summary {
+  margin-bottom: 12px;
+  padding: 10px;
+  border: 1px solid #e6c3d1;
+  border-radius: 12px;
+  background: #fff7f2;
+  color: #73203e;
+  font-weight: 800;
+  cursor: pointer;
+}

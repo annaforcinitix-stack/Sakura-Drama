@@ -25,6 +25,7 @@ const ICON_PATHS = {
   play: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM10 8l6 4-6 4z",
   heart: "M20.8 4.7a5.6 5.6 0 0 0-7.9 0l-.9.9-.9-.9a5.6 5.6 0 0 0-7.9 7.9l.9.9L12 21l7.9-7.5.9-.9a5.6 5.6 0 0 0 0-7.9Z",
   mail: "M3 5h18v14H3zM3 6l9 7 9-7",
+  done: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM7 12l3 3 6-7",
   more: "M5 12h.1m6.9 0h.1m6.9 0h.1",
 };
 
@@ -41,11 +42,9 @@ export function SakuraFlower() {
   return <img className="sk-sakura-flower" src="/sakura-blossom.svg" alt="" />;
 }
 
-export function SakuraMasthead({ avatar, onSearch, onCalendar, onProfile, home = false }: {
-  avatar: string;
+export function SakuraMasthead({ onSearch, onCalendar, home = false }: {
   onSearch: () => void;
   onCalendar: () => void;
-  onProfile: () => void;
   home?: boolean;
 }) {
   const Brand = home ? "h1" : "div";
@@ -55,9 +54,6 @@ export function SakuraMasthead({ avatar, onSearch, onCalendar, onProfile, home =
       <div className="sk-home-tools">
         <button type="button" onClick={onSearch} aria-label="Cerca drama, anime e attori"><SakuraIcon name="search" /></button>
         <button type="button" onClick={onCalendar} aria-label="Calendario On Air"><SakuraIcon name="bell" /></button>
-        <button type="button" className="sk-home-profile" onClick={onProfile} aria-label="Profilo">
-          {avatar ? <img src={avatar} alt="" /> : <SakuraIcon name="profile" />}
-        </button>
       </div>
     </header>
   );
@@ -86,14 +82,13 @@ type SakuraHomeProps = {
   latest: Drama[];
   isSaved: (id: number) => boolean;
   onToggleSaved: (drama: Drama) => void;
-  avatar: string;
   loading: boolean;
-  onNavigate: (page: "Discover" | "Ost" | "Profile" | "Calendar" | "News") => void;
+  onNavigate: (page: "Discover" | "Ost" | "Calendar" | "News") => void;
   onSearch: () => void;
   onOpenDrama: (drama: Drama) => void;
 };
 
-export function SakuraHome({ dramas, latest, avatar, loading, onNavigate, onSearch, onOpenDrama, isSaved, onToggleSaved }: SakuraHomeProps) {
+export function SakuraHome({ dramas, latest, loading, onNavigate, onSearch, onOpenDrama, isSaved, onToggleSaved }: SakuraHomeProps) {
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const unique = [...new Map(dramas.map((drama) => [drama.id, drama])).values()];
@@ -134,8 +129,7 @@ export function SakuraHome({ dramas, latest, avatar, loading, onNavigate, onSear
           <img className="sk-home-backdrop" key={featured.id} src={featured.backdrop || featured.image} alt="" fetchPriority="high"
             onError={(event) => { event.currentTarget.hidden = true; }} />
         )}
-        <SakuraMasthead home avatar={avatar} onSearch={onSearch}
-          onCalendar={() => onNavigate("Calendar")} onProfile={() => onNavigate("Profile")} />
+        <SakuraMasthead home onSearch={onSearch} onCalendar={() => onNavigate("Calendar")} />
         <div className="sk-home-feature" aria-live={paused ? "polite" : "off"}>
           {featured ? (
             <>
