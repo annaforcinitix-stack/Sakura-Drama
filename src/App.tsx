@@ -3639,13 +3639,14 @@ useEffect(() => {
             <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0, borderRadius: "22px" }}>
               <strong style={{ display: "block", fontSize: "1.25rem", color: "#1f171b" }}>{totEp}h</strong>
               <span style={{ fontSize: "0.72rem", color: "#7a5c68", fontWeight: 700 }}>Tempo totale</span>
-                    </div>
-      </div>
-      
-      </>
-      )}
-      {nav === "Community" && (
-            <>
+                  </div>
+          </div>
+          </div>
+
+          </>
+        )}
+        {nav === "Community" && (
+
         <div style={{ position: "relative", marginBottom: "56px" }}>
           
           
@@ -4843,7 +4844,7 @@ useEffect(() => {
     </>
   )}
 </div>
-            
+ </div>           
                 
   </>
                    )}
