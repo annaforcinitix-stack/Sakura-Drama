@@ -78,6 +78,14 @@ export const asianRegions = [...primaryAsianRegions, ...otherAsianRegions];
 export const initialCountries = asianRegions.map((value) => ({ value, label: regionName(value) }))
   .sort((a, b) => a.label.localeCompare(b.label, "it"));
 
+const asianCountryNames = new Set(asianRegions.flatMap((code) => [code, regionName(code)]));
+asianCountryNames.add("Corea"); // Earlier saved records use this label for South Korea.
+
+export function isReleasedAsianDrama(drama: Drama, today: string) {
+  return !!drama.firstAir && drama.firstAir <= today &&
+    isNarrativeSeries(drama.genreIds) && drama.country.split(",").some((country) => asianCountryNames.has(country.trim()));
+}
+
 export const catalogSections = [
   { value: "drama", label: "Drama" }, { value: "bl", label: "BL" }, { value: "gl", label: "GL" },
   { value: "film", label: "Film" }, { value: "special", label: "Speciali e miniserie" },
@@ -134,7 +142,7 @@ export type ActorDetails = {
 };
 
 export type CatalogTitle = Drama & { movie?: boolean };
-export type NewsTitle = CatalogTitle & { castNames?: string[]; category?: Exclude<NewsCategory, "Tutte"> };
+export type NewsTitle = CatalogTitle & { localizedOverview?: string; castNames?: string[]; category?: Exclude<NewsCategory, "Tutte"> };
 export type NewsFilters = { regions: string[]; section: string; period: string; genre: string; providers: string[] };
 
 const keywordCache = new Map<string, number[]>();
@@ -226,6 +234,15 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
     const filmGenres: Record<string, string> = { "10765": "14|878", "10759": "28|12", "10768": "10752" };
     const genre = Number(filters.genre) ? (movie ? filmGenres[filters.genre] || filters.genre : filters.genre) : "";
     const range = dateRange(filters);
+    const featured = filters.sort === catalogDefaults.sort;
+    const releasedBrowse = !query && !filters.status && (featured || filters.sort === "first_air_date.desc");
+    const now = new Date();
+    const today = localDateString(now);
+    const recent = new Date(now);
+    recent.setDate(recent.getDate() - 365);
+    const earliest = range?.[0] ?? (releasedBrowse && featured ? localDateString(recent) : undefined);
+    const latest = releasedBrowse && (!range || range[1] > today) ? today : range?.[1];
+    if (earliest && latest && earliest > latest) return { results: [], hasMore: false };
     const regions = filters.country ? (filters.country === "other" ? otherAsianRegions : [filters.country]) : asianRegions;
     const dateField = movie ? "primary_release_date" : "first_air_date";
     const keywords = sectionKeywords.length ? sectionKeywords : genreKeywords;
@@ -233,7 +250,6 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
     if (query) {
       params.query = query;
     } else {
-      const featured = filters.sort === catalogDefaults.sort;
       const sort = featured ? "popularity.desc" : filters.sort;
       params.sort_by = movie ? sort.replace("first_air_date", "primary_release_date") : sort;
       params.with_origin_country = regions.join("|");
@@ -246,25 +262,17 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
         params.with_watch_providers = filters.provider;
         params.watch_region = watchRegion;
       }
-      if (range) {
-        params[`${dateField}.gte`] = range[0];
-        params[`${dateField}.lte`] = range[1];
-      } else if (!filters.status && (featured || sort === "first_air_date.desc")) {
-        const today = new Date();
-        params[`${dateField}.lte`] = localDateString(today);
-        if (featured) {
-          const recent = new Date(today);
-          recent.setDate(recent.getDate() - 365);
-          params[`${dateField}.gte`] = localDateString(recent);
-          if (!filters.genre && !filters.country && filters.section === "drama") params["vote_count.gte"] = "8";
-        }
+      if (earliest) params[`${dateField}.gte`] = earliest;
+      if (latest) params[`${dateField}.lte`] = latest;
+      if (!range && releasedBrowse && featured && !filters.genre && !filters.country && filters.section === "drama") {
+        params["vote_count.gte"] = "8";
       }
     }
 
     const data = await request<TmdbPage<TmdbTvItem & { title?: string; original_title?: string; release_date?: string }>>(
       `/${query ? "search" : "discover"}/${mode}`, params, signal
     );
-    const needsKeywords = (query && keywords.length > 0) || (sectionKeywords.length > 0 && genreKeywords.length > 0);
+    const needsKeywords = sectionKeywords.length > 0 || (query && genreKeywords.length > 0);
     const extraFields = [
       ...(needsKeywords ? ["keywords"] : []),
       ...(query && filters.provider ? ["watch/providers"] : []),
@@ -277,7 +285,7 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
       const date = item.release_date || item.first_air_date;
       return (movie ? !ids.some((id) => excludedFilmGenres.includes(id)) : isNarrativeSeries(ids)) &&
         (!genre || genre.split("|").some((id) => ids.includes(Number(id)))) &&
-        (!range || (date && date >= range[0] && date <= range[1])) &&
+        (!earliest || (date && date >= earliest)) && (!latest || (date && date <= latest)) &&
         (movie && !item.origin_country?.length || matchCountry(item.origin_country));
     });
     const results = await Promise.all(candidates.map(async (item): Promise<CatalogTitle | null> => {
@@ -429,7 +437,10 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
       ? !item.genre_ids?.some((id) => excludedFilmGenres.includes(id))
       : matchRegions(item.origin_country || []) && isNarrativeSeries(item.genre_ids));
     const mapped = await Promise.all(candidates.map(async (item): Promise<NewsTitle | null> => {
-      const drama = mapDrama({ ...item, name: item.title || item.name, original_name: item.original_title || item.original_name, first_air_date: item.release_date || item.first_air_date });
+      const drama = {
+        ...mapDrama({ ...item, name: item.title || item.name, original_name: item.original_title || item.original_name, first_air_date: item.release_date || item.first_air_date }),
+        localizedOverview: item.overview?.trim(),
+      };
       if (movie) {
         const detail = await request<{
           credits?: { cast: { name: string }[] };
@@ -479,11 +490,17 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
     return { results: mapped.filter((item): item is NewsTitle => !!item), hasMore: page < Math.min(data.total_pages, TMDB_MAX_PAGE) };
   }
 
+  async function dramaPoster(id: number, signal: AbortSignal) {
+    const { poster_path } = await request<TmdbTvItem>(`/tv/${id}`, {}, signal);
+    return poster_path ? imageUrl(poster_path, "w342") : "";
+  }
+
   async function editorialDrama(id: number, signal: AbortSignal): Promise<Drama | null> {
     const item = await request<TmdbTvItem & { genres?: { id: number }[]; number_of_episodes?: number }>(
       `/tv/${id}`, { language: "en-US" }, signal);
     const metadata = { ...item, genre_ids: item.genres?.map(({ id }) => id) ?? item.genre_ids };
-    return isAsianDrama(metadata) ? { ...mapDrama(metadata), episodes: item.number_of_episodes || 16 } : null;
+    const drama = mapDrama(metadata);
+    return isReleasedAsianDrama(drama, localDateString(new Date())) ? { ...drama, episodes: item.number_of_episodes || 16 } : null;
   }
 
   async function moodDramas(genre: string, signal: AbortSignal) {
@@ -512,5 +529,42 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
     return data.seasons || [];
   }
 
-  return { queryPage, searchActors, actorDetails, featuredActors, mapDrama, newsPage, newsPlatforms, editorialDrama, moodDramas, italianProviders, episodeSchedule, loadSeasons };
+  const viewingCache = new Map<number, { throughEpisode: number; metadata: Awaited<ReturnType<typeof fetchViewingMetadata>> }>();
+
+  async function fetchViewingMetadata(id: number, throughEpisode: number, signal: AbortSignal) {
+    type Season = { season_number: number; episode_count: number };
+    const detail = await request<{ type?: string; genres?: { id: number }[]; seasons?: Season[] }>(`/tv/${id}`, {}, signal);
+    const format: "drama" | "miniseries" | "other" | "unknown" = !detail.type ? "unknown" : detail.genres?.some(({ id }) => id === 16) ? "other"
+      : detail.type === "Miniseries" ? "miniseries" : detail.type === "Scripted" ? "drama" : "other";
+    const minutes: Record<number, number> = {};
+    let offset = 0;
+    let complete = true;
+    const seasons = (detail.seasons || []).filter(({ season_number }) => season_number > 0)
+      .sort((a, b) => a.season_number - b.season_number);
+    for (const season of seasons) {
+      if (offset >= throughEpisode) break;
+      try {
+        const { episodes } = await request<{ episodes?: { episode_number: number; runtime?: number }[] }>(
+          `/tv/${id}/season/${season.season_number}`, {}, signal);
+        for (const { episode_number, runtime } of episodes || []) {
+          if (runtime && runtime > 0) minutes[offset + episode_number] = runtime;
+        }
+      } catch (error) {
+        if (signal.aborted) throw error;
+        complete = false;
+      }
+      offset += season.episode_count;
+    }
+    const metadata = { format, hasGenres: Boolean(detail.genres?.length), minutes };
+    if (complete) viewingCache.set(id, { throughEpisode, metadata });
+    return metadata;
+  }
+
+  async function viewingMetadata(id: number, throughEpisode: number, signal: AbortSignal) {
+    const cached = viewingCache.get(id);
+    return cached && cached.throughEpisode >= throughEpisode
+      ? cached.metadata : fetchViewingMetadata(id, throughEpisode, signal);
+  }
+
+  return { queryPage, searchActors, actorDetails, featuredActors, mapDrama, newsPage, newsPlatforms, dramaPoster, editorialDrama, moodDramas, italianProviders, episodeSchedule, loadSeasons, viewingMetadata };
 }

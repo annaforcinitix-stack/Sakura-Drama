@@ -17,10 +17,10 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 76px;
+  min-height: 68px;
   isolation: isolate;
-  margin-bottom: 12px;
-  padding: 14px;
+  margin-bottom: var(--sakura-section-gap);
+  padding: 10px 12px;
   overflow: hidden;
   border: 1px solid var(--sakura-color-border);
   border-radius: 17px;
@@ -105,10 +105,10 @@
 .sk-catalog-button {
   min-height: 40px;
   padding: 7px 12px;
-  border: 1px solid #a95074;
-  border-radius: 14px;
-  background: linear-gradient(145deg, #a63a61, #781f45);
-  color: white;
+  border: 1px solid var(--sakura-color-primary);
+  border-radius: var(--sakura-radius-sm);
+  background: var(--sakura-color-primary);
+  color: var(--sakura-ivory);
   font: inherit;
   font-size: 0.78rem;
   font-weight: 800;
@@ -493,32 +493,6 @@
   font-size: 0.75rem;
 }
 
-.sk-catalog-masthead {
-  --home-display: var(--sakura-font-display);
-  margin-bottom: 10px;
-  padding: 8px 10px;
-  border: 1px solid var(--sakura-color-border);
-  border-radius: 15px;
-  background: var(--sakura-burgundy-800);
-  color: #fff8f1;
-}
-
-.sk-catalog-masthead .sk-home-logo {
-  font-size: clamp(1.25rem, 5vw, 1.65rem);
-}
-
-.sk-catalog-masthead .sk-sakura-flower {
-  width: 40px;
-}
-
-.sk-catalog-masthead .sk-home-tools {
-  gap: 5px;
-}
-
-.sk-catalog-masthead .sk-home-tools button {
-  width: 33px;
-}
-
 .sk-catalog-genre-links {
   display: flex;
   align-items: center;
@@ -567,3 +541,31 @@
   background: var(--catalog-ink);
   color: var(--catalog-ivory);
 }
+
+.sk-catalog-genres[hidden] { display: none; }
+
+@media (max-width: 600px) {
+  .sk-catalog-regions {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 3px;
+  }
+  .sk-catalog-regions button {
+    flex-shrink: 0;
+    padding-inline: 9px;
+  }
+}
+
+
+.sk-news-list .sk-news-card { align-items: flex-start; }
+.sk-news-list .sk-news-art {
+  flex: 0 0 clamp(62px, 20%, 96px);
+  align-self: flex-start;
+  aspect-ratio: 4 / 3;
+  min-height: 0;
+}
+.sk-news-list .sk-news-card > span:last-child { align-self: center; }
+.sk-news-meta { display: flex; flex-wrap: wrap; column-gap: 8px; }
+.sk-news-copy small[data-kind="Uscite"] { background: var(--sakura-rose-100); color: var(--sakura-burgundy-800); }
+.sk-news-description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }

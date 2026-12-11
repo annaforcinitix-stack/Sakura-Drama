@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SakuraIcon } from "./SakuraHome";
 import "./SakuraOst.css";
 
@@ -8,17 +8,18 @@ type Track = {
   title: string;
   artist: string;
   art: string;
+  dramaId: number;
   release: string;
   videoId?: string;
 };
 
 const tracks: Track[] = [
-  { id: "sudden-shower", drama: "Lovely Runner", title: "Sudden Shower", artist: "ECLIPSE", art: "track-1", release: "2024-04-08" },
-  { id: "stay-with-me", drama: "Goblin", title: "Stay With Me", artist: "CHANYEOL & Punch", art: "track-2", release: "2016-12-03", videoId: "pcKR0LPwoYs" },
-  { id: "love-you-with-all-my-heart", drama: "Queen of Tears", title: "Love You With All My Heart", artist: "Crush", art: "track-3", release: "2024-03-24" },
-  { id: "here-i-am-again", drama: "Crash Landing on You", title: "Here I Am Again", artist: "Baek Yerin", art: "track-4", release: "2020-01-12" },
-  { id: "always", drama: "Descendants of the Sun", title: "Always", artist: "Yoon Mirae", art: "track-5", release: "2016-02-18" },
-  { id: "starlight", drama: "True Beauty", title: "Starlight", artist: "Chani (SF9)", art: "track-6", release: "2021-01-14" },
+  { id: "sudden-shower", drama: "Lovely Runner", title: "Sudden Shower", artist: "ECLIPSE", art: "track-1", dramaId: 230923, release: "2024-04-08" },
+  { id: "stay-with-me", drama: "Goblin", title: "Stay With Me", artist: "CHANYEOL & Punch", art: "track-2", dramaId: 67915, release: "2016-12-03", videoId: "pcKR0LPwoYs" },
+  { id: "love-you-with-all-my-heart", drama: "Queen of Tears", title: "Love You With All My Heart", artist: "Crush", art: "track-3", dramaId: 197067, release: "2024-03-24" },
+  { id: "here-i-am-again", drama: "Crash Landing on You", title: "Here I Am Again", artist: "Baek Yerin", art: "track-4", dramaId: 94796, release: "2020-01-12" },
+  { id: "always", drama: "Descendants of the Sun", title: "Always", artist: "Yoon Mirae", art: "track-5", dramaId: 65143, release: "2016-02-18" },
+  { id: "starlight", drama: "True Beauty", title: "Starlight", artist: "Chani (SF9)", art: "track-6", dramaId: 112888, release: "2021-01-14" },
 ];
 
 type Playlist = { id: string; name: string; trackIds: string[] };
@@ -36,11 +37,18 @@ function readLibrary(key: string): Library {
   return emptyLibrary;
 }
 
-function TrackArt({ track }: { track: Track }) {
-  return <img src={`/sakura-ost/${track.art}.webp`} alt="" loading="lazy" decoding="async" />;
+function TrackArt({ track, poster }: { track: Track; poster?: string }) {
+  const fallback = `/sakura-ost/${track.art}.webp`;
+  return <img src={poster || fallback} alt="" loading="lazy" decoding="async"
+    onError={(event) => {
+      if (poster && event.currentTarget.getAttribute("src") === poster) event.currentTarget.src = fallback;
+    }} />;
 }
 
-export function SakuraOst({ userId }: { userId: string }) {
+export function SakuraOst({ userId, loadPoster }: {
+  userId: string;
+  loadPoster: (id: number, signal: AbortSignal) => Promise<string>;
+}) {
   const storageKey = `sakura:ost:${userId}`;
   const [library, setLibrary] = useState(() => readLibrary(storageKey));
   const [storageError, setStorageError] = useState(false);
@@ -51,6 +59,17 @@ export function SakuraOst({ userId }: { userId: string }) {
   const [editingPlaylist, setEditingPlaylist] = useState(false);
   const [name, setName] = useState("");
   const selected = tracks.find(({ id }) => id === selectedId) ?? tracks[0];
+  const [posters, setPosters] = useState<Record<number, string>>({});
+  const dramaId = selected.dramaId;
+  const poster = posters[dramaId];
+  useEffect(() => {
+    if (poster !== undefined) return;
+    const controller = new AbortController();
+    loadPoster(dramaId, controller.signal).then((image) => {
+      if (!controller.signal.aborted) setPosters((current) => ({ ...current, [dramaId]: image }));
+    }).catch(() => {});
+    return () => controller.abort();
+  }, [dramaId, poster, loadPoster]);
   const playlist = library.playlists.find(({ id }) => id === playlistId) ?? library.playlists[0];
   const cutoff = Date.now() - 90 * 86400000;
   const visibleTracks = tab === "Nuove" ? tracks.filter(({ release }) => Date.parse(release) >= cutoff && Date.parse(release) <= Date.now())
@@ -95,7 +114,7 @@ export function SakuraOst({ userId }: { userId: string }) {
           <iframe title={`Player YouTube di ${selected.title}`}
             src={`https://www.youtube-nocookie.com/embed/${selected.videoId}?autoplay=1`}
             allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
-        ) : <TrackArt track={selected} />}
+        ) : <TrackArt key={selected.id} track={selected} poster={poster} />}
         <div className="sk-ost-player-copy">
           <small>{selected.drama}</small>
           <h2>{selected.title}</h2>
@@ -142,7 +161,7 @@ export function SakuraOst({ userId }: { userId: string }) {
           <li key={track.id}>
             <button type="button" className="sk-ost-track" aria-pressed={selected.id === track.id}
               onClick={() => { if (selected.id !== track.id) setPlaying(false); setSelectedId(track.id); }}>
-              <TrackArt track={track} />
+              <TrackArt track={track} poster={posters[track.dramaId]} />
               <span><strong>{track.title}</strong><small>{track.artist} · {track.drama}</small></span>
             </button>
             {tab === "Playlist" && playlist && editingPlaylist ? (

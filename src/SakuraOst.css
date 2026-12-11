@@ -6,17 +6,29 @@
   border: 1px solid var(--sakura-color-border);
   border-radius: var(--sakura-radius-md);
 }
-.sk-ost-player { overflow: hidden; box-shadow: var(--sakura-shadow-soft); }
-.sk-ost-player > :is(img, iframe) {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 9;
+.sk-ost-player {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 10px;
+}
+.sk-ost-player > img {
+  width: clamp(58px, 19vw, 108px);
+  aspect-ratio: 1;
   object-fit: cover;
-  border: 0;
+  border-radius: var(--sakura-radius-sm);
   background: var(--sakura-color-surface-soft);
 }
-.sk-ost-player-copy { padding: 12px; }
-.sk-ost-player-copy h2 { font-size: 1.65rem; line-height: 1.15; }
+.sk-ost-player > iframe {
+  grid-column: 1 / -1;
+  width: min(100%, 520px);
+  aspect-ratio: 16 / 9;
+  justify-self: center;
+  border: 0;
+}
+.sk-ost-player > iframe + .sk-ost-player-copy { grid-column: 1 / -1; }
+.sk-ost-player-copy h2 { font-size: clamp(1.05rem, 3.8vw, 1.5rem); line-height: 1.2; }
 .sk-ost-player-links { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 9px; }
 .sk-ost-player-links a { color: inherit; padding: 6px; font-size: .79rem; }
 .sk-ost-tracks { display: grid; gap: 6px; margin-top: 10px; list-style: none; }
