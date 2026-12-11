@@ -103,7 +103,7 @@ const countryLabel = (arr: string[]) => {
   return c;
 };
 function App() {
-  const [nav, setNav] = useState("Discover");
+  const [nav, setNav] = useState<"Discover" | "Watch" | "Lists" | "Calendar" | "Community" | "Profile">("Discover");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [trending, setTrending] = useState<Drama[]>([]);
@@ -214,7 +214,7 @@ const loadedProfileUid = useRef<string | null>(null);
   const [storyDramaId, setStoryDramaId] = useState<number>(0);
   const [storyCaption, setStoryCaption] = useState("");
   const [storyCustomImg, setStoryCustomImg] = useState("");
-  const [viewingStory, setViewingStory] = useState<{ nick: string; avatar?: string; story: StoryItem } | null>(null);
+  const [viewingStory, setViewingStory] = useState<{ uid: string; nick: string; avatar?: string; story: StoryItem; lastSent?: string } | null>(null);
 
   const [authMode, setAuthMode] = useState<"login" | "signup">("signup");
   const [authEmail, setAuthEmail] = useState("");
@@ -1060,7 +1060,7 @@ const openPrivateChat = async (target: any) => {
   }
 };
 useEffect(() => {
-  if (nav !== "Profile" || !user) return;
+  if (nav !== "Community" || !user) return;
 
   loadPrivateInbox();
 
@@ -1396,7 +1396,7 @@ const reactToStory = async (targetUid: string, emoji: string) => {
     }
 
     setViewingStory((prev) =>
-      prev ? { ...prev, lastSent: emoji } as any : null
+      prev ? { ...prev, lastSent: emoji } : null
     );
   } catch (error) {
     console.error("Errore invio reazione:", error);
@@ -3328,9 +3328,6 @@ useEffect(() => {
               )}
               <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(253,246,248,0) 52%, #fdf6f8 100%)", pointerEvents: "none" }} />
               <div style={{ position: "absolute", top: "12px", right: "12px", display: "flex", gap: "8px", zIndex: 2 }}>
-                <button onClick={shareApp} className="sk-icon-btn" style={{ width: "36px", height: "36px" }} title="Condividi">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-                </button>
                 <button onClick={() => setShowSettings(true)} className="sk-icon-btn" style={{ width: "36px", height: "36px" }} title="Impostazioni">
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                 </button>
@@ -3356,24 +3353,7 @@ useEffect(() => {
             </div>
 
             <div style={{ position: "absolute", bottom: "-46px", left: "50%", transform: "translateX(-50%)", zIndex: 3 }}>
-              <div
-                onClick={() => {
-                  if (myStory && Date.now() - myStory.createdAt < 86400000) {
-                    setViewingStory({ uid: user?.uid || "me", nick: user ? user.nick : (chatUser || "Fan K-Drama"), avatar, story: myStory } as any);
-                  } else {
-                    setStoryDramaId(myDramas[0]?.id || 0);
-                    setStoryCustomImg("");
-                    setShowStoryCreator(true);
-                  }
-                }}
-                style={{
-                  padding: "3px",
-                  borderRadius: "50%",
-                  background: myStory && Date.now() - myStory.createdAt < 86400000 ? "linear-gradient(135deg, #e63973, #ff85a1, #f59e0b)" : "#efd0dc",
-                  boxShadow: "0 6px 20px rgba(230,57,115,0.28)",
-                  cursor: "pointer"
-                }}
-              >
+              <div style={{ padding: "3px", borderRadius: "50%", background: "#efd0dc", boxShadow: "0 6px 20px rgba(230,57,115,0.28)" }}>
                 {avatar.startsWith("data:") ? (
                   <img src={avatar} alt="Avatar" style={{ width: "86px", height: "86px", borderRadius: "50%", objectFit: "cover", border: "3px solid #ffffff", display: "block" }} />
                 ) : (
@@ -3382,151 +3362,16 @@ useEffect(() => {
                   </div>
                 )}
               </div>
-
-              <button
-                onClick={() => { setStoryDramaId(myDramas[0]?.id || 0); setStoryCustomImg(""); setShowStoryCreator(true); }}
-                title="Pubblica Storia"
-                style={{
-                  position: "absolute",
-                  bottom: "2px",
-                  right: "-2px",
-                  width: "26px",
-                  height: "26px",
-                  borderRadius: "50%",
-                  background: "#e63973",
-                  color: "#ffffff",
-                  border: "2px solid #ffffff",
-                  fontWeight: 900,
-                  fontSize: "1rem",
-                  lineHeight: 1,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  cursor: "pointer"
-                }}
-              >
-                +
-              </button>
             </div>
           </div>
-                    <div style={{ textAlign: "center", marginBottom: "14px" }}>
+          <div style={{ textAlign: "center", marginBottom: "14px" }}>
             <h2 style={{ fontSize: "1.28rem", fontWeight: 900, color: "#1f171b" }}>{user ? user.nick : (chatUser || "Fan K-Drama")}</h2>
             <p style={{ fontSize: "0.78rem", color: "#7a5c68", fontWeight: 600, marginBottom: "8px" }}>@{user ? user.nick.toLowerCase().replace(/\s+/g, "") : "sakurafan"}</p>
-                           <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "12px", marginBottom: "10px" }}>
-                  <button
-                    type="button"
-                    onClick={() => setFollowBoxTab((prev) => (prev === "followers" ? null : "followers"))}
-                    style={{
-                      background: followBoxTab === "followers" ? "#fce8ef" : "transparent",
-                      border: followBoxTab === "followers" ? "1px solid #f0cbd8" : "1px solid transparent",
-                      borderRadius: "99px",
-                      padding: "4px 12px",
-                      fontSize: "0.82rem",
-                      fontWeight: 800,
-                      cursor: "pointer",
-                      color: "#1f171b"
-                    }}
-                  >
-                    <strong>{myFollowers.length}</strong> <span style={{ color: "#7a5c68" }}>Follower</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFollowBoxTab((prev) => (prev === "following" ? null : "following"))}
-                    style={{
-                      background: followBoxTab === "following" ? "#fce8ef" : "transparent",
-                      border: followBoxTab === "following" ? "1px solid #f0cbd8" : "1px solid transparent",
-                      borderRadius: "99px",
-                      padding: "4px 12px",
-                      fontSize: "0.82rem",
-                      fontWeight: 800,
-                      cursor: "pointer",
-                      color: "#1f171b"
-                    }}
-                  >
-                    <strong>{followingUids.length}</strong> <span style={{ color: "#7a5c68" }}>Seguiti</span>
-                  </button>
-                </div>
-
-                {followBoxTab && (
-                  <div className="sk-card" style={{ textAlign: "left", padding: "12px", borderRadius: "20px", marginBottom: "12px", border: "1px solid #f0cbd8" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                      <strong style={{ fontSize: "0.88rem", color: "#9f1239" }}>
-                        {followBoxTab === "followers" ? `I tuoi Follower (${myFollowers.length})` : `Persone che segui (${followingUids.length})`}
-                      </strong>
-                      <button
-                        type="button"
-                        onClick={() => setFollowBoxTab(null)}
-                        style={{ background: "none", border: "none", color: "#7a5c68", fontWeight: 800, cursor: "pointer", fontSize: "0.85rem" }}
-                      >
-                        ✕
-                      </button>
-                    </div>
-                    {(() => {
-                      const items = followBoxTab === "followers"
-                        ? myFollowers.map((f: any) => {
-                            const full = communityUsers.find((c: any) => c.uid === f.uid);
-                            return full || f;
-                          })
-                        : followingUids.map((uid: string) => {
-                            const full = communityUsers.find((c: any) => c.uid === uid);
-                            const fromFoll = myFollowers.find((f: any) => f.uid === uid);
-                            return full || fromFoll || { uid, nick: "Utente Sakura" };
-                          });
-
-                      if (items.length === 0) {
-                        return <p className="sk-muted" style={{ fontSize: "0.8rem", margin: 0 }}>Nessun utente in questo elenco al momento.</p>;
-                      }
-
-                      return (
-                        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                          {items.map((person: any) => (
-                            <div
-                              key={person.uid}
-                              style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 8px", borderRadius: "14px", background: "#fdf6f8" }}
-                            >
-                              <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
-                                {person.avatar && person.avatar.startsWith("data:") ? (
-                                  <img src={person.avatar} alt="" style={{ width: "32px", height: "32px", borderRadius: "50%", objectFit: "cover" }} />
-                                ) : (
-                                  <div style={{ width: "32px", height: "32px", borderRadius: "50%", background: "#fce8ef", color: "#e63973", fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.8rem" }}>
-                                    {(person.nick || "S").slice(0, 1).toUpperCase()}
-                                  </div>
-                                )}
-                                <strong style={{ fontSize: "0.84rem", color: "#1f171b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                                  {person.nick || "Utente Sakura"}
-                                </strong>
-                              </div>
-                              <button
-                                type="button"
-                                className="sk-add-pill"
-                                style={{ fontSize: "0.72rem", padding: "4px 10px" }}
-                                onClick={() => {
-                                  setFollowBoxTab(null);
-                                  setViewingProfile(person);
-                                }}
-                              >
-                                Vedi profilo
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      );
-                    })()}
-                  </div>
-                )}
-                      
             <div style={{ display: "flex", justifyContent: "center", gap: "8px", flexWrap: "wrap" }}>
               <label className="sk-pill" style={{ padding: "6px 12px", fontSize: "0.74rem", cursor: "pointer" }}>
                 📷 Cambia foto
                 <input type="file" accept="image/*" style={{ display: "none" }} onChange={handleAvatarUpload} />
               </label>
-              <button
-                onClick={() => { setStoryDramaId(myDramas[0]?.id || 0); setStoryCustomImg(""); setShowStoryCreator(true); }}
-                className="sk-pill active"
-                style={{ padding: "6px 12px", fontSize: "0.74rem" }}
-              >
-                ✨ {myStory ? "Aggiorna Storia" : "+ Storia Drama"}
-              </button>
               <button
                 onClick={() => setIsPrivateProfile(!isPrivateProfile)}
                 className={`sk-pill ${isPrivateProfile ? "active" : ""}`}
@@ -3536,6 +3381,165 @@ useEffect(() => {
               </button>
             </div>
           </div>
+          <div className="sk-card" style={{ padding: "14px", borderRadius: "22px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+              <span style={{ fontSize: "0.84rem", fontWeight: 800 }}>Livello {Math.max(1, Math.floor(totEp / 16) + 1)} · Sakura Fan</span>
+              <span style={{ fontSize: "0.78rem", fontWeight: 800, color: "#e63973" }}>{totEp % 16}/16 ep.</span>
+            </div>
+            <div style={{ height: "6px", background: "#fce8ef", borderRadius: "99px", overflow: "hidden" }}>
+              <div style={{ height: "100%", width: `${Math.round(((totEp % 16) / 16) * 100)}%`, background: "#e63973" }} />
+            </div>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px", marginBottom: "18px" }}>
+            <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0, borderRadius: "22px" }}>
+              <strong style={{ display: "block", fontSize: "1.25rem", color: "#1f171b" }}>{totEp}</strong>
+              <span style={{ fontSize: "0.72rem", color: "#7a5c68", fontWeight: 700 }}>Episodi</span>
+            </div>
+            <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0, borderRadius: "22px" }}>
+              <strong style={{ display: "block", fontSize: "1.25rem", color: "#1f171b" }}>{doneCount}</strong>
+              <span style={{ fontSize: "0.72rem", color: "#7a5c68", fontWeight: 700 }}>Completati</span>
+            </div>
+            <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0, borderRadius: "22px" }}>
+              <strong style={{ display: "block", fontSize: "1.25rem", color: "#1f171b" }}>{totEp}h</strong>
+              <span style={{ fontSize: "0.72rem", color: "#7a5c68", fontWeight: 700 }}>Tempo totale</span>
+            </div>
+          </div>
+
+          <button type="button" className="sk-add-pill" onClick={() => { setActiveFolder(""); setNav("Lists"); }}>
+            Le mie liste
+          </button>
+        </>
+      )}
+
+      {nav === "Community" && (
+        <>
+          <header className="sk-header">
+            <h1>Community</h1>
+            <button onClick={shareApp} className="sk-icon-btn" style={{ width: "36px", height: "36px" }} title="Condividi">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            </button>
+          </header>
+          <div style={{ display: "flex", justifyContent: "center", gap: "8px", flexWrap: "wrap", marginBottom: "12px" }}>
+            <button
+              onClick={() => { setStoryDramaId(myDramas[0]?.id || 0); setStoryCustomImg(""); setShowStoryCreator(true); }}
+              className="sk-pill active"
+              style={{ padding: "6px 12px", fontSize: "0.74rem" }}
+            >
+              ✨ {myStory ? "Aggiorna Storia" : "+ Storia Drama"}
+            </button>
+            {myStory && Date.now() - myStory.createdAt < 86400000 && (
+              <button
+                type="button"
+                className="sk-pill"
+                onClick={() => setViewingStory({ uid: user?.uid || "me", nick: user?.nick || chatUser || "Fan K-Drama", avatar, story: myStory })}
+              >
+                Vedi la mia Storia
+              </button>
+            )}
+          </div>
+          <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "12px", marginBottom: "10px" }}>
+            <button
+              type="button"
+              onClick={() => setFollowBoxTab((prev) => (prev === "followers" ? null : "followers"))}
+              style={{
+                background: followBoxTab === "followers" ? "#fce8ef" : "transparent",
+                border: followBoxTab === "followers" ? "1px solid #f0cbd8" : "1px solid transparent",
+                borderRadius: "99px",
+                padding: "4px 12px",
+                fontSize: "0.82rem",
+                fontWeight: 800,
+                cursor: "pointer",
+                color: "#1f171b"
+              }}
+            >
+              <strong>{myFollowers.length}</strong> <span style={{ color: "#7a5c68" }}>Follower</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setFollowBoxTab((prev) => (prev === "following" ? null : "following"))}
+              style={{
+                background: followBoxTab === "following" ? "#fce8ef" : "transparent",
+                border: followBoxTab === "following" ? "1px solid #f0cbd8" : "1px solid transparent",
+                borderRadius: "99px",
+                padding: "4px 12px",
+                fontSize: "0.82rem",
+                fontWeight: 800,
+                cursor: "pointer",
+                color: "#1f171b"
+              }}
+            >
+              <strong>{followingUids.length}</strong> <span style={{ color: "#7a5c68" }}>Seguiti</span>
+            </button>
+          </div>
+
+          {followBoxTab && (
+            <div className="sk-card" style={{ textAlign: "left", padding: "12px", borderRadius: "20px", marginBottom: "12px", border: "1px solid #f0cbd8" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                <strong style={{ fontSize: "0.88rem", color: "#9f1239" }}>
+                  {followBoxTab === "followers" ? `I tuoi Follower (${myFollowers.length})` : `Persone che segui (${followingUids.length})`}
+                </strong>
+                <button
+                  type="button"
+                  onClick={() => setFollowBoxTab(null)}
+                  style={{ background: "none", border: "none", color: "#7a5c68", fontWeight: 800, cursor: "pointer", fontSize: "0.85rem" }}
+                >
+                  ✕
+                </button>
+              </div>
+              {(() => {
+                const items = followBoxTab === "followers"
+                  ? myFollowers.map((f: any) => {
+                      const full = communityUsers.find((c: any) => c.uid === f.uid);
+                      return full || f;
+                    })
+                  : followingUids.map((uid: string) => {
+                      const full = communityUsers.find((c: any) => c.uid === uid);
+                      const fromFoll = myFollowers.find((f: any) => f.uid === uid);
+                      return full || fromFoll || { uid, nick: "Utente Sakura" };
+                    });
+
+                if (items.length === 0) {
+                  return <p className="sk-muted" style={{ fontSize: "0.8rem", margin: 0 }}>Nessun utente in questo elenco al momento.</p>;
+                }
+
+                return (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                    {items.map((person: any) => (
+                      <div
+                        key={person.uid}
+                        style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 8px", borderRadius: "14px", background: "#fdf6f8" }}
+                      >
+                        <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
+                          {person.avatar && person.avatar.startsWith("data:") ? (
+                            <img src={person.avatar} alt="" style={{ width: "32px", height: "32px", borderRadius: "50%", objectFit: "cover" }} />
+                          ) : (
+                            <div style={{ width: "32px", height: "32px", borderRadius: "50%", background: "#fce8ef", color: "#e63973", fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.8rem" }}>
+                              {(person.nick || "S").slice(0, 1).toUpperCase()}
+                            </div>
+                          )}
+                          <strong style={{ fontSize: "0.84rem", color: "#1f171b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                            {person.nick || "Utente Sakura"}
+                          </strong>
+                        </div>
+                        <button
+                          type="button"
+                          className="sk-add-pill"
+                          style={{ fontSize: "0.72rem", padding: "4px 10px" }}
+                          onClick={() => {
+                            setFollowBoxTab(null);
+                            setViewingProfile(person);
+                          }}
+                        >
+                          Vedi profilo
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
+            </div>
+          )}
 <div className="sk-card" style={{ padding: "14px", borderRadius: "22px", marginBottom: "14px" }}>
   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
     <strong style={{ color: "#e63973", fontSize: "0.95rem" }}>
@@ -3614,32 +3618,6 @@ useEffect(() => {
     </div>
   )}
 </div>
-          <div className="sk-card" style={{ padding: "14px", borderRadius: "22px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-              <span style={{ fontSize: "0.84rem", fontWeight: 800 }}>Livello {Math.max(1, Math.floor(totEp / 16) + 1)} · Sakura Fan</span>
-              <span style={{ fontSize: "0.78rem", fontWeight: 800, color: "#e63973" }}>{totEp % 16}/16 ep.</span>
-            </div>
-            <div style={{ height: "6px", background: "#fce8ef", borderRadius: "99px", overflow: "hidden" }}>
-              <div style={{ height: "100%", width: `${Math.round(((totEp % 16) / 16) * 100)}%`, background: "#e63973" }} />
-            </div>
-          </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px", marginBottom: "18px" }}>
-            <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0, borderRadius: "22px" }}>
-              <strong style={{ display: "block", fontSize: "1.25rem", color: "#1f171b" }}>{totEp}</strong>
-              <span style={{ fontSize: "0.72rem", color: "#7a5c68", fontWeight: 700 }}>Episodi</span>
-            </div>
-            <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0, borderRadius: "22px" }}>
-              <strong style={{ display: "block", fontSize: "1.25rem", color: "#1f171b" }}>{doneCount}</strong>
-              <span style={{ fontSize: "0.72rem", color: "#7a5c68", fontWeight: 700 }}>Completati</span>
-            </div>
-            <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0, borderRadius: "22px" }}>
-              <strong style={{ display: "block", fontSize: "1.25rem", color: "#1f171b" }}>{totEp}h</strong>
-              <span style={{ fontSize: "0.72rem", color: "#7a5c68", fontWeight: 700 }}>Tempo totale</span>
-            </div>
-          </div>
-                                                 
-     
 <div className="sk-card" style={{ padding: "16px", borderRadius: "22px", marginBottom: "18px" }}>
   <h2 style={{ margin: "0 0 12px", color: "#8c1d40", fontSize: "1.1rem" }}>💗 Bacheca Community</h2>
   <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
@@ -3841,7 +3819,7 @@ useEffect(() => {
                     onClick={(e) => {
                       if (hasActiveStory) {
                         e.stopPropagation();
-                        setViewingStory({ uid: u.uid, nick: u.nick, avatar: u.avatar, story: u.myStory } as any);
+                        setViewingStory({ uid: u.uid, nick: u.nick, avatar: u.avatar, story: u.myStory });
                       }
                     }}
                     style={{
@@ -4012,16 +3990,16 @@ useEffect(() => {
             </div>
 
             <div style={{ paddingBottom: "16px", textAlign: "center" }}>
-              {(viewingStory as any).lastSent && (
+              {viewingStory.lastSent && (
                 <div style={{ fontSize: "0.82rem", color: "#fbcfe8", fontWeight: 800, marginBottom: "8px" }}>
-                  Hai reagito con {(viewingStory as any).lastSent}!
+                  Hai reagito con {viewingStory.lastSent}!
                 </div>
               )}
               <div style={{ display: "flex", justifyContent: "center", gap: "10px", background: "rgba(255,255,255,0.14)", padding: "10px 14px", borderRadius: "99px" }}>
                 {["❤️", "😭", "😍", "🔥", "😱", "👏"].map((em) => (
                   <button
                     key={em}
-                    onClick={() => reactToStory((viewingStory as any).uid || "me", em)}
+                    onClick={() => reactToStory(viewingStory.uid, em)}
                     style={{ background: "none", border: "none", fontSize: "1.55rem", cursor: "pointer", transition: "transform 0.15s" }}
                   >
                     {em}
@@ -4954,6 +4932,10 @@ const isMine = !!user && m.uid === user.uid;
         <button className={nav === "Calendar" ? "active" : ""} onClick={() => setNav("Calendar")}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
           <span>Calendario</span>
+        </button>
+        <button type="button" className={nav === "Community" ? "active" : ""} aria-current={nav === "Community" ? "page" : undefined} onClick={() => setNav("Community")}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Community</span>
         </button>
         <button className={nav === "Profile" ? "active" : ""} onClick={() => setNav("Profile")}>
           {avatar.startsWith("data:") ? (
