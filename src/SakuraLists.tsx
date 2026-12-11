@@ -3,7 +3,18 @@ import type { PointerEvent } from "react";
 import { SakuraIcon } from "./SakuraHome";
 
 export type ListStyle = { order?: string[]; covers?: Record<string, string> };
-export const builtInLists = ["Watchlist", "Preferiti", "In visione", "Completati", "In pausa"] as const;
+export const builtInLists = ["Preferiti", "Watchlist", "In visione", "Completati", "Da guardare", "In pausa"] as const;
+const coverArt: Record<string, string> = {
+  "Preferiti": "blossoms",
+  "Watchlist": "cinema",
+  "In visione": "lanterns",
+  "Completati": "torii",
+  "Da guardare": "mountain",
+  "In pausa": "petals",
+};
+const listIcons: Record<string, "heart" | "lists" | "play" | "done" | "drama"> = {
+  "Preferiti": "heart", "Watchlist": "drama", "In visione": "play", "Completati": "done",
+};
 type ListTile = { name: string; count: number; custom: boolean; secret: boolean };
 type Props = {
   tiles: ListTile[];
@@ -21,6 +32,7 @@ export function orderedLists(names: string[], saved: string[] = []) {
 }
 
 export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete, onCreate }: Props) {
+  const [reordering, setReordering] = useState(false);
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [notice, setNotice] = useState("");
@@ -87,6 +99,7 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
           {creating ? "Chiudi" : "+ Nuova lista"}
         </button>
       </header>
+      <p className="sk-list-subtitle">Organizza i tuoi drama, anime e film</p>
       {creating && (
         <form className="sk-list-create" onSubmit={(event) => {
           event.preventDefault();
@@ -97,18 +110,20 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
           <button type="submit" className="sk-add-pill">Crea</button>
         </form>
       )}
-      <p className="sk-list-instruction" id="sk-list-instruction">Trascina dal simbolo ⠿ sulla copertina o scegli una posizione dal menu.</p>
       <ul className="sk-list-grid">
         {ordered.map((folder, index) => {
           const tile = tiles.find((item) => item.name === folder)!;
-          const cover = style.covers?.[folder] || `/sakura-ost/track-${(tiles.indexOf(tile) % 6) + 1}.webp`;
+          const cover = style.covers?.[folder] || `/sakura-lists/${coverArt[folder] || "petals"}.webp`;
           return (
             <li className="sk-list-tile" key={folder} data-list-tile={folder} data-dragging={dragging === folder} data-target={over === folder && dragging !== folder}>
               <button type="button" className="sk-list-open" onClick={() => { if (!suppressClick.current) onOpen(folder); }}>
                 <img src={cover} alt="" draggable={false} />
-                <span>{tile.secret && "🔒 "}{folder}<small>{tile.count} {tile.count === 1 ? "titolo" : "titoli"}</small></span>
+                <span className="sk-list-description">
+                  <SakuraIcon name={listIcons[folder] || "lists"} />
+                  <span>{tile.secret && "🔒 "}{folder}<small>{tile.count} {tile.count === 1 ? "titolo" : "titoli"}</small></span>
+                </span>
               </button>
-              <button type="button" className="sk-list-drag" aria-label={`Riordina ${folder}`}
+              {reordering && <button type="button" className="sk-list-drag" aria-label={`Riordina ${folder}`}
                 onClick={() => { if (!suppressClick.current) setMenu((current) => current === folder ? undefined : folder); }}
                 onPointerDown={(event) => {
                   if (event.button !== 0) return;
@@ -124,7 +139,7 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
                   setMenu(undefined);
                   setOver(document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-list-tile]")?.dataset.listTile);
                 }}
-                onPointerUp={(event) => finishDrag(event)} onPointerCancel={(event) => finishDrag(event, true)}>⠿</button>
+                onPointerUp={(event) => finishDrag(event)} onPointerCancel={(event) => finishDrag(event, true)}>⠿</button>}
               <button type="button" className="sk-list-menu-toggle" aria-label={`Opzioni di ${folder}`} aria-expanded={menu === folder}
                 onClick={() => setMenu(menu === folder ? undefined : folder)}><SakuraIcon name="more" /></button>
               {menu === folder && (
@@ -147,7 +162,13 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
           );
         })}
       </ul>
-      <p role="status" className="sk-muted">{notice}</p>
+      <div className="sk-list-instruction">
+        {reordering ? <span>Trascina le liste dal simbolo ⠿ per cambiare l’ordine.</span> : <span>Puoi cambiare l’ordine delle tue liste.</span>}
+        <button type="button" className="sk-add-pill" aria-pressed={reordering} onClick={() => setReordering(!reordering)}>
+          {reordering ? "Fine" : "Riordina"}
+        </button>
+      </div>
+      {notice && <p role="status" className="sk-muted">{notice}</p>}
     </section>
   );
 }

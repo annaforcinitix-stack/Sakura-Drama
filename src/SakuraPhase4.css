@@ -1,6 +1,28 @@
 .sk-home .sk-home-banner { min-height: clamp(270px, 33vw, 405px); }
 .sk-home-shelf { margin-top: 15px; }
-.sk-home .sk-drama-rail { grid-auto-columns: minmax(0, calc((100% - 2 * clamp(9px, 1.4vw, 16px)) / 3)); }
+.sk-home .sk-drama-rail {
+  --poster-gap: clamp(9px, 1.4vw, 16px);
+  display: flex;
+  gap: var(--poster-gap);
+}
+.sk-home .sk-drama-rail > li {
+  flex: 0 0 calc((100% - var(--poster-gap) - var(--poster-gap)) / 3);
+}
+.sk-home .sk-drama-rail .sk-home-poster {
+  height: auto;
+}
+.sk-home .sk-drama-rail .sk-home-card-caption {
+  padding: 20px 5px 7px;
+  font-size: clamp(.85rem, 3.6vw, 1.35rem);
+  line-height: 1.15;
+  overflow-wrap: break-word;
+}
+.sk-home-card-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
 .sk-home-rail li { position: relative; }
 .sk-home-releases .sk-home-poster { aspect-ratio: 1.24; }
 .sk-home-save {
@@ -100,4 +122,61 @@
   mask-image: linear-gradient(transparent, #000 78%);
   opacity: .43;
   pointer-events: none;
+}
+
+.sk-list-page .sk-list-header h1 {
+  font-size: clamp(1.7rem, 7vw, 2.45rem);
+}
+
+.sk-list-subtitle {
+  margin: 4px 0 12px;
+  color: #532738;
+  font-size: .82rem;
+}
+
+.sk-list-open .sk-list-description {
+  display: grid;
+  grid-template-columns: 19px minmax(0, 1fr);
+  align-items: start;
+  gap: 7px;
+  padding: 8px;
+}
+
+.sk-list-description svg {
+  width: 19px;
+  margin-top: 2px;
+}
+
+.sk-list-open .sk-list-description > span {
+  padding: 0;
+  line-height: 1.18;
+}
+
+.sk-list-instruction {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  margin-top: 12px;
+  border: 1px solid #e6c3d1;
+  border-radius: 12px;
+  background: #faeaf0;
+}
+
+.sk-profile-tools { margin-top: 14px; }
+
+.sk-profile-links { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.sk-profile-details { margin-top: 12px; }
+
+.sk-profile-details summary {
+  margin-bottom: 12px;
+  padding: 10px;
+  border: 1px solid #e6c3d1;
+  border-radius: 12px;
+  background: #fff7f2;
+  color: #73203e;
+  font-weight: 800;
+  cursor: pointer;
 }
