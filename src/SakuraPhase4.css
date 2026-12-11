@@ -12,10 +12,13 @@
   height: auto;
 }
 .sk-home .sk-drama-rail .sk-home-card-caption {
-  padding: 20px 5px 7px;
-  font-size: clamp(.85rem, 3.6vw, 1.35rem);
-  line-height: 1.15;
-  overflow-wrap: break-word;
+  padding: 14px 6px 8px;
+  background: linear-gradient(transparent, #280a19f5 38%, #280a19);
+  color: #fffafc;
+  text-shadow: 0 1px 2px #16050d;
+  font-size: clamp(.79rem, 3.3vw, 1.28rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 .sk-home-card-title {
   display: -webkit-box;
@@ -35,22 +38,12 @@
   height: 30px;
   border: 1px solid #fff9f1;
   border-radius: 50%;
-  background: #482336ba;
+  background: #482336f2;
   color: #fff9f0;
   cursor: pointer;
 }
 .sk-home-save[aria-pressed="true"] { background: #fff4f0; color: #861941; }
 .sk-home-save svg { width: 17px; }
-.sk-universe-nav .sk-universe-center { position: relative; }
-.sk-universe-nav .sk-universe-center span {
-  position: absolute;
-  bottom: -3px;
-  transform: translateY(100%);
-  border-radius: 8px;
-  padding: 1px 5px;
-  background: #fff0f4;
-}
-.sk-nav-float.sk-universe-nav { padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important; }
 .sk-list-header, .sk-list-create, .sk-chat-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sk-list-header h1 { font: italic 400 clamp(1.55rem, 6vw, 2rem)/1.1 "DM Serif Display", Georgia, serif; color: #761b3d; }
 .sk-list-instruction { margin: 8px 0; color: #674755; font-size: .73rem; }
@@ -164,9 +157,15 @@
   background: #faeaf0;
 }
 
-.sk-profile-tools { margin-top: 14px; }
+.sk-profile-tools { margin: 0 0 14px; }
 
 .sk-profile-links { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.sk-profile-links .sk-profile-settings {
+  margin-left: auto;
+  min-height: 36px;
+  padding-inline: 12px;
+}
 
 .sk-profile-details { margin-top: 12px; }
 

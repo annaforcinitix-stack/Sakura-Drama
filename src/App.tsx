@@ -2276,6 +2276,103 @@ useEffect(() => {
           )}
         </>
       )}
+      {nav === "Profile" && (
+        <section className="sk-profile-tools" aria-label="Account e collegamenti">
+          <div className="sk-profile-links">
+            <button type="button" className="sk-add-pill" onClick={() => navigate("Watch")}>Da vedere</button>
+            <button type="button" className="sk-add-pill" onClick={() => navigate("Calendar")}>Calendario</button>
+            <button type="button" className="sk-add-pill sk-profile-settings" onClick={() => setShowSettings(true)}>Impostazioni</button>
+          </div>
+          <details className="sk-profile-details">
+            <summary>Dati personali e statistiche</summary>
+          <div style={{ position: "relative", marginBottom: "56px" }}>
+            <div style={{ height: "205px", borderRadius: "24px", overflow: "hidden", background: "linear-gradient(135deg, #ffd1e2, #ffeaf1)", position: "relative" }}>
+              {cover && (
+                <img
+                  src={cover}
+                  alt="Copertina"
+                  style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: `center ${coverPos}` }}
+                />
+              )}
+              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(253,246,248,0) 52%, #fdf6f8 100%)", pointerEvents: "none" }} />
+              <div style={{ position: "absolute", top: "12px", left: "12px", display: "flex", gap: "6px", zIndex: 2 }}>
+                <label style={{ background: "rgba(255,255,255,0.92)", border: "1px solid #efd0dc", color: "#8c1d40", borderRadius: "99px", padding: "6px 12px", fontSize: "0.72rem", fontWeight: 800, cursor: "pointer" }}>
+                  Cambia copertina
+                  <input type="file" accept="image/*" style={{ display: "none" }} onChange={handleCoverUpload} />
+                </label>
+                {cover && (
+                  <button
+                    onClick={() => {
+                      const next = coverPos === "50%" ? "15%" : coverPos === "15%" ? "85%" : "50%";
+                      setCoverPos(next);
+                      localStorage.setItem("sakura_cover_pos", next);
+                    }}
+                    style={{ background: "rgba(255,255,255,0.92)", border: "1px solid #efd0dc", color: "#e63973", borderRadius: "99px", padding: "6px 10px", fontSize: "0.72rem", fontWeight: 800, cursor: "pointer" }}
+                  >
+                    ↕ Sposta
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div style={{ position: "absolute", bottom: "-46px", left: "50%", transform: "translateX(-50%)", zIndex: 3 }}>
+              <div style={{ padding: "3px", borderRadius: "50%", background: "#efd0dc", boxShadow: "0 6px 20px rgba(230,57,115,0.28)" }}>
+                {avatar.startsWith("data:") ? (
+                  <img src={avatar} alt="Avatar" style={{ width: "86px", height: "86px", borderRadius: "50%", objectFit: "cover", border: "3px solid #ffffff", display: "block" }} />
+                ) : (
+                  <div style={{ width: "86px", height: "86px", borderRadius: "50%", background: "#ffffff", border: "3px solid #ffffff", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#e63973" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+          <div style={{ textAlign: "center", marginBottom: "14px" }}>
+            <h2 style={{ fontSize: "1.28rem", fontWeight: 900, color: "#1f171b" }}>{user ? user.nick : (chatUser || "Fan K-Drama")}</h2>
+            <p style={{ fontSize: "0.78rem", color: "#7a5c68", fontWeight: 600, marginBottom: "8px" }}>@{user ? user.nick.toLowerCase().replace(/\s+/g, "") : "sakurafan"}</p>
+            <div style={{ display: "flex", justifyContent: "center", gap: "8px", flexWrap: "wrap" }}>
+              <label className="sk-pill" style={{ padding: "6px 12px", fontSize: "0.74rem", cursor: "pointer" }}>
+                📷 Cambia foto
+                <input type="file" accept="image/*" style={{ display: "none" }} onChange={handleAvatarUpload} />
+              </label>
+              <button
+                onClick={() => setIsPrivateProfile(!isPrivateProfile)}
+                className={`sk-pill ${isPrivateProfile ? "active" : ""}`}
+                style={{ padding: "6px 12px", fontSize: "0.74rem" }}
+              >
+                {isPrivateProfile ? "🔒 Privato" : "🌍 Pubblico"}
+              </button>
+            </div>
+          </div>
+          <div className="sk-card" style={{ padding: "14px", borderRadius: "22px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+              <span style={{ fontSize: "0.84rem", fontWeight: 800 }}>Livello {Math.max(1, Math.floor(totEp / 16) + 1)} · Sakura Fan</span>
+              <span style={{ fontSize: "0.78rem", fontWeight: 800, color: "#e63973" }}>{totEp % 16}/16 ep.</span>
+            </div>
+            <div style={{ height: "6px", background: "#fce8ef", borderRadius: "99px", overflow: "hidden" }}>
+              <div style={{ height: "100%", width: `${Math.round(((totEp % 16) / 16) * 100)}%`, background: "#e63973" }} />
+            </div>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px", marginBottom: "18px" }}>
+            <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0, borderRadius: "22px" }}>
+              <strong style={{ display: "block", fontSize: "1.25rem", color: "#1f171b" }}>{totEp}</strong>
+              <span style={{ fontSize: "0.72rem", color: "#7a5c68", fontWeight: 700 }}>Episodi</span>
+            </div>
+            <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0, borderRadius: "22px" }}>
+              <strong style={{ display: "block", fontSize: "1.25rem", color: "#1f171b" }}>{doneCount}</strong>
+              <span style={{ fontSize: "0.72rem", color: "#7a5c68", fontWeight: 700 }}>Completati</span>
+            </div>
+            <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0, borderRadius: "22px" }}>
+              <strong style={{ display: "block", fontSize: "1.25rem", color: "#1f171b" }}>{totEp}h</strong>
+              <span style={{ fontSize: "0.72rem", color: "#7a5c68", fontWeight: 700 }}>Tempo totale</span>
+            </div>
+          </div>
+
+          </details>
+        </section>
+      )}
+
       {(nav === "Profile" || (nav === "Lists" && !activeFolder)) && (
             <SakuraLists tiles={[...new Set([...builtInLists.filter((name) => name !== "In pausa"), ...folders, "In pausa"])].map((name) => ({
               name, count: myDramas.filter((drama) => inFolder(drama, name)).length,
@@ -2465,103 +2562,6 @@ useEffect(() => {
           </div>
         </>
       )}
-      {nav === "Profile" && (
-        <section className="sk-profile-tools" aria-label="Account e collegamenti">
-          <div className="sk-profile-links">
-            <button type="button" className="sk-add-pill" onClick={() => navigate("Watch")}>Da vedere</button>
-            <button type="button" className="sk-add-pill" onClick={() => navigate("Calendar")}>Calendario</button>
-            <button type="button" className="sk-add-pill" onClick={() => setShowSettings(true)}>Impostazioni</button>
-          </div>
-          <details className="sk-profile-details">
-            <summary>Dati e statistiche di {user.nick}</summary>
-          <div style={{ position: "relative", marginBottom: "56px" }}>
-            <div style={{ height: "205px", borderRadius: "24px", overflow: "hidden", background: "linear-gradient(135deg, #ffd1e2, #ffeaf1)", position: "relative" }}>
-              {cover && (
-                <img
-                  src={cover}
-                  alt="Copertina"
-                  style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: `center ${coverPos}` }}
-                />
-              )}
-              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(253,246,248,0) 52%, #fdf6f8 100%)", pointerEvents: "none" }} />
-              <div style={{ position: "absolute", top: "12px", left: "12px", display: "flex", gap: "6px", zIndex: 2 }}>
-                <label style={{ background: "rgba(255,255,255,0.92)", border: "1px solid #efd0dc", color: "#8c1d40", borderRadius: "99px", padding: "6px 12px", fontSize: "0.72rem", fontWeight: 800, cursor: "pointer" }}>
-                  Cambia copertina
-                  <input type="file" accept="image/*" style={{ display: "none" }} onChange={handleCoverUpload} />
-                </label>
-                {cover && (
-                  <button
-                    onClick={() => {
-                      const next = coverPos === "50%" ? "15%" : coverPos === "15%" ? "85%" : "50%";
-                      setCoverPos(next);
-                      localStorage.setItem("sakura_cover_pos", next);
-                    }}
-                    style={{ background: "rgba(255,255,255,0.92)", border: "1px solid #efd0dc", color: "#e63973", borderRadius: "99px", padding: "6px 10px", fontSize: "0.72rem", fontWeight: 800, cursor: "pointer" }}
-                  >
-                    ↕ Sposta
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div style={{ position: "absolute", bottom: "-46px", left: "50%", transform: "translateX(-50%)", zIndex: 3 }}>
-              <div style={{ padding: "3px", borderRadius: "50%", background: "#efd0dc", boxShadow: "0 6px 20px rgba(230,57,115,0.28)" }}>
-                {avatar.startsWith("data:") ? (
-                  <img src={avatar} alt="Avatar" style={{ width: "86px", height: "86px", borderRadius: "50%", objectFit: "cover", border: "3px solid #ffffff", display: "block" }} />
-                ) : (
-                  <div style={{ width: "86px", height: "86px", borderRadius: "50%", background: "#ffffff", border: "3px solid #ffffff", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#e63973" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-          <div style={{ textAlign: "center", marginBottom: "14px" }}>
-            <h2 style={{ fontSize: "1.28rem", fontWeight: 900, color: "#1f171b" }}>{user ? user.nick : (chatUser || "Fan K-Drama")}</h2>
-            <p style={{ fontSize: "0.78rem", color: "#7a5c68", fontWeight: 600, marginBottom: "8px" }}>@{user ? user.nick.toLowerCase().replace(/\s+/g, "") : "sakurafan"}</p>
-            <div style={{ display: "flex", justifyContent: "center", gap: "8px", flexWrap: "wrap" }}>
-              <label className="sk-pill" style={{ padding: "6px 12px", fontSize: "0.74rem", cursor: "pointer" }}>
-                📷 Cambia foto
-                <input type="file" accept="image/*" style={{ display: "none" }} onChange={handleAvatarUpload} />
-              </label>
-              <button
-                onClick={() => setIsPrivateProfile(!isPrivateProfile)}
-                className={`sk-pill ${isPrivateProfile ? "active" : ""}`}
-                style={{ padding: "6px 12px", fontSize: "0.74rem" }}
-              >
-                {isPrivateProfile ? "🔒 Privato" : "🌍 Pubblico"}
-              </button>
-            </div>
-          </div>
-          <div className="sk-card" style={{ padding: "14px", borderRadius: "22px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-              <span style={{ fontSize: "0.84rem", fontWeight: 800 }}>Livello {Math.max(1, Math.floor(totEp / 16) + 1)} · Sakura Fan</span>
-              <span style={{ fontSize: "0.78rem", fontWeight: 800, color: "#e63973" }}>{totEp % 16}/16 ep.</span>
-            </div>
-            <div style={{ height: "6px", background: "#fce8ef", borderRadius: "99px", overflow: "hidden" }}>
-              <div style={{ height: "100%", width: `${Math.round(((totEp % 16) / 16) * 100)}%`, background: "#e63973" }} />
-            </div>
-          </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px", marginBottom: "18px" }}>
-            <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0, borderRadius: "22px" }}>
-              <strong style={{ display: "block", fontSize: "1.25rem", color: "#1f171b" }}>{totEp}</strong>
-              <span style={{ fontSize: "0.72rem", color: "#7a5c68", fontWeight: 700 }}>Episodi</span>
-            </div>
-            <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0, borderRadius: "22px" }}>
-              <strong style={{ display: "block", fontSize: "1.25rem", color: "#1f171b" }}>{doneCount}</strong>
-              <span style={{ fontSize: "0.72rem", color: "#7a5c68", fontWeight: 700 }}>Completati</span>
-            </div>
-            <div className="sk-card" style={{ textAlign: "center", padding: "14px 6px", marginBottom: 0, borderRadius: "22px" }}>
-              <strong style={{ display: "block", fontSize: "1.25rem", color: "#1f171b" }}>{totEp}h</strong>
-              <span style={{ fontSize: "0.72rem", color: "#7a5c68", fontWeight: 700 }}>Tempo totale</span>
-            </div>
-          </div>
-
-          </details>
-        </section>
-      )}
-
       {nav === "Community" && (
         <section className="sk-community" aria-labelledby="community-title">
           <header className="sk-community-header">
@@ -4108,7 +4108,7 @@ const isMine = !!user && m.uid === user.uid;
         </button>
         <button type="button" className="sk-universe-center" aria-label="Catalogo Drama"
           aria-current={nav === "Discover" ? "page" : undefined} onClick={() => navigate("Discover")}>
-          <SakuraFlower /><span>Drama</span>
+          <span className="sk-universe-emblem"><SakuraFlower /></span><span>Drama</span>
         </button>
         <button type="button" aria-current={nav === "Ost" ? "page" : undefined} onClick={() => navigate("Ost")}>
           <SakuraIcon name="ost" /><span>OST</span>

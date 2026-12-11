@@ -307,8 +307,9 @@
 .sk-catalog-poster > span {
   position: absolute;
   inset: auto 0 0;
-  padding: 20px 6px 6px;
-  background: linear-gradient(transparent, #331321ea 65%);
+  padding: 16px 7px 8px;
+  background: linear-gradient(transparent, #331321f5 35%, #331321);
+  color: #fffafc;
 }
 
 .sk-catalog-poster :is(strong, small) {
@@ -322,7 +323,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   font-size: 0.8rem;
-  line-height: 1.1;
+  line-height: 1.2;
 }
 
 .sk-catalog-poster small {
