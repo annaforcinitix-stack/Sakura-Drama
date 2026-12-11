@@ -2073,7 +2073,8 @@ useEffect(() => {
   const shareFolderList = (folderName: string, list: Drama[]) => {
     if (!list.length) return;
     const rows = list.map((d, idx) => `${idx + 1}. ${d.title} (${d.country})`).join("\n");
-    const msg = `La mia lista "${folderName}" su SAKURA K-DRAMA:\n\n${rows}\n\nScoprila su: https://vercel.app`;
+        const msg = `La mia lista "${folderName}" su SAKURA K-DRAMA:\n\n${rows}\n\nScoprila su: https://sakura-drama-tv.vercel.app/`;
+    
     if (navigator.share) {
       navigator.share({ title: `Lista ${folderName}`, text: msg });
     } else {
