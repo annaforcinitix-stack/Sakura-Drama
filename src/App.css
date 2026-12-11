@@ -1271,3 +1271,262 @@ h1, h2, h3, strong {
     height: 16px !important;
   }
 }
+
+.sk-community {
+  background: #fdf2f6;
+  border: 1px solid #efd0dc;
+  border-radius: 24px;
+  padding: clamp(12px, 4vw, 22px);
+}
+
+.sk-community-header {
+  position: relative;
+  margin-bottom: 20px;
+}
+
+.sk-community-header h1,
+.sk-community h2 {
+  color: #8c1d40;
+  margin: 0;
+}
+
+.sk-community-header h1 {
+  font-size: clamp(1.55rem, 5vw, 2rem);
+  line-height: 1.15;
+  scroll-margin-top: 16px;
+}
+
+.sk-community-header h1 span {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.sk-community-header > .sk-sec-link {
+  margin-bottom: 10px;
+}
+
+.sk-community-header .sk-community-messages {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.sk-community-unread {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e63973;
+  border: 1px solid white;
+}
+
+.sk-community h2 {
+  font-size: 1.05rem;
+}
+
+.sk-community-story-strip {
+  display: flex;
+  gap: clamp(8px, 4vw, 20px);
+  overflow-x: auto;
+  padding: 10px 4px 12px;
+}
+
+.sk-community-own-story {
+  position: relative;
+  flex: none;
+}
+
+.sk-community-story {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  flex: none;
+  gap: 5px;
+  width: 68px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #654357;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.sk-community-story-ring {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  overflow: hidden;
+  border: 2px solid #e63973;
+  border-radius: 50%;
+  background: #fce1ed;
+  color: #a32e57;
+  font-size: 1.25rem;
+}
+
+.sk-community-story-ring img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sk-community-story-name {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sk-community-story-edit {
+  position: absolute;
+  top: 34px;
+  right: 1px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #b82255;
+  color: white;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  cursor: pointer;
+}
+
+.sk-community .sk-community-composer,
+.sk-community .sk-community-post {
+  background: #fff !important;
+}
+
+.sk-community-composer {
+  padding: 14px;
+}
+
+.sk-community-composer textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 68px;
+  margin-top: 10px;
+  padding: 10px;
+  resize: vertical;
+  border: 1px solid #efd0dc;
+  border-radius: 12px;
+  background: #fdf2f6;
+  color: #34212a;
+  font: inherit;
+}
+
+.sk-community-composer-actions,
+.sk-community-post-actions,
+.sk-community-fan-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sk-community-composer-actions {
+  margin-top: 8px;
+}
+
+.sk-community-photo,
+.sk-community-spoiler {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  color: #8c1d40;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.sk-community-photo input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sk-community-photo:focus-within {
+  outline: 2px solid #8c1d40;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.sk-community-spoiler input {
+  accent-color: #b82255;
+}
+
+.sk-community-publish {
+  margin-left: auto;
+  border: 0;
+  border-radius: 12px;
+  background: #c2285e;
+  color: white;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.sk-community-publish:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+
+.sk-community-post-actions,
+.sk-community-fan-tools {
+  justify-content: space-between;
+}
+
+.sk-community-post-actions {
+  border-top: 1px solid #f3dce5;
+}
+
+.sk-community-post-actions button,
+.sk-community-discover,
+.sk-community-fan-profile {
+  border: 0;
+  background: transparent;
+  color: #8c1d40;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.sk-community-post-actions button {
+  min-height: 40px;
+  padding: 6px 0;
+  font-size: 0.85rem;
+}
+
+.sk-community-post-actions button[aria-pressed="true"] {
+  color: #b82255;
+}
+
+.sk-community-discover {
+  display: block;
+  margin: 12px auto 0;
+  padding: 8px;
+}
+
+.sk-community-fan-avatar {
+  flex-shrink: 0;
+}
+
+.sk-community-fan-profile {
+  min-width: 0;
+  text-align: left;
+}
+
+.sk-community-fan-profile h3,
+.sk-community-fan-profile p {
+  overflow-wrap: anywhere;
+}
