@@ -20,6 +20,8 @@ const ICON_PATHS = {
   profile: "M3 21v-1a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v1zM16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
   search: "M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6",
   bell: "M18 8a6 6 0 0 0-12 0c0 7-3 7-3 10h18c0-3-3-3-3-10m-8 13a2 2 0 0 0 4 0",
+  news: "M5 3h14v18H5zM8 7h8M8 11h8m-8 4h8m-8 3h5",
+  filter: "M4 5h16M7 10h10m-7 5h4m-2 0v5",
   more: "M5 12h.1m6.9 0h.1m6.9 0h.1",
 };
 
@@ -34,6 +36,28 @@ export function SakuraIcon({ name }: { name: keyof typeof ICON_PATHS }) {
 
 export function SakuraFlower() {
   return <img className="sk-sakura-flower" src="/sakura-blossom.svg" alt="" />;
+}
+
+export function SakuraMasthead({ avatar, onSearch, onCalendar, onProfile, home = false }: {
+  avatar: string;
+  onSearch: () => void;
+  onCalendar: () => void;
+  onProfile: () => void;
+  home?: boolean;
+}) {
+  const Brand = home ? "h1" : "div";
+  return (
+    <header className={home ? "sk-home-header" : "sk-home-header sk-catalog-masthead"}>
+      <Brand className="sk-home-logo"><SakuraFlower /><span>Sakura<small>Universe</small></span></Brand>
+      <div className="sk-home-tools">
+        <button type="button" onClick={onSearch} aria-label="Cerca drama, anime e attori"><SakuraIcon name="search" /></button>
+        <button type="button" onClick={onCalendar} aria-label="Calendario On Air"><SakuraIcon name="bell" /></button>
+        <button type="button" className="sk-home-profile" onClick={onProfile} aria-label="Profilo">
+          {avatar ? <img src={avatar} alt="" /> : <SakuraIcon name="profile" />}
+        </button>
+      </div>
+    </header>
+  );
 }
 
 type Shortcut = "Home" | "Discover" | "Ost" | "Community" | "Lists" | "Profile";
@@ -69,7 +93,7 @@ type SakuraHomeProps = {
   dramas: Drama[];
   avatar: string;
   loading: boolean;
-  onNavigate: (page: Shortcut | "Calendar") => void;
+  onNavigate: (page: Shortcut | "Calendar" | "News") => void;
   onSearch: () => void;
   onOpenDrama: (drama: Drama) => void;
 };
@@ -97,16 +121,8 @@ export function SakuraHome({ dramas, avatar, loading, onNavigate, onSearch, onOp
           <img className="sk-home-backdrop" key={featured.id} src={featured.backdrop || featured.image} alt="" fetchPriority="high"
             onError={(event) => { event.currentTarget.hidden = true; }} />
         )}
-        <header className="sk-home-header">
-          <h1 className="sk-home-logo"><SakuraFlower /><span>Sakura<small>Universe</small></span></h1>
-          <div className="sk-home-tools">
-            <button type="button" onClick={onSearch} aria-label="Cerca drama, anime e attori"><SakuraIcon name="search" /></button>
-            <button type="button" onClick={() => onNavigate("Calendar")} aria-label="Calendario On Air"><SakuraIcon name="bell" /></button>
-            <button type="button" className="sk-home-profile" onClick={() => onNavigate("Profile")} aria-label="Profilo">
-              {avatar ? <img src={avatar} alt="" /> : <SakuraIcon name="profile" />}
-            </button>
-          </div>
-        </header>
+        <SakuraMasthead home avatar={avatar} onSearch={onSearch}
+          onCalendar={() => onNavigate("Calendar")} onProfile={() => onNavigate("Profile")} />
         <div className="sk-home-feature" aria-live={paused ? "polite" : "off"}>
           {featured ? (
             <>
@@ -145,6 +161,12 @@ export function SakuraHome({ dramas, avatar, loading, onNavigate, onSearch, onOp
           </button>
         ))}
       </nav>
+
+      <button type="button" className="sk-home-news" onClick={() => onNavigate("News")}>
+        <SakuraIcon name="news" />
+        <span><strong>Sakura News</strong><small>Novità, uscite e anticipazioni</small></span>
+        <span aria-hidden="true">›</span>
+      </button>
 
       <section className="sk-home-shelf" aria-labelledby="sk-home-picks">
         <header className="sk-home-shelf-head">

@@ -1,9 +1,13 @@
 import { useState, useEffect, useRef } from "react";
 import "./App.css";
-import { SakuraFlower, SakuraHome, SakuraIcon, SoundtrackCards } from "./SakuraHome";
+import { DramaCatalog } from "./DramaCatalog";
+import { createCatalogApi, localDateString } from "./catalogData";
+import type { TmdbTvItem } from "./catalogData";
+import { SakuraNews } from "./SakuraNews";
+import { SakuraFlower, SakuraHome, SakuraIcon, SakuraMasthead, SoundtrackCards } from "./SakuraHome";
 
 type Provider = { provider_name: string; logo_path: string; };
-type CastMember = {
+export type CastMember = {
   id?: number;
   name: string;
   profile_path: string;
@@ -79,47 +83,27 @@ const TMDB_KEY = "aa42ad4e52389dea86cb075582175d0d";
 const FB_KEY = "AIzaSyAHtuJf_D12AycygcMEcoQcKvpYF89nPFA";
 const getTmdb = () => "https://" + ["api", "themoviedb", "org"].join(".") + "/3";
 const getImg = (path: string, size = "w342") => (path ? "https://" + ["image", "tmdb", "org"].join(".") + "/t/p/" + size + path : "");
+const catalogApi = createCatalogApi(getTmdb(), TMDB_KEY, getImg);
 const getChatDb = () => "https://" + ["sakura-drama-chat-default-rtdb", "firebaseio", "com"].join(".");
 const getAuthApi = () => "https://" + ["identitytoolkit", "googleapis", "com"].join(".") + "/v1";
 
 const MOOD_TAGS = ["😭 Ho pianto", "😱 Colpo di scena", "💔 Second Lead", "🔥 Capolavoro", "🥰 Dolcissimo", "😂 Divertentissimo"];
 
-const countryLabel = (arr: string[]) => {
-  if (!arr || !arr.length) return "Asia";
-  const c = arr[0];
-  if (c === "KR") return "Corea del Sud";
-  if (c === "CN") return "Cina";
-  if (c === "JP") return "Giappone";
-  if (c === "TH") return "Thailandia";
-  if (c === "TW") return "Taiwan";
-  return c;
-};
+const mapTmdb = (items: TmdbTvItem[]) => items.map(catalogApi.mapDrama);
+
 function App() {
-  const [nav, setNav] = useState<"Home" | "Discover" | "Ost" | "Watch" | "Lists" | "Calendar" | "Community" | "Profile">("Home");
+  const [nav, setNav] = useState<"Home" | "Discover" | "News" | "Ost" | "Watch" | "Lists" | "Calendar" | "Community" | "Profile">("Home");
   const [showMoreNav, setShowMoreNav] = useState(false);
   const catalogSearchInput = useRef<HTMLInputElement>(null);
-  const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
   const [trending, setTrending] = useState<Drama[]>([]);
   const [trailers, setTrailers] = useState<Drama[]>([]);
   const [latest, setLatest] = useState<Drama[]>([]);
+  const [upcoming, setUpcoming] = useState<Drama[]>([]);
   const [onAirShows, setOnAirShows] = useState<Drama[]>([]);
   const [selectedCalDay, setSelectedCalDay] = useState<number>(0);
-  const [romanceRow, setRomanceRow] = useState<Drama[]>([]);
-  const [crimeRow, setCrimeRow] = useState<Drama[]>([]);
-  const [webResults, setWebResults] = useState<Drama[]>([]);
-  const [actorResults, setActorResults] = useState<CastMember[]>([]);
-  const [errMsg, setErrMsg] = useState("");
+  const [homeLoading, setHomeLoading] = useState(false);
   const [loading, setLoading] = useState(false);
-
   const [showSettings, setShowSettings] = useState(false);
-  const [fGenre, setFGenre] = useState("");
-  const [fCountry, setFCountry] = useState("KR");
-  const [fSeason, setFSeason] = useState("");
-  const [fStatus, setFStatus] = useState("");
-  const [fProvider, setFProvider] = useState("");
-  const [fYear, setFYear] = useState("");
-  const [fSort, setFSort] = useState("popularity.desc");
 
   const [selected, setSelected] = useState<Drama | null>(null);
   const [selectedActor, setSelectedActor] = useState<{ name: string; photo: string; works: Drama[] } | null>(null);
@@ -1682,11 +1666,11 @@ const reportChatMessage = async (m: ChatMsg) => {
   };
 
     useEffect(() => {
-    const isSubOpen = !!(selected || selectedActor || viewingStory || showStoryCreator || viewingProfile || showSettings || showImport || showPrivacy || nav !== "Home" || showMoreNav || query || fGenre || fSeason || fStatus || fProvider || fYear || fSort !== "popularity.desc");
+    const isSubOpen = !!(selected || selectedActor || viewingStory || showStoryCreator || viewingProfile || showSettings || showImport || showPrivacy || nav !== "Home" || showMoreNav);
     if (isSubOpen) {
       window.history.pushState({ sakuraNav: true }, "");
     }
-  }, [selected, selectedActor, viewingStory, showStoryCreator, viewingProfile, showSettings, showImport, showPrivacy, nav, communityView, showMoreNav, query, fGenre, fSeason, fStatus, fProvider, fYear, fSort]);
+  }, [selected, selectedActor, viewingStory, showStoryCreator, viewingProfile, showSettings, showImport, showPrivacy, nav, communityView, showMoreNav]);
 
   useEffect(() => {
     const onBack = () => {
@@ -1707,41 +1691,25 @@ const reportChatMessage = async (m: ChatMsg) => {
         showCommunityView("feed");
         return;
       }
-      if (nav === "Discover" && (query || fGenre || fSeason || fStatus || fProvider || fYear || fSort !== "popularity.desc")) {
-        setQuery(""); setFGenre(""); setFSeason(""); setFStatus(""); setFProvider(""); setFYear(""); setFSort("popularity.desc");
-        applyDiscover(1, fCountry, "", "", "", "", "", "popularity.desc");
-        return;
-      }
       if (nav === "Lists") { setNav("Profile"); return; }
       if (nav !== "Home") { setNav("Home"); window.scrollTo(0, 0); }
     };
     window.addEventListener("popstate", onBack);
     return () => window.removeEventListener("popstate", onBack);
-  }, [viewingStory, showStoryCreator, selected, selectedActor, lastActor, viewingProfile, showSettings, showImport, showPrivacy, nav, communityView, showMoreNav, query, fGenre, fSeason, fStatus, fProvider, fYear, fSort, fCountry]);
+  }, [viewingStory, showStoryCreator, selected, selectedActor, lastActor, viewingProfile, showSettings, showImport, showPrivacy, nav, communityView, showMoreNav]);
 
-  const mapTmdb = (items: any[]): Drama[] => items.map((s: any) => ({
-    id: s.id,
-    title: s.name || s.original_name,
-    country: countryLabel(s.origin_country),
-    episodes: 16,
-    image: getImg(s.poster_path),
-    backdrop: getImg(s.backdrop_path || s.poster_path, "w780"),
-    firstAir: s.first_air_date || "",
-    description: s.overview || "Trama non disponibile.",
-    score: s.vote_average ? Number(s.vote_average).toFixed(1) : ""
-  }));
-
-  const loadOnAirSchedule = async () => {
+  const loadOnAirSchedule = async (signal: AbortSignal) => {
     try {
-      const url = getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=en-US&with_origin_country=KR|JP|CN|TH&with_status=0&sort_by=popularity.desc&first_air_date.gte=2025-01-01";
-      const res = await fetch(url);
+      const url = getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=en-US&with_origin_country=KR|JP|CN|TH|TW&with_status=0&sort_by=popularity.desc&first_air_date.gte=2025-01-01";
+      const res = await fetch(url, { signal });
       if (!res.ok) return;
       const data = await res.json();
       const baseList = mapTmdb((data.results || []).filter((x: any) => x.poster_path).slice(0, 14));
       const detailed: Drama[] = [];
       for (const item of baseList) {
+        if (signal.aborted) return;
         try {
-          const dRes = await fetch(getTmdb() + "/tv/" + item.id + "?api_key=" + TMDB_KEY + "&language=it-IT");
+          const dRes = await fetch(getTmdb() + "/tv/" + item.id + "?api_key=" + TMDB_KEY + "&language=it-IT", { signal });
           if (dRes.ok) {
             const det = await dRes.json();
             detailed.push({
@@ -1755,16 +1723,17 @@ const reportChatMessage = async (m: ChatMsg) => {
           }
         } catch { detailed.push(item); }
       }
-      setOnAirShows(detailed);
+      if (!signal.aborted) setOnAirShows(detailed);
     } catch {}
   };
 
-  const loadTrailersRow = async (items: Drama[]) => {
+  const loadTrailersRow = async (items: Drama[], signal: AbortSignal) => {
     const picks = items.slice(0, 8);
     const withVid: Drama[] = [];
     for (const d of picks) {
+      if (signal.aborted) return;
       try {
-        const res = await fetch(getTmdb() + "/tv/" + d.id + "/videos?api_key=" + TMDB_KEY);
+        const res = await fetch(getTmdb() + "/tv/" + d.id + "/videos?api_key=" + TMDB_KEY, { signal });
         if (res.ok) {
           const data = await res.json();
           const tr = (data.results || []).find((v: any) => v.site === "YouTube" && (v.type === "Trailer" || v.type === "Teaser"));
@@ -1772,144 +1741,45 @@ const reportChatMessage = async (m: ChatMsg) => {
         }
       } catch {}
     }
-    if (withVid.length > 0) setTrailers(withVid);
+    if (!signal.aborted) setTrailers(withVid);
   };
 
-  const loadCategoryRows = (countries: string, isAnime = false) => {
-    const genreRule = isAnime ? "&with_genres=16" : "&without_genres=10764,10767,10763,16,99";
-    const rndPage = Math.floor(Math.random() * 4) + 1;
-    const base = getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=en-US&with_origin_country=" + countries + genreRule;
-    fetch(base + "&sort_by=first_air_date.desc&first_air_date.lte=2026-12-31&vote_count.gte=2")
-      .then((r) => r.json())
-      .then((d) => setLatest(mapTmdb((d.results || []).filter((x: any) => x.poster_path).slice(0, 12))))
-      .catch(() => {});
-    fetch(base + (isAnime ? `&sort_by=popularity.desc&with_genres=16,10749&page=${rndPage}` : `&sort_by=popularity.desc&with_genres=10749&first_air_date.gte=2019-01-01&vote_count.gte=15&page=${rndPage}`))
-      .then((r) => r.json())
-      .then((d) => setRomanceRow(mapTmdb((d.results || []).filter((x: any) => x.poster_path).slice(0, 10))))
-      .catch(() => {});
-    fetch(base + (isAnime ? `&sort_by=popularity.desc&with_genres=16,10759&page=${rndPage}` : `&sort_by=popularity.desc&with_genres=80,9648&first_air_date.gte=2019-01-01&vote_count.gte=15&page=${rndPage}`))
-      .then((r) => r.json())
-      .then((d) => setCrimeRow(mapTmdb((d.results || []).filter((x: any) => x.poster_path).slice(0, 10))))
-      .catch(() => {});
-  };
-
-  const applyDiscover = async (pageNum = 1, customCountry = fCountry, customGenre = fGenre, customStatus = fStatus, customProv = fProvider, customYear = fYear, customSeason = fSeason, customSort = fSort) => {
-    setPage(pageNum); setLoading(true); setErrMsg("");
-    if (query.trim().length >= 2) {
-  try {
-    const searchTerm = encodeURIComponent(query.trim());
-
-    const [tvRes, peopleRes] = await Promise.all([
-      fetch(getTmdb() + "/search/tv?api_key=" + TMDB_KEY + "&language=en-US&query=" + searchTerm),
-      fetch(getTmdb() + "/search/person?api_key=" + TMDB_KEY + "&language=en-US&query=" + searchTerm)
-    ]);
-
-    const [tvData, peopleData] = await Promise.all([
-      tvRes.json(),
-      peopleRes.json()
-    ]);
-
-    setWebResults(
-      mapTmdb((tvData.results || []).filter((x: any) => x.poster_path))
-    );
-
-    setActorResults(
-  (peopleData.results || [])
-  .filter((x: any) => x.known_for_department === "Acting" && x.profile_path)
-  .sort((a: any, b: any) => {
-  const scoreA =
-    (a.popularity || 0) * 5 +
-    (a.known_for || []).reduce(
-      (sum: number, work: any) => sum + (work.vote_count || 0) / 100,
-      0
-    );
-  const scoreB =
-    (b.popularity || 0) * 5 +
-    (b.known_for || []).reduce(
-      (sum: number, work: any) => sum + (work.vote_count || 0) / 100,
-      0
-    );
-  return scoreB - scoreA;
-})
-      
-  
-  
-  .slice(0, 12)
-    .map((x: any) => ({
-      id: x.id,
-      name: x.name,
-      profile_path: x.profile_path,
-      knownFor: (x.known_for || [])
-        .map((work: any) => work.name || work.title)
-        .filter(Boolean)
-        .slice(0, 2)
-        .join(" · ")
-    }))
-);
-    
-    
-  } catch {
-    setErrMsg("Errore durante la ricerca.");
-  }
-
-  setLoading(false);
-  return;
-}
-
-setActorResults([]);
-    
-    const isAnime = customCountry === "ANIME";
-    const countries = isAnime ? "JP|CN" : (customCountry || "KR|CN|JP|TH|TW");
-    let params = isAnime
-      ? `sort_by=${customSort}&with_origin_country=${countries}&with_genres=16`
-      : `sort_by=${customSort}&with_origin_country=${countries}&without_genres=10764,10767,10763,16,10751,99`;
-    if (!customYear && !customSeason && !customGenre && !customStatus && !customProv) {
-      params += `&first_air_date.gte=2018-01-01&vote_count.gte=40`;
-    }
-    if (customGenre) params += isAnime ? `&with_genres=16,${customGenre}` : `&with_genres=${customGenre}`;
-    if (customStatus) params += `&with_status=${customStatus}`;
-    if (customProv === "344") {
-      params += `&with_watch_providers=344&watch_region=US`;
-    } else if (customProv) {
-      params += `&with_watch_providers=${customProv}&watch_region=IT`;
-    }
-    const yr = customYear || (customSeason ? "2026" : "");
-    if (customSeason === "winter" && yr) params += `&first_air_date.gte=${yr}-01-01&first_air_date.lte=${yr}-03-31`;
-    else if (customSeason === "spring" && yr) params += `&first_air_date.gte=${yr}-04-01&first_air_date.lte=${yr}-06-30`;
-    else if (customSeason === "summer" && yr) params += `&first_air_date.gte=${yr}-07-01&first_air_date.lte=${yr}-09-30`;
-    else if (customSeason === "fall" && yr) params += `&first_air_date.gte=${yr}-10-01&first_air_date.lte=${yr}-12-31`;
-    else {
-      if (customYear === "2026") params += `&first_air_date_year=2026`;
-      if (customYear === "2025") params += `&first_air_date_year=2025`;
-      if (customYear === "2024") params += `&first_air_date_year=2024`;
-      if (customYear === "2023") params += `&first_air_date_year=2023`;
-      if (customYear === "2022") params += `&first_air_date_year=2022`;
-      if (customYear === "2020-2021") params += `&first_air_date.gte=2020-01-01&first_air_date.lte=2021-12-31`;
-      if (customYear === "2010s") params += `&first_air_date.gte=2010-01-01&first_air_date.lte=2019-12-31`;
-      if (customYear === "2000s") params += `&first_air_date.gte=2000-01-01&first_air_date.lte=2009-12-31`;
-    }
-    try {
-      const url = getTmdb() + "/discover/tv?api_key=" + TMDB_KEY + "&language=en-US&page=" + pageNum + "&" + params;
-      const res = await fetch(url);
-      const data = await res.json();
-      if (data.status_message) { setErrMsg(data.status_message); setLoading(false); return; }
-      const mapped = mapTmdb((data.results || []).filter((x: any) => x.poster_path));
-      setWebResults((prev) => (pageNum === 1 ? mapped : [...prev, ...mapped]));
-      if (pageNum === 1 && !customGenre && !customSeason && !customStatus && !customProv && !customYear && customSort === "popularity.desc") {
-        setTrending(mapped.slice(0, 10));
-        loadCategoryRows(countries, isAnime);
-        loadTrailersRow(mapped);
-      }
-    } catch { setErrMsg("Errore di rete nel caricamento TMDb."); }
-    setLoading(false);
-  };
-
+  // Editorial shelves load independently of catalog filters and pagination.
   useEffect(() => {
-  if (!user) return;
+    if (!user?.uid) return;
+    const controller = new AbortController();
+    const today = localDateString(new Date());
+    const editorial = async (filters: Record<string, string>) => {
+      const params = new URLSearchParams({
+        api_key: TMDB_KEY, language: "it-IT", with_origin_country: "KR|CN|JP|TH|TW",
+        without_genres: "10764,10767,10763,99", ...filters,
+      });
+      const response = await fetch(`${getTmdb()}/discover/tv?${params}`, { signal: controller.signal });
+      if (!response.ok) throw new Error("Impossibile caricare le selezioni.");
+      const data = await response.json();
+      return mapTmdb((data.results || []).filter((item: any) => item.poster_path || item.backdrop_path));
+    };
 
-  applyDiscover(1, "KR", "", "", "", "", "", "popularity.desc");
-  loadOnAirSchedule();
-}, [user]);
+    setHomeLoading(true);
+    void editorial({ sort_by: "popularity.desc", "first_air_date.lte": today })
+      .then((items) => {
+        if (controller.signal.aborted) return;
+        setTrending(items.slice(0, 10));
+        void loadTrailersRow(items, controller.signal);
+      })
+      .catch(() => {})
+      .finally(() => { if (!controller.signal.aborted) setHomeLoading(false); });
+    void editorial({ sort_by: "first_air_date.desc", "first_air_date.lte": today })
+      .then((items) => { if (!controller.signal.aborted) setLatest(items.slice(0, 12)); })
+      .catch(() => {});
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    void editorial({ sort_by: "first_air_date.asc", "first_air_date.gte": localDateString(tomorrow) })
+      .then((items) => { if (!controller.signal.aborted) setUpcoming(items.slice(0, 12)); })
+      .catch(() => {});
+    void loadOnAirSchedule(controller.signal);
+    return () => controller.abort();
+  }, [user?.uid]);
 
 useEffect(() => {
   if (user) {
@@ -1989,8 +1859,8 @@ useEffect(() => {
     try {
       const res = await fetch(getTmdb() + "/person/" + actor.id + "/tv_credits?api_key=" + TMDB_KEY + "&language=en-US");
       if (res.ok) {
-        const data = await res.json();
-        const unique = Array.from(new Map((data.cast || []).filter((x: any) => x.poster_path).map((x: any) => [x.id, x])).values());
+        const { cast = [] }: { cast?: TmdbTvItem[] } = await res.json();
+        const unique = [...new Map(cast.filter((item) => item.poster_path).map((item) => [item.id, item])).values()];
         setSelectedActor({ name: actor.name, photo: getImg(actor.profile_path, "w185"), works: mapTmdb(unique).slice(0, 24) });
       }
     } catch {}
@@ -2097,7 +1967,6 @@ useEffect(() => {
     const upNext = myDramas.filter((d) => !getP(d.id).paused && ((getP(d.id).watched > 0 && getP(d.id).watched < d.episodes) || (getP(d.id).watchlist && getP(d.id).watched === 0)));
   const totEp = myDramas.reduce((s, d) => s + getP(d.id).watched, 0);
   const doneCount = myDramas.filter((d) => getP(d.id).watched === d.episodes).length;
-  const hasCustomFilter = !!(query || fGenre || fSeason || fStatus || fProvider || fYear || fSort !== "popularity.desc");
 
   
 
@@ -2135,18 +2004,6 @@ useEffect(() => {
     }
     return false;
   });
-
-  const selectBoxStyle = {
-    width: "100%",
-    background: "#fdf6f8",
-    color: "#1f171b",
-    border: "1px solid #efd0dc",
-    borderRadius: "10px",
-    padding: "9px 10px",
-    fontSize: "0.78rem",
-    fontWeight: 700,
-    outline: "none"
-  } as const;
 
   if (!user) {
     return (
@@ -2286,7 +2143,7 @@ useEffect(() => {
   }
   
   return (
-          <main className={nav === "Home" ? "sk-app sk-home-app" : "sk-app"}>
+          <main className={nav === "Home" ? "sk-app sk-home-app" : nav === "Discover" || nav === "News" ? "sk-app sk-catalog-app" : "sk-app"}>
         <div className="sk-splash" onClick={introMusicEnabled ? playIntroSound : undefined}>
           
       
@@ -2327,7 +2184,7 @@ useEffect(() => {
       </div>
 
       {nav === "Home" && (
-        <SakuraHome dramas={trending} avatar={avatar} loading={loading} onNavigate={navigate}
+        <SakuraHome dramas={trending} avatar={avatar} loading={homeLoading} onNavigate={navigate}
           onSearch={openCatalogSearch} onOpenDrama={openDrama} />
       )}
 
@@ -2338,480 +2195,17 @@ useEffect(() => {
         </section>
       )}
 
-      {nav === "Discover" && (
-        <>
-          <header className="sk-header"><h1>Drama</h1></header>
-<div
-  className="sk-search-bar"
-  style={{
-    margin: "16px 0",
-    display: "flex",
-    width: "100%",
-    minWidth: 0,
-    boxSizing: "border-box",
-  }}
->
-  <svg
-    width="22"
-    height="22"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    style={{ flexShrink: 0 }}
-  >
-    <circle cx="11" cy="11" r="7" />
-    <path d="m20 20-4-4" />
-  </svg>
+      {(nav === "Discover" || nav === "News") && (
+        <SakuraMasthead avatar={avatar} onSearch={openCatalogSearch}
+          onCalendar={() => navigate("Calendar")} onProfile={() => navigate("Profile")} />
+      )}
 
-  <input
-    ref={catalogSearchInput}
-    type="search"
-    aria-label="Cerca drama, anime e attori"
-    placeholder="Cerca drama, anime e attori..."
-    value={query}
-    onChange={(e) => setQuery(e.target.value)}
-    onKeyDown={(e) => {
-      if (e.key === "Enter") applyDiscover(1);
-    }}
-    style={{
-      display: "block",
-      flex: "1 1 0",
-      width: "100%",
-      minWidth: 0,
-      padding: "8px",
-      pointerEvents: "auto",
-    }}
-  />
+      <DramaCatalog active={nav === "Discover"} api={catalogApi} searchInput={catalogSearchInput} imageUrl={getImg}
+        onOpenDrama={openDrama} onOpenActor={openActor} onAddDrama={addToCatalog} />
 
-  <button
-    type="button"
-    className="sk-btn-main"
-    style={{ flexShrink: 0 }}
-    onClick={() => applyDiscover(1)}
-  >
-    Cerca
-  </button>
-</div>
-   
-<div style={{
-  margin: "8px 0 12px",
-  padding: "4px 2px"
-}}>
-  <h2 style={{
-    margin: 0,
-    color: "#8c1d40",
-    fontSize: "1.12rem",
-    fontWeight: 900,
-    letterSpacing: "-0.02em"
-  }}>
-    Esplora il tuo universo 🌸
-  </h2>
-  <p style={{
-    margin: "4px 0 0",
-    color: "#9b7181",
-    fontSize: "0.76rem",
-    fontWeight: 600
-  }}>
-    Scegli la tua prossima storia da scoprire
-  </p>
-</div>
-          
-                        <div style={{ marginTop: "8px", marginBottom: "14px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
-                  <strong style={{ fontSize: "0.95rem", color: "#581128" }}>Regioni</strong>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFCountry(""); setQuery(""); setFGenre(""); setFSeason("");
-                      setFStatus(""); setFProvider(""); setFYear("");
-                      applyDiscover(1, "", "", "", "", "", "", fSort);
-                    }}
-                    style={{ background: "none", border: "none", color: "#be185d", fontSize: "0.78rem", fontWeight: 700, cursor: "pointer" }}
-                  >
-                    Tutte le regioni
-                  </button>
-                </div>
-
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "10px", marginBottom: "10px" }}>
-                  {[
-                    { id: "KR", label: "Corea del Sud", sub: "K-Drama", bg: "linear-gradient(135deg, #9f1239 0%, #e11d48 100%)" },
-                    { id: "CN", label: "Cina", sub: "C-Drama", bg: "linear-gradient(135deg, #be185d 0%, #f43f5e 100%)" },
-                    { id: "JP", label: "Giappone", sub: "J-Drama", bg: "linear-gradient(135deg, #c2410c 0%, #fb7185 100%)" },
-                    { id: "TH|TW", label: "BL & Thailandia", sub: "Thai & Taiwan", bg: "linear-gradient(135deg, #86198f 0%, #db2777 100%)" }
-                  ].map((reg) => {
-                    const isActive = fCountry === reg.id && !hasCustomFilter;
-                    return (
-                      <button
-                        key={reg.id}
-                        type="button"
-                        onClick={() => {
-                          setFCountry(reg.id); setQuery(""); setFGenre(""); setFSeason("");
-                          setFStatus(""); setFProvider(""); setFYear("");
-                          applyDiscover(1, reg.id, "", "", "", "", "", fSort);
-                        }}
-                        style={{
-                          background: reg.bg,
-                          border: isActive ? "2.5px solid #4c0519" : "1px solid rgba(255,255,255,0.25)",
-                          borderRadius: "16px",
-                          padding: "14px 12px",
-                          textAlign: "left",
-                          color: "#ffffff",
-                          boxShadow: isActive ? "0 8px 18px rgba(159, 18, 57, 0.32)" : "0 4px 12px rgba(159, 18, 57, 0.14)",
-                          cursor: "pointer",
-                          position: "relative",
-                          overflow: "hidden"
-                        }}
-                      >
-                        <span style={{ display: "block", fontSize: "0.92rem", fontWeight: 800, lineHeight: 1.2 }}>
-                          {reg.label}
-                        </span>
-                        <span style={{ display: "block", fontSize: "0.72rem", opacity: 0.88, marginTop: "3px", fontWeight: 600 }}>
-                          {reg.sub}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="sk-pills" style={{ marginBottom: "14px" }}>
-                  {[
-                    { id: "ANIME", label: "🌸 ANIME" },
-                    { id: "", label: "✨ TUTTI I TITOLI" }
-                  ].map((c) => (
-                    <button
-                      key={c.label}
-                      className={`sk-pill ${fCountry === c.id && !hasCustomFilter ? "active" : ""}`}
-                      onClick={() => {
-                        setFCountry(c.id); setQuery(""); setFGenre(""); setFSeason("");
-                        setFStatus(""); setFProvider(""); setFYear("");
-                        applyDiscover(1, c.id, "", "", "", "", "", fSort);
-                      }}
-                    >
-                      {c.label}
-                    </button>
-                  ))}
-                </div>
-
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                  <strong style={{ fontSize: "0.95rem", color: "#581128" }}>Generi</strong>
-                </div>
-                <div style={{ display: "flex", gap: "8px", overflowX: "auto", paddingBottom: "4px" }}>
-                  {[
-                    { id: "35", label: "Commedia romantica" },
-                    { id: "18", label: "Drama" },
-                    { id: "10765", label: "Fantasia & Sci-Fi" },
-                    { id: "80", label: "Crime & Mistero" },
-                    { id: "10759", label: "Azione" }
-                  ].map((g) => (
-                    <button
-                      key={g.id}
-                      type="button"
-                      onClick={() => {
-                        setFCountry(""); setQuery(""); setFGenre(g.id); setFSeason("");
-                        setFStatus(""); setFProvider(""); setFYear("");
-                        applyDiscover(1, "", g.id, "", "", "", "", fSort);
-                      }}
-                      style={{
-                        flexShrink: 0,
-                        padding: "11px 16px",
-                        borderRadius: "14px",
-                        border: fGenre === g.id ? "1.5px solid #9f1239" : "1px solid #f0cbd8",
-                        background: fGenre === g.id ? "#9f1239" : "#fff5f8",
-                        color: fGenre === g.id ? "#ffffff" : "#6b1530",
-                        fontSize: "0.82rem",
-                        fontWeight: 700,
-                        cursor: "pointer"
-                      }}
-                    >
-                      {g.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-          
-                    <details className="sk-filter-panel">
-  <summary className="sk-filter-trigger">
-    <span>🌸 Filtri e ricerca avanzata</span>
-    <span className="sk-filter-trigger-label">Apri ▾</span>
-  </summary>
-  <div className="sk-filter-content">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
-              <strong style={{ fontSize: "0.82rem", letterSpacing: "0.05em", color: "#e63973" }}>RICERCA AVANZATA & CATALOGO</strong>
-              {hasCustomFilter && (
-                <button
-                  onClick={() => { setQuery(""); setFGenre(""); setFSeason(""); setFStatus(""); setFProvider(""); setFYear(""); setFSort("popularity.desc"); applyDiscover(1, fCountry, "", "", "", "", "", "popularity.desc"); }}
-                  style={{ background: "none", border: "none", color: "#7a5c68", fontSize: "0.74rem", fontWeight: 800, cursor: "pointer" }}
-                >
-                  Azzera
-                </button>
-              )}
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginBottom: "10px" }}>
-              <select style={selectBoxStyle} value={fGenre} onChange={(e) => setFGenre(e.target.value)}>
-                <option value="">Generi: Tutti</option>
-                <option value="10749">Romantico</option>
-                <option value="18">Dramma</option>
-                <option value="35">Commedia</option>
-                <option value="10759">Azione & Avventura</option>
-                <option value="9648">Mistero</option>
-                <option value="80">Crime</option>
-                <option value="10765">Fantasy</option>
-              </select>
-
-              <select style={selectBoxStyle} value={fSeason} onChange={(e) => setFSeason(e.target.value)}>
-                <option value="">Stagioni: Tutte</option>
-                <option value="winter">Inverno (Gen–Mar)</option>
-                <option value="spring">Primavera (Apr–Giu)</option>
-                <option value="summer">Estate (Lug–Set)</option>
-                <option value="fall">Autunno (Ott–Dic)</option>
-              </select>
-
-              <select style={selectBoxStyle} value={fYear} onChange={(e) => setFYear(e.target.value)}>
-                <option value="">Anno: Tutti</option>
-                <option value="2026">2026</option>
-                <option value="2025">2025</option>
-                <option value="2024">2024</option>
-                <option value="2023">2023</option>
-                <option value="2022">2022</option>
-                <option value="2020-2021">2020–2021</option>
-                <option value="2010s">2010–2019</option>
-                <option value="2000s">2000–2009</option>
-              </select>
-
-              <select style={selectBoxStyle} value={fCountry} onChange={(e) => setFCountry(e.target.value)}>
-                <option value="KR">Tipo: K-Drama</option>
-                <option value="ANIME">Tipo: Anime</option>
-                <option value="TH|TW">Tipo: BL & Thai</option>
-                <option value="CN">Tipo: C-Drama</option>
-                <option value="JP">Tipo: J-Drama</option>
-                <option value="">Tipo: Tutti</option>
-              </select>
-
-              <select style={selectBoxStyle} value={fStatus} onChange={(e) => setFStatus(e.target.value)}>
-                <option value="">Stato: Tutti</option>
-                <option value="0">In corso (On Air)</option>
-                <option value="3">Terminata</option>
-              </select>
-
-              <select style={selectBoxStyle} value={fProvider} onChange={(e) => setFProvider(e.target.value)}>
-                <option value="">Dove vedere: Tutte</option>
-                <option value="8">Netflix</option>
-                <option value="344">Rakuten Viki</option>
-                <option value="119">Prime Video</option>
-                <option value="337">Disney+</option>
-              </select>
-
-              <select style={selectBoxStyle} value={fSort} onChange={(e) => setFSort(e.target.value)}>
-                <option value="popularity.desc">Ordine: Popolarità</option>
-                <option value="first_air_date.desc">Ordine: Più recenti</option>
-                <option value="vote_average.desc">Ordine: Voto più alto</option>
-              </select>
-
-              <input
-                style={selectBoxStyle}
-                placeholder="Cerca titolo..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </div>
-
-            <button className="sk-btn-main" style={{ padding: "10px", borderRadius: "12px", fontSize: "0.86rem" }} onClick={() => applyDiscover(1)}>
-              🔍 Cerca nel Catalogo
-            </button>
-          </div>
-                      </details>
-                    {!hasCustomFilter && trending.length > 0 && (
-            <>
-              
-
-
-              
-              <div className="sk-sec-bar">
-  <div><h2>🌸 In primo piano</h2><p>Poster da collezione · I più amati</p></div>
-</div>
-              
-              <div className="sk-editorial-row">
-                {trending.slice(0, 8).map((d) => (
-                  <div className="sk-editorial-card" key={d.id} onClick={() => openDrama(d)}>
-                    <img src={d.image || d.backdrop} alt={d.title} />
-                    <div className="sk-editorial-title-row">
-                      <h3>{d.title}</h3>
-                      <span className="sk-editorial-year">{d.firstAir ? d.firstAir.slice(0, 4) : "2026"}</span>
-                    </div>
-                    <div className="sk-editorial-meta">
-                      <span>country</span><span>{d.country}</span>
-                      <span>rating</span><span>{d.score ? `★ ${d.score} / 10` : "SERIE"}</span>
-                      <span>episodes</span><span>{d.episodes} EPISODES</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-
-          {!hasCustomFilter && latest.length > 0 && (
-            <>
-              <div className="sk-sec-bar">
-                <div><h2>Nuove Uscite</h2><p>Gli ultimi episodi e debutti disponibili</p></div>
-              </div>
-              <div className="sk-carousel">
-                {latest.map((d) => (
-                  <div className="sk-poster" key={d.id} onClick={() => openDrama(d)}>
-                    <img src={d.image} alt={d.title} />
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-
-          {!hasCustomFilter && romanceRow.length > 0 && (
-            <>
-              <div className="sk-sec-bar">
-                <div><h2>Romantico</h2><p>Titoli popolari in Romantico</p></div>
-                <span className="sk-sec-link" onClick={() => { setFGenre("10749"); applyDiscover(1, fCountry, "10749", fStatus, fProvider, fYear, fSeason, fSort); }}>Vedi tutto</span>
-              </div>
-              <div className="sk-carousel">
-                {romanceRow.map((d) => (
-                  <div className="sk-poster" key={d.id} onClick={() => openDrama(d)}>
-                    <img src={d.image} alt={d.title} />
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-
-          {!hasCustomFilter && crimeRow.length > 0 && (
-            <>
-              <div className="sk-sec-bar">
-                <div><h2>{fCountry === "ANIME" ? "Azione & Avventura" : "Crime & Mistero"}</h2><p>I titoli più seguiti del genere</p></div>
-                <span className="sk-sec-link" onClick={() => { const g = fCountry === "ANIME" ? "10759" : "80"; setFGenre(g); applyDiscover(1, fCountry, g, fStatus, fProvider, fYear, fSeason, fSort); }}>Vedi tutto</span>
-              </div>
-              <div className="sk-carousel">
-                {crimeRow.map((d) => (
-                  <div className="sk-poster" key={d.id} onClick={() => openDrama(d)}>
-                    <img src={d.image} alt={d.title} />
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-
-          {!hasCustomFilter && trailers.length > 0 && (
-            <>
-              <div className="sk-sec-bar">
-                <div><h2>Trailer Ufficiali</h2><p>Guarda le anteprime video</p></div>
-              </div>
-              <div className="sk-wide-row">
-                {trailers.map((d) => (
-                  <a key={d.id} href={"https://" + ["www", "youtube", "com"].join(".") + "/watch?v=" + d.trailerKey} target="_blank" rel="noreferrer" className="sk-wide-card" style={{ textDecoration: "none" }}>
-                    <img src={d.backdrop || d.image} alt={d.title} />
-                    <div className="sk-play-badge">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="#ffffff"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                    </div>
-                    <div className="sk-wide-grad">
-                      <h3>{d.title}</h3>
-                      <span>Guarda il trailer su YouTube</span>
-                    </div>
-                  </a>
-                ))}
-              </div>
-            </>
-          )}
-
-          {hasCustomFilter && (
-            <>
-              <div className="sk-sec-bar">
-                <div>
-  <h2>{query ? `Risultati per "${query}"` : "Catalogo Filtrato"}</h2>
-  <p>
-    {webResults.length} titoli trovati
-    {query.trim().length >= 2 && ` · ${actorResults.length} attori trovati`}
-  </p>
-</div>
-                <span className="sk-sec-link" onClick={() => { setQuery(""); setFGenre(""); setFSeason(""); setFStatus(""); setFProvider(""); setFYear(""); setFSort("popularity.desc"); applyDiscover(1, fCountry, "", "", "", "", "", "popularity.desc"); }}>Azzera filtri</span>
-              </div>
-              {errMsg && <p className="sk-muted" style={{ color: "#e63973" }}>{errMsg}</p>}
-              {loading && <p className="sk-muted">Caricamento in corso...</p>}
-              
-{actorResults.length > 0 && (
-  <div style={{ marginBottom: "18px" }}>
-    <div className="sk-sec-bar">
-      <div>
-        <h2>Attori trovati</h2>
-        <p>{actorResults.length} persone trovate</p>
-      </div>
-    </div>
-
-    <div style={{
-      display: "grid",
-      gridTemplateColumns: "repeat(auto-fill, minmax(100px, 1fr))",
-      gap: "12px"
-    }}>
-      {actorResults.map((actor) => (
-        <div
-          key={actor.id}
-          onClick={() => openActor(actor)}
-          style={{
-            textAlign: "center",
-            cursor: "pointer",
-            minWidth: 0
-          }}
-        >
-          <img
-            src={getImg(actor.profile_path, "w185")}
-            alt={actor.name}
-            style={{
-              width: "76px",
-              height: "76px",
-              borderRadius: "50%",
-              objectFit: "cover",
-              border: "2px solid #e63973"
-            }}
-          />
-          <p style={{
-            fontSize: "0.78rem",
-            fontWeight: 800,
-            marginTop: "6px"
-          }}>
-            {actor.name}
-          </p>
-                    {actor.knownFor && (
-            <p style={{
-              fontSize: "0.65rem",
-              color: "#9b7181",
-              marginTop: "3px",
-              lineHeight: 1.3
-            }}>
-              {actor.knownFor}
-            </p>
-          )}
-        </div>
-      ))}
-    </div>
-  </div>
-)}
-              
-              <div>
-                {webResults.map((d) => (
-                  <article className="sk-row" key={d.id} onClick={() => openDrama(d)}>
-                    {d.image ? <img className="sk-thumb" src={d.image} alt={d.title} /> : <div className="sk-thumb" style={{ background: "#fce8ef" }} />}
-                    <div className="sk-info">
-                      <h3>{d.title}</h3>
-                      <p>{d.country} {d.firstAir ? `· ${d.firstAir.slice(0, 4)}` : ""} {d.score ? `· ★ ${d.score}` : ""}</p>
-                    </div>
-                    <button className="sk-add-pill" onClick={(e) => { e.stopPropagation(); addToCatalog(d); }}>+ Lista</button>
-                  </article>
-                ))}
-              </div>
-              {!query && webResults.length > 0 && (
-                <button className="sk-btn-main" style={{ marginTop: "10px" }} onClick={() => applyDiscover(page + 1)}>
-                  {loading ? "Carico..." : "Carica altri titoli"}
-                </button>
-              )}
-            </>
-          )}
-        </>
+      {nav === "News" && (
+        <SakuraNews latest={latest} upcoming={upcoming} airing={onAirShows} trailers={trailers}
+          onOpenDrama={openDrama} onOpenCalendar={() => navigate("Calendar")} onOpenCatalog={() => navigate("Discover")} />
       )}
             {nav === "Watch" && (
         <>
@@ -4750,17 +4144,11 @@ const isMine = !!user && m.uid === user.uid;
         <button type="button" aria-current={nav === "Home" ? "page" : undefined} onClick={() => navigate("Home")}>
           <SakuraIcon name="home" /><span>Home</span>
         </button>
-        <button type="button" aria-current={nav === "Discover" ? "page" : undefined} onClick={() => navigate("Discover")}>
-          <SakuraIcon name="drama" /><span>Drama</span>
+        <button type="button" aria-current={nav === "News" ? "page" : undefined} onClick={() => navigate("News")}>
+          <SakuraIcon name="news" /><span>News</span>
         </button>
-        <button type="button" className="sk-universe-center" aria-label="Accessi rapidi Sakura" onClick={() => {
-          navigate("Home");
-          window.requestAnimationFrame(() => {
-            const shortcuts = document.querySelector(".sk-home-shortcuts");
-            shortcuts?.scrollIntoView({ block: "start" });
-            shortcuts?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
-          });
-        }}>
+        <button type="button" className="sk-universe-center" aria-label="Catalogo Drama"
+          aria-current={nav === "Discover" ? "page" : undefined} onClick={() => navigate("Discover")}>
           <SakuraFlower />
         </button>
         <button type="button" aria-current={nav === "Ost" ? "page" : undefined} onClick={() => navigate("Ost")}>
