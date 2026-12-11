@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import "./App.css";
+import { SakuraFlower, SakuraHome, SakuraIcon, SoundtrackCards } from "./SakuraHome";
 
 type Provider = { provider_name: string; logo_path: string; };
 type CastMember = {
@@ -9,7 +10,7 @@ type CastMember = {
   knownFor?: string;
 };
 type ReviewItem = { author: string; content: string; rating?: number; };
-type Drama = { id: number; title: string; country: string; episodes: number; image: string; backdrop?: string; firstAir?: string; nextAirDate?: string; nextEpNum?: number; description: string; score?: string; providers?: Provider[]; watchLink?: string; trailerKey?: string; cast?: CastMember[]; reviews?: ReviewItem[]; similar?: Drama[]; };
+export type Drama = { id: number; title: string; country: string; episodes: number; image: string; backdrop?: string; firstAir?: string; nextAirDate?: string; nextEpNum?: number; description: string; score?: string; providers?: Provider[]; watchLink?: string; trailerKey?: string; cast?: CastMember[]; reviews?: ReviewItem[]; similar?: Drama[]; };
 type Prog = { watched: number; watchedList?: number[]; rating: number; mood?: string; note: string; favorite: boolean; watchlist: boolean; paused?: boolean; folders?: string[]; };
 type ChatMsg = {
   id: string;
@@ -83,15 +84,6 @@ const getAuthApi = () => "https://" + ["identitytoolkit", "googleapis", "com"].j
 
 const MOOD_TAGS = ["😭 Ho pianto", "😱 Colpo di scena", "💔 Second Lead", "🔥 Capolavoro", "🥰 Dolcissimo", "😂 Divertentissimo"];
 
-const ICONIC_OSTS = [
-  { drama: "Lovely Runner", song: "Sudden Shower — ECLIPSE", query: "Lovely Runner Sudden Shower ECLIPSE OST" },
-  { drama: "Goblin", song: "Stay With Me — Chanyeol & Punch", query: "Goblin Stay With Me Chanyeol Punch OST" },
-  { drama: "Queen of Tears", song: "Love You With All My Heart — Crush", query: "Queen of Tears Love You With All My Heart Crush OST" },
-  { drama: "Crash Landing on You", song: "Here I Am Again — Baek Yerin", query: "Crash Landing on You Here I Am Again Baek Yerin OST" },
-  { drama: "Descendants of the Sun", song: "Always — Yoon Mirae", query: "Descendants of the Sun Always Yoon Mirae OST" },
-  { drama: "True Beauty", song: "Starlight — Chani (SF9)", query: "True Beauty Starlight Chani OST" }
-];
-
 const countryLabel = (arr: string[]) => {
   if (!arr || !arr.length) return "Asia";
   const c = arr[0];
@@ -103,21 +95,12 @@ const countryLabel = (arr: string[]) => {
   return c;
 };
 function App() {
-  const [nav, setNav] = useState<"Discover" | "Watch" | "Lists" | "Calendar" | "Community" | "Profile">("Discover");
+  const [nav, setNav] = useState<"Home" | "Discover" | "Ost" | "Watch" | "Lists" | "Calendar" | "Community" | "Profile">("Home");
+  const [showMoreNav, setShowMoreNav] = useState(false);
+  const catalogSearchInput = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [trending, setTrending] = useState<Drama[]>([]);
-  const [heroIndex, setHeroIndex] = useState(0);
-
-useEffect(() => {
-  if (nav !== "Discover" || trending.length < 2) return;
-
-  const timer = window.setInterval(() => {
-    setHeroIndex((current) => (current + 1) % Math.min(trending.length, 5));
-  }, 6000);
-
-  return () => window.clearInterval(timer);
-}, [trending, nav]);
   const [trailers, setTrailers] = useState<Drama[]>([]);
   const [latest, setLatest] = useState<Drama[]>([]);
   const [onAirShows, setOnAirShows] = useState<Drama[]>([]);
@@ -1686,15 +1669,28 @@ const reportChatMessage = async (m: ChatMsg) => {
     });
   };
 
+  const navigate = (page: typeof nav) => {
+    setShowMoreNav(false);
+    setNav(page);
+    if (page === "Community") showCommunityView("feed");
+    window.scrollTo(0, 0);
+  };
+
+  const openCatalogSearch = () => {
+    navigate("Discover");
+    window.requestAnimationFrame(() => catalogSearchInput.current?.focus());
+  };
+
     useEffect(() => {
-    const isSubOpen = !!(selected || selectedActor || viewingStory || showStoryCreator || viewingProfile || showSettings || showImport || showPrivacy || nav !== "Discover" || query || fGenre || fSeason || fStatus || fProvider || fYear || fSort !== "popularity.desc");
+    const isSubOpen = !!(selected || selectedActor || viewingStory || showStoryCreator || viewingProfile || showSettings || showImport || showPrivacy || nav !== "Home" || showMoreNav || query || fGenre || fSeason || fStatus || fProvider || fYear || fSort !== "popularity.desc");
     if (isSubOpen) {
       window.history.pushState({ sakuraNav: true }, "");
     }
-  }, [selected, selectedActor, viewingStory, showStoryCreator, viewingProfile, showSettings, showImport, showPrivacy, nav, communityView, query, fGenre, fSeason, fStatus, fProvider, fYear, fSort]);
+  }, [selected, selectedActor, viewingStory, showStoryCreator, viewingProfile, showSettings, showImport, showPrivacy, nav, communityView, showMoreNav, query, fGenre, fSeason, fStatus, fProvider, fYear, fSort]);
 
   useEffect(() => {
     const onBack = () => {
+      if (showMoreNav) { setShowMoreNav(false); return; }
       if (viewingStory) { setViewingStory(null); return; }
       if (showStoryCreator) { setShowStoryCreator(false); return; }
       if (selected) {
@@ -1711,17 +1707,17 @@ const reportChatMessage = async (m: ChatMsg) => {
         showCommunityView("feed");
         return;
       }
-      if (query || fGenre || fSeason || fStatus || fProvider || fYear || fSort !== "popularity.desc") {
+      if (nav === "Discover" && (query || fGenre || fSeason || fStatus || fProvider || fYear || fSort !== "popularity.desc")) {
         setQuery(""); setFGenre(""); setFSeason(""); setFStatus(""); setFProvider(""); setFYear(""); setFSort("popularity.desc");
         applyDiscover(1, fCountry, "", "", "", "", "", "popularity.desc");
         return;
       }
       if (nav === "Lists") { setNav("Profile"); return; }
-      if (nav !== "Discover") { setNav("Discover"); return; }
+      if (nav !== "Home") { setNav("Home"); window.scrollTo(0, 0); }
     };
     window.addEventListener("popstate", onBack);
     return () => window.removeEventListener("popstate", onBack);
-  }, [viewingStory, showStoryCreator, selected, selectedActor, lastActor, viewingProfile, showSettings, showImport, showPrivacy, nav, communityView, query, fGenre, fSeason, fStatus, fProvider, fYear, fSort, fCountry]);
+  }, [viewingStory, showStoryCreator, selected, selectedActor, lastActor, viewingProfile, showSettings, showImport, showPrivacy, nav, communityView, showMoreNav, query, fGenre, fSeason, fStatus, fProvider, fYear, fSort, fCountry]);
 
   const mapTmdb = (items: any[]): Drama[] => items.map((s: any) => ({
     id: s.id,
@@ -2290,7 +2286,7 @@ useEffect(() => {
   }
   
   return (
-          <main className="sk-app">
+          <main className={nav === "Home" ? "sk-app sk-home-app" : "sk-app"}>
         <div className="sk-splash" onClick={introMusicEnabled ? playIntroSound : undefined}>
           
       
@@ -2330,208 +2326,21 @@ useEffect(() => {
       
       </div>
 
+      {nav === "Home" && (
+        <SakuraHome dramas={trending} avatar={avatar} loading={loading} onNavigate={navigate}
+          onSearch={openCatalogSearch} onOpenDrama={openDrama} />
+      )}
+
+      {nav === "Ost" && (
+        <section className="sk-ost-page" aria-labelledby="sk-ost-title">
+          <header className="sk-home-shelf-head"><h1 id="sk-ost-title">Colonne sonore</h1></header>
+          <SoundtrackCards />
+        </section>
+      )}
+
       {nav === "Discover" && (
         <>
-          <div className="sk-top-bar">
-            <div className="sk-brand-pill">
-              <div className="sk-brand-dot" style={{ background: "#ffffff", border: "1.5px solid #f0cbd8" }}>
-              <img
-  src="/image_148bab52.jpg"
-  alt="Sakura Universe"
-  style={{
-    width: "27px",
-    height: "27px",
-    objectFit: "cover",
-    borderRadius: "8px"
-  }}
-/>
-              </div>
-              <strong className="sakura-logo-title">
-  SAKURA UNIVERSE
-</strong>
-            </div>
-            <button className="sk-icon-btn" onClick={() => setNav("Calendar")} title="Calendario On Air">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            </button>
-          </div>
-                        {!hasCustomFilter && trending.length > 0 && (() => {
-            const slideCount = Math.min(trending.length, 5);
-            const activeSlide = heroIndex % slideCount;
-            const heroDrama = trending[activeSlide];
-
-            return (
-              <section
-                className="sk-hero-banner"
-                style={{
-                  position: "relative",
-                  minHeight: "360px",
-                  borderRadius: "28px",
-                  overflow: "hidden",
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "flex-end",
-                  padding: "24px 20px 18px",
-                  backgroundImage: `linear-gradient(180deg, rgba(48, 12, 29, 0.12) 0%, rgba(48, 12, 29, 0.62) 52%, rgba(48, 12, 29, 0.96) 100%), url("${heroDrama.backdrop || heroDrama.image}")`,
-                  backgroundSize: "cover",
-                  backgroundPosition: "center top",
-                  boxShadow: "0 18px 38px rgba(136, 19, 55, 0.22)",
-                  cursor: "pointer"
-                }}
-                onClick={() => openDrama(heroDrama)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    openDrama(heroDrama);
-                  }
-                }}
-              >
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", zIndex: 2 }}>
-                  <span
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "6px",
-                      padding: "5px 12px",
-                      borderRadius: "999px",
-                      background: "rgba(159, 18, 57, 0.88)",
-                      border: "1px solid rgba(255, 228, 236, 0.35)",
-                      color: "#fff1f5",
-                      fontSize: "11px",
-                      fontWeight: 700,
-                      letterSpacing: "0.04em",
-                      marginBottom: "10px"
-                    }}
-                  >
-                    🌸 #{activeSlide + 1} nel tuo universo
-                  </span>
-
-                  <h2
-                    style={{
-                      margin: "0 0 8px",
-                      fontSize: "27px",
-                      lineHeight: 1.12,
-                      fontWeight: 800,
-                      color: "#ffffff",
-                      textShadow: "0 4px 16px rgba(0, 0, 0, 0.45)"
-                    }}
-                  >
-                    {heroDrama.title}
-                  </h2>
-
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      flexWrap: "wrap",
-                      gap: "8px",
-                      fontSize: "12.5px",
-                      fontWeight: 600,
-                      color: "#ffe4ec",
-                      marginBottom: "16px"
-                    }}
-                  >
-                    <span
-                      style={{
-                        background: "rgba(255, 255, 255, 0.16)",
-                        padding: "2px 8px",
-                        borderRadius: "8px",
-                        color: "#ffffff"
-                      }}
-                    >
-                      ★ {heroDrama.score || "Nuovo"}
-                    </span>
-                    <span>•</span>
-                    <span>{heroDrama.country || "Asia"}</span>
-                  </div>
-
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: "10px",
-                      width: "100%",
-                      maxWidth: "320px",
-                      marginBottom: "16px"
-                    }}
-                  >
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openDrama(heroDrama);
-                      }}
-                      style={{
-                        flex: 1,
-                        height: "44px",
-                        borderRadius: "14px",
-                        border: "none",
-                        background: "#fff1f5",
-                        color: "#881337",
-                        fontWeight: 800,
-                        fontSize: "14px",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: "6px",
-                        boxShadow: "0 8px 20px rgba(0, 0, 0, 0.25)",
-                        cursor: "pointer"
-                      }}
-                    >
-                      ▶ Scopri la storia
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openDrama(heroDrama);
-                      }}
-                      style={{
-                        width: "48px",
-                        height: "44px",
-                        borderRadius: "14px",
-                        border: "1px solid rgba(255, 228, 236, 0.4)",
-                        background: "rgba(255, 255, 255, 0.16)",
-                        color: "#ffffff",
-                        fontWeight: 800,
-                        fontSize: "20px",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        backdropFilter: "blur(8px)",
-                        cursor: "pointer"
-                      }}
-                      title="Aggiungi alla lista"
-                    >
-                      +
-                    </button>
-                  </div>
-
-                  <div
-                    className="sk-hero-dots"
-                    style={{ position: "static", display: "flex", justifyContent: "center", gap: "6px" }}
-                  >
-                    {trending.slice(0, 5).map((d, index) => (
-                      <span
-                        key={d.id}
-                        className={index === activeSlide ? "active" : ""}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setHeroIndex(index);
-                        }}
-                        style={{ cursor: "pointer" }}
-                      />
-                    ))}
-                  </div>
-                </div>
-              </section>
-            );
-          })()}
-          
-          
+          <header className="sk-header"><h1>Drama</h1></header>
 <div
   className="sk-search-bar"
   style={{
@@ -2556,7 +2365,9 @@ useEffect(() => {
   </svg>
 
   <input
+    ref={catalogSearchInput}
     type="search"
+    aria-label="Cerca drama, anime e attori"
     placeholder="Cerca drama, anime e attori..."
     value={query}
     onChange={(e) => setQuery(e.target.value)}
@@ -2908,44 +2719,6 @@ useEffect(() => {
             </>
           )}
 
-          {!hasCustomFilter && (
-            <>
-              <div className="sk-sec-bar">
-                <div><h2>Colonne Sonore (OST)</h2><p>Le migliori tracce dei K-Drama</p></div>
-              </div>
-              <div className="sk-card" style={{ padding: "8px 12px", borderRadius: "24px", marginBottom: "18px" }}>
-                {ICONIC_OSTS.map((ost, idx) => (
-                  <a
-                    key={ost.song}
-                    href={"https://" + ["www", "youtube", "com"].join(".") + "/results?search_query=" + encodeURIComponent(ost.query)}
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: "10px",
-                      padding: "10px 4px",
-                      borderBottom: idx < ICONIC_OSTS.length - 1 ? "1px solid #f7e4ec" : "none",
-                      textDecoration: "none"
-                    }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
-                      <div style={{ width: "36px", height: "36px", borderRadius: "12px", background: "linear-gradient(135deg, #e63973, #ff85a1)", color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: "0.85rem", flexShrink: 0 }}>
-                        ♪
-                      </div>
-                      <div style={{ minWidth: 0 }}>
-                        <strong style={{ display: "block", fontSize: "0.84rem", color: "#1f171b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{ost.song}</strong>
-                        <span style={{ display: "block", fontSize: "0.72rem", fontWeight: 700, color: "#7a5c68" }}>{ost.drama}</span>
-                      </div>
-                    </div>
-                    <span style={{ width: "28px", height: "28px", borderRadius: "50%", background: "#fce8ef", color: "#e63973", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.7rem", flexShrink: 0 }}>▶</span>
-                  </a>
-                ))}
-              </div>
-            </>
-          )}
-
           {hasCustomFilter && (
             <>
               <div className="sk-sec-bar">
@@ -3044,14 +2817,14 @@ useEffect(() => {
         <>
           <header className="sk-header">
             <h1>Vedere</h1>
-            <button className="sk-add-pill" onClick={() => setNav("Discover")}>+ Esplora</button>
+            <button className="sk-add-pill" onClick={() => navigate("Discover")}>+ Esplora</button>
           </header>
 
           {upNext.length === 0 ? (
             <div className="sk-card" style={{ textAlign: "center", padding: "28px 18px" }}>
               <h3 style={{ fontSize: "1rem", marginBottom: "6px" }}>Nessuna serie in visione</h3>
-              <p className="sk-muted">Aggiungi un drama o un anime da Scopri per tenere traccia degli episodi visti.</p>
-              <button className="sk-add-pill" onClick={() => setNav("Discover")}>Cerca titoli da vedere</button>
+              <p className="sk-muted">Aggiungi un drama o un anime da Drama per tenere traccia degli episodi visti.</p>
+              <button className="sk-add-pill" onClick={() => navigate("Discover")}>Cerca titoli da vedere</button>
             </div>
           ) : (
             upNext.map((d) => {
@@ -4967,35 +4740,50 @@ const isMine = !!user && m.uid === user.uid;
           </div>
       )}
 
-      <nav className="sk-nav-float">
-        <button className={nav === "Discover" ? "active" : ""} onClick={() => setNav("Discover")}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <span>Scopri</span>
+      <nav className="sk-nav-float sk-universe-nav" aria-label="Navigazione principale"
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && showMoreNav) {
+            setShowMoreNav(false);
+            event.currentTarget.querySelector<HTMLButtonElement>("[aria-controls='sk-universe-more']")?.focus();
+          }
+        }}>
+        <button type="button" aria-current={nav === "Home" ? "page" : undefined} onClick={() => navigate("Home")}>
+          <SakuraIcon name="home" /><span>Home</span>
         </button>
-        <button className={nav === "Watch" ? "active" : ""} onClick={() => setNav("Watch")}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-          <span>Vedere</span>
+        <button type="button" aria-current={nav === "Discover" ? "page" : undefined} onClick={() => navigate("Discover")}>
+          <SakuraIcon name="drama" /><span>Drama</span>
         </button>
-        <button className={nav === "Lists" ? "active" : ""} onClick={() => setNav("Lists")}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-          <span>Liste</span>
+        <button type="button" className="sk-universe-center" aria-label="Accessi rapidi Sakura" onClick={() => {
+          navigate("Home");
+          window.requestAnimationFrame(() => {
+            const shortcuts = document.querySelector(".sk-home-shortcuts");
+            shortcuts?.scrollIntoView({ block: "start" });
+            shortcuts?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
+          });
+        }}>
+          <SakuraFlower />
         </button>
-        <button className={nav === "Calendar" ? "active" : ""} onClick={() => setNav("Calendar")}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          <span>Calendario</span>
+        <button type="button" aria-current={nav === "Ost" ? "page" : undefined} onClick={() => navigate("Ost")}>
+          <SakuraIcon name="ost" /><span>OST</span>
         </button>
-        <button type="button" className={nav === "Community" ? "active" : ""} aria-current={nav === "Community" ? "page" : undefined} onClick={() => { setNav("Community"); showCommunityView("feed"); }}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span>Community</span>
+        <button type="button" aria-current={nav === "Community" ? "page" : undefined} onClick={() => navigate("Community")}>
+          <SakuraIcon name="community" /><span>Community</span>
         </button>
-        <button className={nav === "Profile" ? "active" : ""} onClick={() => setNav("Profile")}>
-          {avatar.startsWith("data:") ? (
-            <img src={avatar} alt="Profilo" style={{ width: "20px", height: "20px", borderRadius: "50%", objectFit: "cover" }} />
-          ) : (
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          )}
-          <span>Profilo</span>
+        <button type="button" aria-expanded={showMoreNav} aria-controls="sk-universe-more" onClick={() => setShowMoreNav((open) => !open)}>
+          <SakuraIcon name="more" /><span>Altro</span>
         </button>
+        <ul className="sk-universe-more" id="sk-universe-more" hidden={!showMoreNav}>
+          {([
+            ["Watch", "Da vedere"],
+            ["Lists", "Le mie liste"],
+            ["Calendar", "Calendario"],
+            ["Profile", "Profilo"],
+          ] as const).map(([page, label]) => (
+            <li key={page}>
+              <button type="button" aria-current={nav === page ? "page" : undefined} onClick={() => navigate(page)}>{label}</button>
+            </li>
+          ))}
+        </ul>
       </nav>
     </main>
   );
