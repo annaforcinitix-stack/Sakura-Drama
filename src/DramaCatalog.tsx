@@ -103,11 +103,10 @@ type CatalogProps = {
   searchInput: Ref<HTMLInputElement>;
   imageUrl: (path: string, size?: string) => string;
   onOpenDrama: (drama: Drama) => void;
-  onAddDrama: (drama: Drama) => void;
   onOpenActor: (actor: CastMember) => void;
 };
 
-export function DramaCatalog({ active, api, searchInput, imageUrl, onOpenDrama, onAddDrama, onOpenActor }: CatalogProps) {
+export function DramaCatalog({ active, api, searchInput, imageUrl, onOpenDrama, onOpenActor }: CatalogProps) {
   const [draftQuery, setDraftQuery] = useState("");
   const [draft, setDraft] = useState(catalogDefaults);
   const [criteria, setCriteria] = useState({ query: "", filters: catalogDefaults });
@@ -269,7 +268,6 @@ export function DramaCatalog({ active, api, searchInput, imageUrl, onOpenDrama, 
                   }} />}
                   <span><strong>{drama.title}</strong>{drama.firstAir && <small>{drama.firstAir.slice(0, 4)}</small>}</span>
                 </button>
-                <button type="button" className="sk-catalog-add" aria-label={`Aggiungi ${drama.title} alla lista`} onClick={() => onAddDrama(drama)}>+</button>
               </li>
             ))}
           </ul>

@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import { SakuraIcon } from "./SakuraHome";
 
-export type ListStyle = { order?: string[]; covers?: Record<string, string> };
+export type ListStyle = { order?: string[]; covers?: Record<string, string>; seasonReminders?: Record<string, string> };
 export const builtInLists = ["Preferiti", "Watchlist", "In visione", "Completati", "Da guardare", "In pausa"] as const;
 const coverArt: Record<string, string> = {
   "Preferiti": "blossoms",
@@ -23,6 +23,7 @@ type Props = {
   onOpen: (name: string, edit?: boolean) => void;
   onRename: (name: string) => void;
   onDelete: (name: string) => void;
+  onToggleReminders: (name: string) => void;
   onCreate: (name: string) => boolean;
 };
 
@@ -31,7 +32,7 @@ export function orderedLists(names: string[], saved: string[] = []) {
   return [...new Set([...saved.filter((name) => valid.has(name)), ...names])];
 }
 
-export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete, onCreate }: Props) {
+export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete, onCreate, onToggleReminders }: Props) {
   const [reordering, setReordering] = useState(false);
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
@@ -147,6 +148,11 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
                   <label>Cambia copertina <input type="file" accept="image/*" aria-label={`Cambia copertina di ${folder}`}
                     onChange={(event) => { const file = event.target.files?.[0]; if (file) void saveCover(file, folder); }} /></label>
                   {tile.custom && <>
+                    <button type="button" aria-pressed={!!style.seasonReminders?.[folder]} onClick={() => {
+                      onToggleReminders(folder);
+                      setNotice(style.seasonReminders?.[folder] ? "Promemoria disattivati." : "Promemoria attivati per questa lista.");
+                      setMenu(undefined);
+                    }}>Avvisami per le nuove stagioni</button>
                     <button type="button" onClick={() => { onOpen(folder, true); setMenu(undefined); }}>Modifica lista</button>
                     <button type="button" onClick={() => { onRename(folder); setMenu(undefined); }}>Rinomina</button>
                     <button type="button" onClick={() => { onDelete(folder); setMenu(undefined); }}>Elimina lista</button>

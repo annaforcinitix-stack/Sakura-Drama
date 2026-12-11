@@ -42,9 +42,10 @@ export function SakuraFlower() {
   return <img className="sk-sakura-flower" src="/sakura-blossom.svg" alt="" />;
 }
 
-export function SakuraMasthead({ onSearch, onCalendar, home = false }: {
+export function SakuraMasthead({ onSearch, onReminders, unreadReminders, home = false }: {
   onSearch: () => void;
-  onCalendar: () => void;
+  onReminders: () => void;
+  unreadReminders: number;
   home?: boolean;
 }) {
   const Brand = home ? "h1" : "div";
@@ -53,7 +54,11 @@ export function SakuraMasthead({ onSearch, onCalendar, home = false }: {
       <Brand className="sk-home-logo"><SakuraFlower /><span>Sakura<small>Universe</small></span></Brand>
       <div className="sk-home-tools">
         <button type="button" onClick={onSearch} aria-label="Cerca drama, anime e attori"><SakuraIcon name="search" /></button>
-        <button type="button" onClick={onCalendar} aria-label="Calendario On Air"><SakuraIcon name="bell" /></button>
+        <button type="button" className="sk-reminder-bell" onClick={onReminders}
+          aria-label={unreadReminders === 1 ? "Promemoria, un nuovo avviso" : unreadReminders > 1 ? `Promemoria, ${unreadReminders} nuovi avvisi` : "Promemoria"}>
+          <SakuraIcon name="bell" />
+          {unreadReminders > 0 && <span className="sk-community-unread" aria-hidden="true" />}
+        </button>
       </div>
     </header>
   );
@@ -80,15 +85,15 @@ export function SoundtrackCards() {
 type SakuraHomeProps = {
   dramas: Drama[];
   latest: Drama[];
-  isSaved: (id: number) => boolean;
-  onToggleSaved: (drama: Drama) => void;
   loading: boolean;
   onNavigate: (page: "Discover" | "Ost" | "Calendar" | "News") => void;
   onSearch: () => void;
+  onReminders: () => void;
+  unreadReminders: number;
   onOpenDrama: (drama: Drama) => void;
 };
 
-export function SakuraHome({ dramas, latest, loading, onNavigate, onSearch, onOpenDrama, isSaved, onToggleSaved }: SakuraHomeProps) {
+export function SakuraHome({ dramas, latest, loading, onNavigate, onSearch, onOpenDrama, onReminders, unreadReminders }: SakuraHomeProps) {
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const unique = [...new Map(dramas.map((drama) => [drama.id, drama])).values()];
@@ -129,7 +134,7 @@ export function SakuraHome({ dramas, latest, loading, onNavigate, onSearch, onOp
           <img className="sk-home-backdrop" key={featured.id} src={featured.backdrop || featured.image} alt="" fetchPriority="high"
             onError={(event) => { event.currentTarget.hidden = true; }} />
         )}
-        <SakuraMasthead home onSearch={onSearch} onCalendar={() => onNavigate("Calendar")} />
+        <SakuraMasthead home onSearch={onSearch} onReminders={onReminders} unreadReminders={unreadReminders} />
         <div className="sk-home-feature" aria-live={paused ? "polite" : "off"}>
           {featured ? (
             <>
@@ -177,8 +182,6 @@ export function SakuraHome({ dramas, latest, loading, onNavigate, onSearch, onOp
                     <img src={drama.image || drama.backdrop} alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} />
                     <span className="sk-home-card-caption"><span className="sk-home-card-title">{drama.title}</span></span>
                   </button>
-                  <button type="button" className="sk-home-save" aria-label={`Salva ${drama.title} in Watchlist`}
-                    aria-pressed={isSaved(drama.id)} onClick={() => onToggleSaved(drama)}><SakuraIcon name="lists" /></button>
                 </li>
               ))}
             </ul>

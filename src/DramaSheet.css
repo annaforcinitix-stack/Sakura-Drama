@@ -1,0 +1,266 @@
+body.sk-drama-open {
+  position: fixed;
+  inset: var(--sk-drama-scroll) 0 auto;
+  width: 100%;
+  overflow: hidden;
+}
+
+.sk-drama-overlay {
+  position: fixed;
+  inset: 0;
+  display: block;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  background: #29141dda;
+  z-index: 10010;
+}
+
+.sk-drama-panel {
+  --drama-paper: #fff8f1;
+  --drama-ink: #512538;
+  width: 100%;
+  max-width: 640px;
+  min-height: 100%;
+  margin-inline: auto;
+  overflow: clip;
+  outline: none;
+  background: var(--drama-paper);
+  color: var(--drama-ink);
+}
+
+.sk-drama-hero {
+  position: relative;
+  min-height: clamp(200px, 60vw, 305px);
+  display: flex;
+  align-items: flex-end;
+  isolation: isolate;
+  background: #b2899e;
+}
+
+.sk-drama-hero .sk-detail-banner {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  height: auto;
+  margin: 0;
+  background: url("/sakura-blossom.svg") center 35% / min(122px, 32%) auto no-repeat;
+}
+
+.sk-drama-hero .sk-detail-banner img {
+  display: block;
+}
+
+.sk-drama-hero .sk-detail-banner img[hidden] {
+  display: none;
+}
+
+.sk-drama-hero .sk-detail-banner-grad {
+  background: linear-gradient(180deg, #28142344, transparent 38%, #331423b8 72%, #331423f5);
+}
+
+.sk-drama-header {
+  width: 100%;
+  padding: 48px 16px 14px;
+  color: #fff8f3;
+}
+
+.sk-drama-header h2 {
+  font: 400 clamp(1.7rem, 6vw, 2.75rem)/1.08 "DM Serif Display", Georgia, serif;
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
+}
+
+.sk-drama-header p {
+  margin: 0;
+  font-size: .83rem;
+  color: #f9e3ed;
+}
+
+.sk-drama-close {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: grid;
+  place-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #fff9f3;
+  border-radius: 50%;
+  background: #fff5ee;
+  color: #702643;
+  font: 400 1.8rem/1 system-ui;
+  cursor: pointer;
+}
+
+.sk-drama-content {
+  padding: 14px clamp(12px, 4vw, 24px) calc(30px + env(safe-area-inset-bottom));
+}
+
+.sk-drama-actions,
+.sk-drama-provider-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0 0 10px;
+}
+
+.sk-drama-primary,
+.sk-drama-link,
+.sk-drama-nav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 37px;
+  padding: 6px 12px;
+  border: 1px solid #e6c6d3;
+  border-radius: 9px;
+  background: #fbecf3;
+  color: #742647;
+  font: 700 .78rem/1.25 "Plus Jakarta Sans", system-ui, sans-serif;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sk-drama-primary,
+.sk-drama-link[aria-pressed="true"] {
+  border-color: #82405d;
+  background: #82405d;
+  color: #fff9f4;
+}
+
+.sk-drama-primary[aria-pressed="true"] {
+  background: #f0dae5;
+  color: #692541;
+}
+
+.sk-drama-nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin: 12px 0;
+}
+
+.sk-drama-nav button {
+  padding-inline: 3px;
+  background: #fffaf5;
+}
+
+.sk-drama-section-title {
+  margin: 0 0 5px;
+  color: #732443;
+  font: 400 1.19rem/1.1 "DM Serif Display", Georgia, serif;
+  scroll-margin-top: 15px;
+}
+
+.sk-drama-description {
+  margin: 8px 0 14px;
+  color: #513444;
+  font-size: .88rem;
+  line-height: 1.58;
+}
+
+.sk-drama-cast {
+  display: flex;
+  gap: 9px;
+  overflow: auto;
+  padding: 3px 1px 9px;
+  margin-bottom: 10px;
+}
+
+.sk-drama-cast button {
+  flex: 0 0 69px;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 5px;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  color: #553246;
+  font: 700 .7rem/1.3 "Plus Jakarta Sans", system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.sk-drama-actor-photo {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  overflow: hidden;
+  border: 1px solid #dcb0c4;
+  border-radius: 50%;
+  background: #f3dfe9;
+}
+
+.sk-drama-actor-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sk-drama-actor-photo svg {
+  width: 23px;
+}
+
+.sk-drama-panel .sk-card {
+  background: #fffaf6 !important;
+  border-color: #e8cdd8 !important;
+}
+
+.sk-drama-library {
+  padding: 12px;
+}
+
+.sk-drama-library select {
+  max-width: 100%;
+  margin: 5px 0 9px;
+  padding: 8px;
+  border: 1px solid #e8cdd8;
+  border-radius: 9px;
+  background: #fff8f7;
+  color: #742647;
+  font: inherit;
+  font-size: .8rem;
+}
+
+.sk-drama-inline-link {
+  color: #842b50;
+  font-size: .76rem;
+}
+
+.sk-install-overlay {
+  align-items: center;
+  padding: 12px;
+  z-index: 10040;
+}
+
+.sk-overlay .sk-install-help {
+  width: min(100%, 410px);
+  min-height: auto;
+  padding: 17px;
+  border: 1px solid #f1d8e4;
+  border-radius: 17px;
+  background: #fff8f2;
+  color: #632740;
+}
+
+.sk-install-help p {
+  margin: 9px 0 12px;
+  font-size: .84rem;
+}
+
+.sk-install-setting {
+  width: 100%;
+  color: #732840;
+  font: inherit;
+  font-weight: 800;
+}
+
+.sk-profile-links .sk-profile-install {
+  background: #82405d !important;
+  color: #fff9f4 !important;
+}

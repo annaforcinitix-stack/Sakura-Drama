@@ -330,20 +330,6 @@
   font-size: 0.65rem;
 }
 
-.sk-catalog-add {
-  position: absolute;
-  right: 4px;
-  top: 4px;
-  width: 32px;
-  height: 32px;
-  border: 1px solid #fff5f1;
-  border-radius: 50%;
-  background: #fff8f2ed;
-  color: #791c42;
-  font: 800 1rem/1 system-ui;
-  cursor: pointer;
-}
-
 .sk-catalog-more {
   display: block;
   margin: 12px auto 0;

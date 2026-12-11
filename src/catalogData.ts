@@ -370,5 +370,10 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
     return { results: mapped.filter((item): item is NewsTitle => !!item), hasMore: page < Math.min(data.total_pages, TMDB_MAX_PAGE) };
   }
 
-  return { queryPage, searchActors, loadCountries, mapDrama, newsPage };
+  async function loadSeasons(id: number, signal: AbortSignal) {
+    const data = await request<{ seasons?: { season_number: number; air_date: string | null }[] }>(`/tv/${id}`, {}, signal);
+    return data.seasons || [];
+  }
+
+  return { queryPage, searchActors, loadCountries, mapDrama, newsPage, loadSeasons };
 }
