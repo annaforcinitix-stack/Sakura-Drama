@@ -75,3 +75,14 @@
   color: var(--sakura-burgundy-800);
 }
 .sk-ost-playlists p { color: var(--sakura-color-text-muted); font-size: .8rem; }
+
+.sk-ost-player { background: #54213f; color: #fffaf4; }
+.sk-ost-player-copy small { color: #f5e2e7; }
+.sk-ost-player-links button { background: #f5e2e7; color: #54213f; border-color: #f5e2e7; }
+.sk-ost-tracks li { border-width: 0 0 1px; border-radius: 0; }
+.sk-ost-themed { margin-block: 20px; }
+.sk-ost-themed > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.sk-ost-themed button { padding: 0 0 8px; border-radius: 12px; overflow: hidden; white-space: normal; }
+.sk-ost-themed button[aria-pressed="true"] { border-color: var(--sakura-color-primary); }
+.sk-ost-themed img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin-bottom: 5px; }
+.sk-ost-list-heading { margin-top: 12px; }

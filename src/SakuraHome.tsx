@@ -104,6 +104,17 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
 
   return (
     <div className="sk-home">
+      {featured[0]?.drama.backdrop && <section className="sk-home-spotlight" aria-labelledby="sk-spotlight-title">
+        <img src={featured[0].drama.backdrop} alt="" decoding="async" fetchPriority="high"
+          onError={(event) => { event.currentTarget.hidden = true; }} />
+        <div>
+          <small>{selection.length ? "Scelta Sakura" : "In evidenza"}</small>
+          <h2 id="sk-spotlight-title">{featured[0].drama.title}</h2>
+          {featured[0].reason && <p>{featured[0].reason}</p>}
+          <button type="button" className="sk-add-pill" onClick={() => onOpenDrama(featured[0].drama)}>Scopri il drama</button>
+        </div>
+      </section>}
+
       {progress.length > 0 && <section className="sk-home-shelf sk-home-personal" aria-labelledby="sk-home-continue">
         <header className="sk-home-shelf-head"><h2 id="sk-home-continue">Continua a guardare</h2>
           <button type="button" onClick={onWatch}>Da vedere →</button>
@@ -114,13 +125,13 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
       <DramaPicker saved={saved} progress={progress} selection={selection} actorWorks={actorWorks} excludedIds={excludedIds}
         loadMood={loadMood} loadProviders={loadProviders} onOpen={onOpenDrama} onSave={onSave} />
 
-      <section className="sk-home-shelf" aria-labelledby="sk-home-picks">
+      {!(featured.length === 1 && featured[0].drama.backdrop) && <section className="sk-home-shelf" aria-labelledby="sk-home-picks">
         <header className="sk-home-shelf-head">
           <h2 id="sk-home-picks">{selection.length ? "Scelta Sakura" : "Drama in evidenza"}</h2>
           <button type="button" onClick={onCatalog}>Esplora Drama →</button>
         </header>
-        {featured.length > 0 ? <ul className="sk-home-rail sk-drama-rail sk-home-picks">
-          {featured.map(({ drama, reason }) => (
+        {featured.some(({ drama }, index) => index > 0 || !drama.backdrop) ? <ul className="sk-home-rail sk-drama-rail sk-home-picks">
+          {featured.filter(({ drama }, index) => index > 0 || !drama.backdrop).map(({ drama, reason }) => (
             <li key={drama.id}>
               <button type="button" className="sk-home-poster" onClick={() => onOpenDrama(drama)}>
                 <img src={drama.image || drama.backdrop} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.hidden = true; }} />
@@ -129,8 +140,8 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
               {reason && <p className="sk-home-editorial-note">{reason}</p>}
             </li>
           ))}
-        </ul> : <p className="sk-home-empty">{loading ? "Caricamento dei titoli…" : "Nessun titolo in evidenza al momento."}</p>}
-      </section>
+        </ul> : !featured.length && <p className="sk-home-empty">{loading ? "Caricamento dei titoli…" : "Nessun titolo in evidenza al momento."}</p>}
+      </section>}
     </div>
   );
 }

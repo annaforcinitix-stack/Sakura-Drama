@@ -411,3 +411,45 @@
   border-radius: var(--sakura-radius-sm);
 }
 .sk-drama-picker[data-open="false"] + .sk-home-shelf { margin-top: 12px; }
+
+.sk-home-spotlight {
+  margin-inline: var(--home-edge);
+  border-radius: var(--sakura-radius-md);
+  overflow: hidden;
+  background: #54213f;
+  color: #fffaf4;
+}
+.sk-home-spotlight img:not([hidden]) {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 340px;
+  object-fit: cover;
+}
+.sk-home-spotlight > div { padding: 14px 16px; }
+.sk-home-spotlight h2 { font-size: clamp(1.45rem, 5vw, 2.4rem); }
+.sk-home-spotlight p { margin-block: 4px 8px; }
+.sk-home-spotlight button { margin-top: 6px; min-height: 40px; }
+.sk-picker-panel {
+  position: fixed;
+  inset: auto 0 0;
+  width: min(100%, 520px);
+  max-width: 100%;
+  max-height: calc(100dvh - env(safe-area-inset-top) - 12px);
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 16px 16px 0 0;
+  background: var(--sakura-ivory);
+  color: var(--sakura-color-text);
+  overscroll-behavior: contain;
+}
+.sk-picker-panel::backdrop { background: #2016229e; }
+.sk-picker-body { padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
+.sk-picker-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sk-picker-panel [role="group"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sk-picker-panel [role="group"] button { min-height: 44px; white-space: normal; border-radius: 10px; }
+.sk-picker-controls button[aria-pressed="true"] { background: var(--sakura-color-primary); color: var(--sakura-on-primary); }
+html:has(.sk-picker-panel[open]) { overflow: hidden; }
+
+[data-sakura-theme="night"] .sk-home-header { background: #352436; color: #fffaf4; }

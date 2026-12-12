@@ -169,7 +169,7 @@ export function SakuraNews({ loadNews, loadPlatforms, latest, upcoming, airing, 
       {useRemote && error && <p role="alert" className="sk-catalog-muted">Impossibile caricare le notizie.</p>}
       {items.length > 0 ? (
         <ul className="sk-news-list">
-          {items.map((drama) => {
+          {items.map((drama, index) => {
             const kind = drama.category || category;
             const episode = kind === "On Air" && drama.nextEpNum ? `Episodio ${drama.nextEpNum}` : "";
             const release = kind === "On Air" ? drama.nextAirDate : drama.firstAir;
@@ -201,7 +201,7 @@ export function SakuraNews({ loadNews, loadPlatforms, latest, upcoming, airing, 
               </>
             );
             return (
-              <li key={`${kind}:${drama.movie ? "film" : "serie"}:${drama.id}`}>
+              <li className={index === 0 && category === "Tutte" && !filtered && (drama.backdrop || drama.image) ? "sk-news-featured" : undefined} key={`${kind}:${drama.movie ? "film" : "serie"}:${drama.id}`}>
                 {kind === "Trailer" && drama.trailerKey ? (
                   <a className="sk-news-card" aria-label={`Trailer di ${drama.title}`}
                     href={`https://www.youtube.com/watch?v=${encodeURIComponent(drama.trailerKey)}`} target="_blank" rel="noreferrer">{description}</a>
@@ -214,7 +214,9 @@ export function SakuraNews({ loadNews, loadPlatforms, latest, upcoming, airing, 
         </ul>
       ) : !loading && !error && <p className="sk-catalog-muted" role="status">{useRemote ? "Nessun risultato nelle pagine caricate." : "Nessun aggiornamento disponibile."}</p>}
       {useRemote && (hasMore || error) && <button type="button" className="sk-catalog-button sk-catalog-more" disabled={loading} onClick={() => void load(nextPage)}>{error ? "Riprova" : "Carica altre notizie"}</button>}
-      {category === "On Air" && <button type="button" className="sk-catalog-link" onClick={onOpenCalendar}>Apri il calendario →</button>}
+      <button type="button" className="sk-news-calendar sk-add-pill" onClick={onOpenCalendar}>
+        <SakuraIcon name="bell" /> Calendario delle uscite <span aria-hidden="true">›</span>
+      </button>
       {category === "Uscite" && <button type="button" className="sk-catalog-link" onClick={onOpenCatalog}>Apri il catalogo →</button>}
     </section>
   );

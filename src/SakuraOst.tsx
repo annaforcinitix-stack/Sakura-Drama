@@ -22,6 +22,11 @@ const tracks: Track[] = [
   { id: "starlight", drama: "True Beauty", title: "Starlight", artist: "Chani (SF9)", art: "track-6", dramaId: 112888, release: "2021-01-14" },
 ];
 
+const themedPlaylists = [
+  { name: "Melodie romantiche", art: "track-3", trackIds: ["sudden-shower", "love-you-with-all-my-heart", "always"] },
+  { name: "Drama sotto le stelle", art: "track-2", trackIds: ["stay-with-me", "here-i-am-again", "starlight"] },
+] as const;
+
 type Playlist = { id: string; name: string; trackIds: string[] };
 type Library = { favorites: string[]; playlists: Playlist[] };
 const emptyLibrary: Library = { favorites: [], playlists: [] };
@@ -53,6 +58,7 @@ export function SakuraOst({ userId, loadPoster }: {
   const [library, setLibrary] = useState(() => readLibrary(storageKey));
   const [storageError, setStorageError] = useState(false);
   const [tab, setTab] = useState<typeof tabs[number]>("In evidenza");
+  const [themePlaylist, setThemePlaylist] = useState<(typeof themedPlaylists)[number]>();
   const [selectedId, setSelectedId] = useState("stay-with-me");
   const [playing, setPlaying] = useState(false);
   const [playlistId, setPlaylistId] = useState("");
@@ -75,7 +81,8 @@ export function SakuraOst({ userId, loadPoster }: {
   const visibleTracks = tab === "Nuove" ? tracks.filter(({ release }) => Date.parse(release) >= cutoff && Date.parse(release) <= Date.now())
     .sort((a, b) => b.release.localeCompare(a.release))
     : tab === "Preferiti" ? tracks.filter(({ id }) => library.favorites.includes(id))
-    : tab === "Playlist" && !editingPlaylist ? tracks.filter(({ id }) => playlist?.trackIds.includes(id)) : tracks;
+    : tab === "Playlist" && !editingPlaylist ? tracks.filter(({ id }) => playlist?.trackIds.includes(id))
+    : tab === "In evidenza" && themePlaylist ? tracks.filter(({ id }) => themePlaylist.trackIds.some((trackId) => trackId === id)) : tracks;
   const search = `${selected.title} ${selected.artist} ${selected.drama} OST`;
 
   function save(next: Library) {
@@ -107,7 +114,7 @@ export function SakuraOst({ userId, loadPoster }: {
         <div><h1 id="sk-ost-title">Colonne sonore</h1><p>OST di Sakura Universe</p></div>
       </header>
       <div className="sk-news-tabs" role="group" aria-label="Sezioni OST">
-        {tabs.map((item) => <button type="button" key={item} aria-pressed={tab === item} onClick={() => setTab(item)}>{item}</button>)}
+        {tabs.map((item) => <button type="button" key={item} aria-pressed={tab === item} onClick={() => { setTab(item); setThemePlaylist(undefined); }}>{item}</button>)}
       </div>
       <article className="sk-ost-player" aria-label="Brano selezionato">
         {playing && selected.videoId ? (
@@ -156,6 +163,7 @@ export function SakuraOst({ userId, loadPoster }: {
         </div>
       )}
       {storageError && <p role="alert">Il browser non ha salvato le modifiche sul dispositivo.</p>}
+      {themePlaylist && <h2 className="sk-ost-list-heading">{themePlaylist.name}</h2>}
       {visibleTracks.length ? <ul className="sk-ost-tracks">
         {visibleTracks.map((track) => (
           <li key={track.id}>
@@ -176,6 +184,23 @@ export function SakuraOst({ userId, loadPoster }: {
           </li>
         ))}
       </ul> : <p className="sk-catalog-muted">{tab === "Nuove" ? "Nessuna uscita negli ultimi 90 giorni nel catalogo OST." : tab === "Playlist" ? "Nessun brano in questa playlist." : "Nessun brano tra i preferiti."}</p>}
+      {tab === "In evidenza" && <section className="sk-ost-themed" aria-labelledby="sk-ost-themed-title">
+        <h2 id="sk-ost-themed-title">Playlist Sakura</h2>
+        <div>
+          {themedPlaylists.map((item) => <button key={item.name} type="button" className="sk-add-pill"
+            aria-pressed={themePlaylist?.name === item.name} onClick={() => {
+              if (themePlaylist?.name === item.name) setThemePlaylist(undefined);
+              else {
+                setThemePlaylist(item);
+                setPlaying(false);
+                setSelectedId(item.trackIds[0]);
+              }
+            }}>
+            <img src={`/sakura-ost/${item.art}.webp`} alt="" loading="lazy" />
+            {item.name}
+          </button>)}
+        </div>
+      </section>}
     </section>
   );
 }

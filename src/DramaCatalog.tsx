@@ -98,7 +98,10 @@ function CatalogSelect({ label, all, value, options, onChange }: {
   );
 }
 
-function CatalogPoster({ title, onOpenDrama }: { title: CatalogTitle; onOpenDrama: (drama: Drama) => void }) {
+function CatalogPoster({ title, onOpenDrama, watched, onToggleFilm, canTrackFilms }: {
+  title: CatalogTitle; onOpenDrama: (drama: Drama) => void; watched: boolean;
+  onToggleFilm: (film: CatalogTitle) => void; canTrackFilms: boolean;
+}) {
   const artwork = title.image || title.backdrop;
   const content = <>
     <div className="sk-catalog-poster-art">
@@ -109,11 +112,15 @@ function CatalogPoster({ title, onOpenDrama }: { title: CatalogTitle; onOpenDram
           else image.hidden = true;
         }} />}
     </div>
-    <span><strong>{title.title}</strong>{title.firstAir && <small>{title.firstAir.slice(0, 4)}</small>}</span>
+    <span><strong>{title.title}</strong>{(title.country || title.firstAir) && <small>{[title.country, title.firstAir?.slice(0, 4)].filter(Boolean).join(" · ")}</small>}</span>
   </>;
   return <li>{title.movie ? (
+    <>
     <a className="sk-catalog-poster" href={`https://www.themoviedb.org/movie/${title.id}`}
       target="_blank" rel="noreferrer" aria-label={`Apri la scheda TMDb di ${title.title}`}>{content}</a>
+    <button type="button" className="sk-add-pill sk-film-mark" disabled={!canTrackFilms}
+      aria-label={`Segna ${title.title} come visto`} aria-pressed={watched} onClick={() => onToggleFilm(title)}>{watched ? "Visto" : "Segna visto"}</button>
+    </>
   ) : (
     <button type="button" className="sk-catalog-poster" onClick={() => onOpenDrama(title)}>{content}</button>
   )}</li>;
@@ -128,9 +135,12 @@ type CatalogProps = {
   imageUrl: (path: string, size?: string) => string;
   onOpenDrama: (drama: Drama) => void;
   onOpenActor: (actor: CastMember) => void;
+  watchedFilms: Record<number, string>;
+  onToggleFilm: (film: CatalogTitle) => void;
+  canTrackFilms: boolean;
 };
 
-export function DramaCatalog({ active, featuredDramas, followedActors, api, searchInput, imageUrl, onOpenDrama, onOpenActor }: CatalogProps) {
+export function DramaCatalog({ active, featuredDramas, followedActors, api, searchInput, imageUrl, onOpenDrama, onOpenActor, watchedFilms, onToggleFilm, canTrackFilms }: CatalogProps) {
   const [actorMode, setActorMode] = useState(false);
   const [draftQuery, setDraftQuery] = useState("");
   const [draft, setDraft] = useState(catalogDefaults);
@@ -183,7 +193,7 @@ export function DramaCatalog({ active, featuredDramas, followedActors, api, sear
     <section className="sk-catalog" aria-labelledby="sk-catalog-title" hidden={!active}>
       <header className="sk-catalog-heading">
         <SakuraIcon name="drama" />
-        <h1 id="sk-catalog-title">Drama</h1>
+        <h1 id="sk-catalog-title">Esplora Drama</h1>
       </header>
       <div className="sk-catalog-sections" role="group" aria-label="Esplora catalogo">
         <button type="button" aria-pressed={!actorMode} onClick={() => setActorMode(false)}>Titoli</button>
@@ -263,7 +273,7 @@ export function DramaCatalog({ active, featuredDramas, followedActors, api, sear
         <div className="sk-catalog-genres" id="sk-catalog-genre-grid" hidden={!showAllGenres}>
           {genres.map(({ value, label, art }) => (
             <button type="button" key={value} aria-pressed={criteria.filters.genre === value}
-              onClick={() => applyFilters({ ...draft, genre: criteria.filters.genre === value ? "" : value })}>
+              onClick={() => { if (applyFilters({ ...draft, genre: criteria.filters.genre === value ? "" : value })) setShowAllGenres(false); }}>
               {art && <img src={`/sakura-genres/${art}.webp`} alt="" />}
               <span>{label}</span>
             </button>
@@ -322,7 +332,8 @@ export function DramaCatalog({ active, featuredDramas, followedActors, api, sear
         </header>
         {titles.results.length > 0 && (
           <ul className="sk-catalog-posters">
-            {titles.results.map((title) => <CatalogPoster key={title.id} title={title} onOpenDrama={onOpenDrama} />)}
+            {titles.results.map((title) => <CatalogPoster key={title.id} title={title} onOpenDrama={onOpenDrama}
+              watched={Object.hasOwn(watchedFilms, title.id)} onToggleFilm={onToggleFilm} canTrackFilms={canTrackFilms} />)}
           </ul>
         )}
         {titles.loading && <p className="sk-catalog-muted" role="status">Caricamento dei titoli…</p>}

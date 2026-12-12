@@ -290,9 +290,21 @@
 }
 .sk-profile-stats dt { font-size: .72rem; color: var(--sakura-color-text-muted); }
 .sk-profile-stats dd { font-size: 1.18rem; font-weight: 800; }
-.sk-profile-goals ul { display: grid; list-style: none; }
-.sk-profile-goals li { display: grid; grid-template-columns: 21px 1fr auto; align-items: center; gap: 7px; padding-block: 6px; font-size: .8rem; }
-.sk-profile-goals li span { color: var(--sakura-color-text-muted); text-align: end; }
+.sk-profile-goals ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; list-style: none; }
+.sk-profile-goals li {
+  display: grid;
+  min-width: 0;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  padding-block: 6px;
+  font-size: .8rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.sk-profile-goals li svg { box-sizing: content-box; padding: 9px; border-radius: 50%; background: var(--sakura-color-surface-soft); }
+.sk-profile-goals li[data-earned="true"] svg { background: var(--sakura-color-primary); color: var(--sakura-on-primary); }
+.sk-profile-goals li span { color: var(--sakura-color-text-muted); }
 
 .sk-list-grid { gap: 8px; }
 .sk-list-tile {
