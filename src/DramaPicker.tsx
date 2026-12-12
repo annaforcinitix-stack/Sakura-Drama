@@ -59,7 +59,13 @@ export function DramaPicker({ saved, progress, selection, actorWorks, excludedId
 
   const today = localDateString(new Date());
   const eligible = (drama: Drama) => isReleasedAsianDrama(drama, today);
-  const moodTitles = remote?.genre === mood.genre ? remote.titles.filter(eligible) : [];
+  const fitsMood = (drama: Drama) => {
+    const genres = drama.genreIds || [];
+    if (mood.id === "comedy") return genres.includes(35) && !genres.includes(10759);
+    if (mood.id === "moving") return genres.includes(18) && !genres.includes(80) && !genres.includes(9648);
+    return true;
+  };
+  const moodTitles = remote?.genre === mood.genre ? remote.titles.filter((drama) => eligible(drama) && fitsMood(drama)) : [];
   const curated = new Map(selection.filter((item) => mood.id === "surprise" || item.moods.includes(mood.id)).map((item) => [item.drama.id, item]));
   const matches = (drama: Drama) => mood.id === "surprise" || curated.has(drama.id) || moodTitles.some(({ id }) => id === drama.id) ||
     drama.genreIds?.includes(Number(mood.genre));
@@ -161,7 +167,8 @@ export function DramaPicker({ saved, progress, selection, actorWorks, excludedId
               current.drama.firstAir?.slice(0, 4), current.drama.score ? `TMDb ${current.drama.score}/10` : "",
             ].filter(Boolean).join(" · ")}</small>}
             <p>{current.reason}</p>
-            {!!names?.length && <small>Disponibile in Italia su {providerDisplayNames(names).join(", ")}</small>}
+            {names ? <small>{names.length ? `Disponibile in Italia su ${providerDisplayNames(names).join(", ")}` :
+              "Disponibilità in Italia non segnalata"}</small> : null}
           </div>
         </div>
         <div className="sk-picker-controls">

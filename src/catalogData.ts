@@ -415,7 +415,9 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
         original_name: item.original_title || item.original_name, first_air_date: item.release_date || item.first_air_date }),
         ...(episodeCount && { episodes: episodeCount, catalogEpisodeCount: episodeCount }), runtime, movie, italianPlatformNames };
     }));
-    const visibleResults = results.filter((item): item is CatalogTitle => item !== null);
+    const visibleResults = results.filter((item): item is CatalogTitle => item !== null &&
+      (Boolean(query) || allowFuture || ((item.voteCount || 0) >= (featured ? 25 : 8) &&
+        (!item.firstAir || item.firstAir <= today))));
     if (!query && filters.sort === "vote_average.desc") {
       visibleResults.sort((a, b) => weightedRating(Number(b.score || 0), b.voteCount || 0) -
         weightedRating(Number(a.score || 0), a.voteCount || 0));

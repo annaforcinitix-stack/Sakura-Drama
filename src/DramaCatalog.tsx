@@ -125,7 +125,7 @@ function CatalogPoster({ title, onOpenDrama, watched, onToggleFilm, canTrackFilm
           else image.hidden = true;
         }} />}
     </div>
-    <span><strong>{visibleTitle}</strong>{titleLanguage !== "original" && title.originalTitle && title.originalTitle !== visibleTitle && <small>{title.originalTitle}</small>}{(title.country || title.firstAir) && <small>{[title.country, title.firstAir?.slice(0, 4)].filter(Boolean).join(" · ")}</small>}{(title.catalogEpisodeCount || title.runtime) && <small>{[title.catalogEpisodeCount ? `${title.catalogEpisodeCount} ep.` : "", title.runtime ? `${title.runtime} min` : ""].filter(Boolean).join(" · ")}</small>}{title.score && <small>TMDb · {title.score}/10</small>}{!!title.italianPlatformNames?.length && <small>{title.italianPlatformNames.join(", ")}</small>}</span>
+    <span><strong>{visibleTitle}</strong>{titleLanguage !== "original" && title.originalTitle && title.originalTitle !== visibleTitle && <small>{title.originalTitle}</small>}{(title.country || title.firstAir) && <small>{[title.country, title.firstAir?.slice(0, 4)].filter(Boolean).join(" · ")}</small>}{(title.catalogEpisodeCount || title.runtime) && <small>{[title.catalogEpisodeCount ? `${title.catalogEpisodeCount} ep.` : "", title.runtime ? `${title.runtime} min` : ""].filter(Boolean).join(" · ")}</small>}{title.score && <small>TMDb · {title.score}/10{title.voteCount ? ` · ${title.voteCount} ${title.voteCount === 1 ? "voto" : "voti"}` : ""}</small>}{!!title.italianPlatformNames?.length && <small>{title.italianPlatformNames.join(", ")}</small>}</span>
   </>;
   return <li>{title.movie ? (
     <>
