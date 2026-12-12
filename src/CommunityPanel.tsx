@@ -41,7 +41,7 @@ export function CommunityPanel(props: CommunityPanelProps) {
           </div>
 
           {(communityView === "stories" || communityView === "feed") && (
-            <section className="sk-community-stories" aria-labelledby="community-stories">
+            <section className="sk-stories-block" aria-labelledby="community-stories">
               <h2 id="community-stories">Storie</h2>
               <div className="sk-community-story-strip">
                 <div className="sk-community-own-story">
