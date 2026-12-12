@@ -305,3 +305,10 @@ body.sk-drama-open {
   font: inherit;
   font-weight: 800;
 }
+
+.sk-drama-header { display: flex; align-items: flex-end; gap: 10px; }
+.sk-drama-header > div { min-width: 0; }
+.sk-drama-title-poster { width: clamp(58px, 19vw, 105px); aspect-ratio: 2 / 3; object-fit: cover; border-radius: 10px; }
+.sk-drama-title-poster[hidden] { display: none; }
+.sk-drama-nav { overflow-x: auto; scrollbar-width: thin; }
+.sk-drama-nav button { flex-shrink: 0; }

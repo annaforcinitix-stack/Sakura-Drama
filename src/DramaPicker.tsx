@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isReleasedAsianDrama, localDateString } from "./catalogData";
 import type { Drama } from "./App";
 import type { ProgressItem } from "./WatchProgress";
@@ -7,6 +7,7 @@ export const dramaMoods = [
   { id: "comedy", label: "Voglio ridere", genre: "35", reason: "È una commedia." },
   { id: "romance", label: "Voglio una storia d’amore", genre: "romance", reason: "È un drama romantico." },
   { id: "moving", label: "Voglio commuovermi", genre: "18", reason: "È una serie drammatica." },
+  { id: "surprise", label: "Sorprendimi", genre: "", reason: "Una serie asiatica da scoprire." },
 ] as const;
 type Mood = typeof dramaMoods[number];
 export type EditorialPick = { drama: Drama; moods: readonly Mood["id"][]; reason: string };
@@ -23,6 +24,7 @@ export function DramaPicker({ saved, progress, selection, actorWorks, excludedId
   onSave: (drama: Drama) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const panel = useRef<HTMLDialogElement>(null);
   const [mood, setMood] = useState<Mood>(dramaMoods[0]);
   const [resume, setResume] = useState(false);
   const [chosenId, setChosenId] = useState<number>();
@@ -43,8 +45,8 @@ export function DramaPicker({ saved, progress, selection, actorWorks, excludedId
   const today = localDateString(new Date());
   const eligible = (drama: Drama) => isReleasedAsianDrama(drama, today);
   const moodTitles = remote?.genre === mood.genre ? remote.titles.filter(eligible) : [];
-  const curated = new Map(selection.filter((item) => item.moods.includes(mood.id)).map((item) => [item.drama.id, item]));
-  const matches = (drama: Drama) => curated.has(drama.id) || moodTitles.some(({ id }) => id === drama.id) ||
+  const curated = new Map(selection.filter((item) => mood.id === "surprise" || item.moods.includes(mood.id)).map((item) => [item.drama.id, item]));
+  const matches = (drama: Drama) => mood.id === "surprise" || curated.has(drama.id) || moodTitles.some(({ id }) => id === drama.id) ||
     drama.genreIds?.includes(Number(mood.genre));
   const savedMatches = saved.filter((drama) => eligible(drama) && matches(drama));
   const eligibleProgress = progress.filter(({ drama }) => eligible(drama));
@@ -79,18 +81,34 @@ export function DramaPicker({ saved, progress, selection, actorWorks, excludedId
   return <section className="sk-home-shelf sk-home-personal sk-drama-picker" data-open={open} aria-labelledby="sk-picker-title">
     <header className="sk-home-shelf-head">
       <h2 id="sk-picker-title">Scegli per me</h2>
-      <button type="button" aria-expanded={open} aria-controls="sk-picker-panel" onClick={() => { setOpen(!open); setChosenId(currentId); }}>
-        {open ? "Chiudi" : "Trova un drama →"}
-      </button>
+      <button type="button" aria-haspopup="dialog" aria-expanded={open} aria-controls="sk-picker-panel" onClick={() => {
+        panel.current?.showModal();
+        setOpen(true);
+        setChosenId(currentId);
+      }}>Trova un drama →</button>
     </header>
-    {open && <div className="sk-card sk-picker-panel" id="sk-picker-panel">
+    <dialog ref={panel} className="sk-picker-panel" id="sk-picker-panel" aria-labelledby="sk-picker-dialog-title"
+      onClose={() => setOpen(false)} onClick={(event) => {
+        if (event.target === event.currentTarget) panel.current?.close();
+      }}>
+      <div className="sk-picker-body">
+      <header className="sk-picker-heading">
+        <h2 id="sk-picker-dialog-title">Scegli per me</h2>
+        <button type="button" className="sk-add-pill" autoFocus onClick={() => panel.current?.close()}>Chiudi</button>
+      </header>
       <div role="group" aria-label="Tipo di visione" className="sk-picker-controls">
         <button type="button" className="sk-add-pill" aria-pressed={!resume} onClick={() => { setResume(false); setChosenId(undefined); }}>Inizia un drama</button>
         <button type="button" className="sk-add-pill" aria-pressed={resume} onClick={() => { setResume(true); setChosenId(undefined); }}>Continua una serie</button>
       </div>
       <div role="group" aria-label="Come ti senti?" className="sk-picker-controls">
         {dramaMoods.map((item) => <button key={item.id} type="button" className="sk-add-pill" aria-pressed={mood.id === item.id}
-          onClick={() => { setMood(item); setChosenId(undefined); }}>{item.label}</button>)}
+          onClick={() => {
+            setMood(item);
+            const options = resume ? eligibleProgress.map(({ drama }) => drama) :
+              [...selection.map(({ drama }) => drama), ...saved, ...moodTitles]
+                .filter((drama) => eligible(drama) && !excludedIds.has(drama.id));
+            setChosenId(item.id === "surprise" ? options[Math.floor(Math.random() * options.length)]?.id : undefined);
+          }}>{item.label}</button>)}
       </div>
       {current ? <>
         <div className="sk-picker-result" aria-live="polite">
@@ -100,7 +118,7 @@ export function DramaPicker({ saved, progress, selection, actorWorks, excludedId
           </div>
         </div>
         <div className="sk-picker-controls">
-          <button type="button" className="sk-add-pill" onClick={() => onOpen(current.drama)}>Apri scheda</button>
+          <button type="button" className="sk-add-pill" onClick={() => { panel.current?.close(); onOpen(current.drama); }}>Apri scheda</button>
           {!resume && <button type="button" className="sk-add-pill" disabled={saved.some(({ id }) => id === currentId)}
             onClick={() => { setChosenId(currentId); onSave(current.drama); }}>{saved.some(({ id }) => id === currentId) ? "Salvato" : "Salva per dopo"}</button>}
           {picks.length > 1 && <button type="button" className="sk-add-pill" onClick={() => setChosenId(picks[(picks.indexOf(current) + 1) % picks.length].drama.id)}>Proponimene un altro</button>}
@@ -108,6 +126,7 @@ export function DramaPicker({ saved, progress, selection, actorWorks, excludedId
       </> : <p role="status">{resume ? "Nessun drama in corso idoneo al suggerimento." :
         remote?.genre !== mood.genre ? "Cerco nel catalogo…" :
         remote.failed ? "Il catalogo al momento non risponde." : "Nessun titolo trovato per questo umore."}</p>}
-    </div>}
+      </div>
+    </dialog>
   </section>;
 }

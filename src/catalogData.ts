@@ -170,6 +170,7 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
       genreIds: item.genre_ids,
       popularity: item.popularity,
       title: item.name || item.original_name || "Titolo sconosciuto",
+      originalTitle: item.original_name,
       country: item.origin_country?.map(regionName).join(", ") || "",
       episodes: 16,
       image: imageUrl(item.poster_path || ""),

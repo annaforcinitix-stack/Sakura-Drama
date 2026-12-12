@@ -3,15 +3,17 @@
 :root {
   color-scheme: light;
 
-  --sakura-ivory: #fff8f0;
-  --sakura-rose-100: #f8e3e6;
+  --sakura-ivory: #fbf6ed;
+  --sakura-rose-100: #f5e2e7;
   --sakura-rose-200: #e9c6b8;
-  --sakura-burgundy-700: #8a3d57;
-  --sakura-burgundy-800: #5b2445;
+  --sakura-burgundy-700: #923653;
+  --sakura-burgundy-800: #54213f;
+  --sakura-sakura: #c95a80;
+  --sakura-on-primary: #fffaf4;
   --sakura-rose-500: var(--sakura-burgundy-700);
   --sakura-rose-600: var(--sakura-burgundy-700);
 
-  --sakura-color-primary: var(--sakura-burgundy-700);
+  --sakura-color-primary: var(--sakura-burgundy-800);
   --sakura-color-background: var(--sakura-ivory);
   --sakura-color-surface: var(--sakura-ivory);
   --sakura-color-surface-soft: var(--sakura-rose-100);
@@ -19,8 +21,8 @@
   --sakura-color-text-muted: #705461;
   --sakura-color-border: var(--sakura-rose-200);
   --sakura-color-focus: var(--sakura-burgundy-700);
-  --sakura-font-body: "Plus Jakarta Sans", system-ui, sans-serif;
-  --sakura-font-display: "DM Serif Display", Georgia, serif;
+  --sakura-font-body: "DM Sans", system-ui, sans-serif;
+  --sakura-font-display: "Playfair Display", Georgia, serif;
 
   /* Shape, spacing, and elevation */
   --sakura-radius-sm: 0.625rem;
@@ -39,4 +41,19 @@
 :focus-visible {
   outline: 2px solid var(--sakura-color-focus);
   outline-offset: 3px;
+}
+
+:root[data-sakura-theme="night"] {
+  color-scheme: dark;
+  --sakura-ivory: #201622;
+  --sakura-rose-100: #352436;
+  --sakura-rose-200: #715267;
+  --sakura-burgundy-700: #f0bdd0;
+  --sakura-burgundy-800: #f8dce8;
+  --sakura-color-primary: #f0bdd0;
+  --sakura-color-text: #f8e8f1;
+  --sakura-color-text-muted: #d3b6c6;
+  --sakura-on-primary: #382035;
+  --sakura-shadow-soft: 0 2px 6px #0003;
+  --sakura-shadow-card: 0 4px 14px #0004;
 }

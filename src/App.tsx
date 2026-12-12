@@ -26,7 +26,7 @@ export type CastMember = {
   knownFor?: string;
 };
 type ReviewItem = { author: string; content: string; rating?: number; };
-export type Drama = { id: number; genreIds?: number[]; popularity?: number; title: string; country: string; episodes: number; image: string; backdrop?: string; firstAir?: string; nextAirDate?: string; nextEpNum?: number; description: string; score?: string; providers?: Provider[]; watchLink?: string; trailerKey?: string; cast?: CastMember[]; reviews?: ReviewItem[]; similar?: Drama[]; };
+export type Drama = { id: number; genreIds?: number[]; originalTitle?: string; popularity?: number; title: string; country: string; episodes: number; image: string; backdrop?: string; firstAir?: string; nextAirDate?: string; nextEpNum?: number; description: string; score?: string; providers?: Provider[]; watchLink?: string; trailerKey?: string; cast?: CastMember[]; reviews?: ReviewItem[]; similar?: Drama[]; };
 type Prog = { watched: number; watchedList?: number[]; rating: number; mood?: string; note: string; favorite: boolean; watchlist: boolean; paused?: boolean; folders?: string[]; };
 type ChatMsg = {
   id: string;
@@ -90,6 +90,7 @@ type CommunityPost = {
   imageUrl: string;
   spoiler?: boolean;
   spoilerEpisode?: string;
+  drama?: { id: number; title: string };
   createdAt: number;
   likes?: Record<string, boolean>;
   comments?: Record<string, CommunityComment>;
@@ -147,6 +148,14 @@ function App() {
   }
 
   const [showSettings, setShowSettings] = useState(false);
+  const [theme, setTheme] = useState(() => {
+    try { return localStorage.getItem("sakura_theme") === "night" ? "night" : "day"; } catch { return "day"; }
+  });
+  useEffect(() => {
+    document.documentElement.dataset.sakuraTheme = theme;
+    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute("content", theme === "night" ? "#201622" : "#54213f");
+    try { localStorage.setItem("sakura_theme", theme); } catch { /* The theme still applies for this session. */ }
+  }, [theme]);
 
   const [detailArtwork, setDetailArtwork] = useState({ id: 0, url: "" });
   const [selected, setSelected] = useState<Drama | null>(null);
@@ -252,6 +261,7 @@ const loadedProfileUid = useRef<string | null>(null);
   const [newFolder, setNewFolder] = useState("");
   const [editLists, setEditLists] = useState(false);
   const [myDramas, setMyDramas] = useState<Drama[]>(() => JSON.parse(localStorage.getItem("sakura_v3_dramas") || "[]"));
+  const [watchedFilms, setWatchedFilms] = useState<Record<number, string>>({});
   const [tracker, setTracker] = useState<Record<number, Prog>>(() => JSON.parse(localStorage.getItem("sakura_v3_prog") || "{}"));
 
   const [followingUids, setFollowingUids] = useState<string[]>(() => JSON.parse(localStorage.getItem("sakura_following") || "[]"));
@@ -303,6 +313,13 @@ const loadedProfileUid = useRef<string | null>(null);
 
 
 const [communityPostText, setCommunityPostText] = useState("");
+const [composerOpen, setComposerOpen] = useState(false);
+const [postDramaId, setPostDramaId] = useState("");
+const postInput = useRef<HTMLTextAreaElement>(null);
+
+useEffect(() => {
+  if (composerOpen) postInput.current?.focus();
+}, [composerOpen]);
 const [communityPostImage, setCommunityPostImage] = useState("");
 const [communityPostLoading, setCommunityPostLoading] = useState(false);
   const [communityPostSpoiler, setCommunityPostSpoiler] = useState(false);
@@ -474,6 +491,7 @@ useEffect(() => {
           : null
       );
       setMyDramas(cloud?.myDramas || []);
+      setWatchedFilms(cloud?.watchedFilms || {});
       setTracker(cloud?.tracker || {});
       setListStyle(cloud?.listStyle || {});
       setFolders(cloud?.folders || ["Top Drama", "BL"]);
@@ -547,6 +565,7 @@ useEffect(() => {
         cover,
         myStory,
         myDramas,
+        watchedFilms,
         tracker,
         folders,
         listStyle,
@@ -632,6 +651,7 @@ try {
   };
 }, [
   myDramas,
+  watchedFilms,
   tracker,
   folders,
   listStyle,
@@ -839,6 +859,7 @@ if (authMode === "login") {
     }
 
     if (cloud.myDramas) setMyDramas(cloud.myDramas);
+    setWatchedFilms(cloud.watchedFilms || {});
     if (cloud.tracker) setTracker(cloud.tracker);
     setListStyle(cloud.listStyle || {});
     if (cloud.folders) setFolders(cloud.folders);
@@ -869,6 +890,9 @@ const logoutUser = () => {
   setCoverPos("50%");
   setMyStory(null);
   setMyDramas([]);
+  setWatchedFilms({});
+  setPostDramaId("");
+  setComposerOpen(false);
   setTracker({});
   setListStyle({});
   setFolders(["Top Drama", "BL"]);
@@ -1358,6 +1382,7 @@ const publishCommunityPost = async () => {
   if (!user) return;
 
   const text = communityPostText.trim();
+  const linkedDrama = shareablePostDramas.find(({ id }) => String(id) === postDramaId);
 
   if (!text && !communityPostImage) {
     alert("Scrivi qualcosa o aggiungi una foto.");
@@ -1377,6 +1402,7 @@ const publishCommunityPost = async () => {
   nick: user.nick,
   avatar: avatar || user.avatar || "",
   text,
+  ...(linkedDrama ? { drama: { id: linkedDrama.id, title: linkedDrama.title } } : {}),
   imageUrl: communityPostImage,
   spoiler: communityPostSpoiler,
   spoilerEpisode: communityPostSpoiler ? communityPostSpoilerEpisode.trim() : "",
@@ -1393,6 +1419,8 @@ const publishCommunityPost = async () => {
 
     setCommunityPostText("");
     setCommunityPostImage("");
+    setPostDramaId("");
+    setComposerOpen(false);
     setCommunityPostSpoiler(false);
 setCommunityPostSpoilerEpisode("");
     await loadCommunityPosts();
@@ -2108,6 +2136,7 @@ useEffect(() => {
       let next: any = { ...d };
       if (detRes.ok) {
         const det = await detRes.json();
+        next.originalTitle = det.original_name || d.originalTitle;
         next.episodes = det.number_of_episodes || d.episodes || 16;
         next.nextAirDate = det.next_episode_to_air?.air_date;
         next.nextEpNum = det.next_episode_to_air?.episode_number;
@@ -2243,7 +2272,7 @@ useEffect(() => {
   };
 
   const exportBackup = () => {
-    const payload = JSON.stringify({ myDramas, tracker, folders, secretFolders, listStyle });
+    const payload = JSON.stringify({ myDramas, tracker, folders, secretFolders, listStyle, watchedFilms });
     setBackupText(payload);
     navigator.clipboard?.writeText(payload);
     alert("Backup copiato negli appunti!");
@@ -2253,6 +2282,10 @@ useEffect(() => {
     try {
       const data = JSON.parse(backupText);
       if (data.myDramas) setMyDramas(data.myDramas);
+      if (data.watchedFilms && typeof data.watchedFilms === "object" && !Array.isArray(data.watchedFilms)) {
+        const films = Object.entries(data.watchedFilms).filter(([id, title]) => /^\d+$/.test(id) && typeof title === "string");
+        setWatchedFilms({ ...watchedFilms, ...Object.fromEntries(films) });
+      }
       if (data.tracker) setTracker(data.tracker);
       if (data.folders) setFolders(data.folders);
       if (data.listStyle) setListStyle(data.listStyle);
@@ -2307,6 +2340,11 @@ useEffect(() => {
   const totEp = myDramas.reduce((s, d) => s + getP(d.id).watched, 0);
   const completed = myDramas.filter((d) => d.episodes > 0 && getP(d.id).watched >= d.episodes);
   const doneCount = completed.length;
+  const filmCount = Object.keys(watchedFilms).length;
+  const shareablePostDramas = nav === "Community" ? myDramas.filter(({ id }) => {
+    const assigned = getP(id).folders || [];
+    return !assigned.length || assigned.some((folder) => !secretFolders.includes(folder));
+  }) : [];
 
   
 
@@ -2538,7 +2576,13 @@ useEffect(() => {
       )}
 
       <DramaCatalog active={nav === "Discover"} featuredDramas={trending} followedActors={personal.followedActors} api={catalogApi} searchInput={catalogSearchInput} imageUrl={getImg}
-        onOpenDrama={openDrama} onOpenActor={openActor} />
+        onOpenDrama={openDrama} onOpenActor={openActor} watchedFilms={watchedFilms} canTrackFilms={profileReady}
+        onToggleFilm={(film) => setWatchedFilms((current) => {
+          const updated = { ...current };
+          if (Object.hasOwn(updated, film.id)) delete updated[film.id];
+          else updated[film.id] = film.title;
+          return updated;
+        })} />
 
       {nav === "News" && (
         <>
@@ -2610,13 +2654,21 @@ useEffect(() => {
               <progress max={16} value={totEp % 16} aria-label="Avanzamento al prossimo livello" />
             </div>
           </div>
+          <section className="sk-profile-journey" aria-labelledby="sk-journey-title">
+            <h2 id="sk-journey-title">Il mio viaggio</h2>
+            <dl className="sk-profile-stats">
+              <div><dt>Titoli completati</dt><dd>{doneCount + filmCount}</dd></div>
+              <div><dt>Episodi visti</dt><dd>{totEp}</dd></div>
+              <div><dt>Liste personali</dt><dd>{folders.length}</dd></div>
+            </dl>
+          </section>
           <div className="sk-profile-links" role="group" aria-label="Sezioni del profilo">
             <button type="button" onClick={() => { setActiveFolder(""); navigate("Lists"); }}><SakuraIcon name="lists" />Le mie liste<span aria-hidden="true">›</span></button>
             <button type="button" onClick={() => navigate("Watch")}><SakuraIcon name="play" />Da vedere<span aria-hidden="true">›</span></button>
             <button type="button" onClick={() => navigate("Calendar")}><SakuraIcon name="bell" />Calendario<span aria-hidden="true">›</span></button>
             <button type="button" onClick={() => setShowSettings(true)}><SakuraIcon name="profile" />Impostazioni<span aria-hidden="true">›</span></button>
           </div>
-          <ProfileStatistics folders={folders.length} loadMetadata={catalogApi.viewingMetadata}
+          <ProfileStatistics folders={folders.length} filmCount={filmCount} loadMetadata={catalogApi.viewingMetadata}
             history={myDramas.flatMap((drama) => {
               const progress = getP(drama.id);
               if (!progress.watched) return [];
@@ -2628,11 +2680,11 @@ useEffect(() => {
               }];
             })} />
           <section className="sk-profile-goals" aria-labelledby="sk-profile-goals">
-            <h2 id="sk-profile-goals">Obiettivi e badge</h2>
+            <h2 id="sk-profile-goals">I miei traguardi</h2>
             <ul>
-              <li><SakuraIcon name={totEp > 0 ? "done" : "play"} />Primo episodio <span>{totEp > 0 ? "Raggiunto" : "Da raggiungere"}</span></li>
-              <li><SakuraIcon name={doneCount > 0 ? "done" : "drama"} />Primo titolo completato <span>{doneCount > 0 ? "Raggiunto" : "Da raggiungere"}</span></li>
-              <li><SakuraIcon name={totEp >= 16 ? "done" : "heart"} />16 episodi completati <span>{totEp >= 16 ? "Raggiunto" : `${totEp}/16`}</span></li>
+              <li data-earned={totEp > 0}><SakuraIcon name="play" />Primo episodio <span>{totEp > 0 ? "Raggiunto" : "Da raggiungere"}</span></li>
+              <li data-earned={doneCount + filmCount > 0}><SakuraIcon name="drama" />Primo titolo completato <span>{doneCount + filmCount > 0 ? "Raggiunto" : "Da raggiungere"}</span></li>
+              <li data-earned={totEp >= 16}><SakuraIcon name="heart" />16 episodi completati <span>{totEp >= 16 ? "Raggiunto" : `${totEp}/16`}</span></li>
             </ul>
           </section>
         </section>
@@ -2903,7 +2955,10 @@ useEffect(() => {
           {communityNotice && <p className="sk-community-notice" role="status">{communityNotice}</p>}
           {communityView === "feed" && (
             <>
-              <form className="sk-community-composer" onSubmit={(event) => {
+              {!composerOpen && <button type="button" className="sk-community-compose-trigger" onClick={() => setComposerOpen(true)}>
+                <SakuraFlower /> A cosa stai pensando?
+              </button>}
+              <form hidden={!composerOpen} className="sk-community-composer" onSubmit={(event) => {
                 event.preventDefault();
                 void publishCommunityPost();
               }}>
@@ -2914,6 +2969,7 @@ useEffect(() => {
                   <div>
                     <h2><label htmlFor="community-post-text">A cosa stai pensando?</label></h2>
                     <textarea
+                      ref={postInput}
                       id="community-post-text"
                       value={communityPostText}
                       onChange={(event) => setCommunityPostText(event.target.value)}
@@ -2923,6 +2979,13 @@ useEffect(() => {
                     />
                   </div>
                 </div>
+                {shareablePostDramas.length > 0 && <label className="sk-community-title-picker">
+                  Associa un drama dalla raccolta
+                  <select value={postDramaId} onChange={(event) => setPostDramaId(event.target.value)}>
+                    <option value="">Nessun drama associato</option>
+                    {shareablePostDramas.map((drama) => <option key={drama.id} value={drama.id}>{drama.title}</option>)}
+                  </select>
+                </label>}
                 <div className="sk-community-composer-actions">
                   <label className="sk-community-photo">
                     <span aria-hidden="true">📷</span> Foto
@@ -2932,6 +2995,7 @@ useEffect(() => {
                     <input type="checkbox" checked={communityPostSpoiler} onChange={(event) => setCommunityPostSpoiler(event.target.checked)} />
                     Spoiler
                   </label>
+                  <button type="button" className="sk-sec-link" onClick={() => setComposerOpen(false)}>Chiudi</button>
                   <button type="submit" className="sk-community-publish" disabled={communityPostLoading || (!communityPostText.trim() && !communityPostImage)}>
                     {communityPostLoading ? "Pubblicazione…" : "Pubblica"}
                   </button>
@@ -2966,7 +3030,11 @@ useEffect(() => {
               {visiblePosts.length === 0 && communityFeedStatus !== "error" ? (
                 <div className="sk-community-empty">
                   {communityFeedStatus === "loading" && <p className="sk-muted" role="status">Caricamento dei post…</p>}
-                  {communityFeedStatus === "ready" && <p className="sk-muted">{savedFeed ? "Qui ritroverai i post che salvi." : "Quale drama stai guardando? Raccontalo alla Community nel primo post."}</p>}
+                  {communityFeedStatus === "ready" && (savedFeed ? <p className="sk-muted">Qui ritroverai i post che salvi.</p> : <>
+                    <SakuraIcon name="community" />
+                    <p className="sk-muted">Quale drama stai guardando? Raccontalo alla Community.</p>
+                    <button type="button" className="sk-catalog-button" onClick={() => { setComposerOpen(true); postInput.current?.focus(); }}>Scrivi il primo post</button>
+                  </>)}
                 </div>
               ) : (
                 visiblePosts.map((post) => (
@@ -3028,6 +3096,9 @@ useEffect(() => {
                       👀 Spoiler mostrato
                     </div>
                   )}
+                  {typeof post.drama?.title === "string" && Number.isSafeInteger(post.drama.id) && post.drama.id > 0 &&
+                    <a className="sk-add-pill sk-community-linked-title" href={`https://www.themoviedb.org/tv/${post.drama.id}`}
+                      target="_blank" rel="noreferrer">{post.drama.title}</a>}
                   {post.text && <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: "0 0 12px", lineHeight: 1.5 }}>{post.text}</p>}
                   {post.imageUrl && (
                     <img src={post.imageUrl} alt="Foto del post" style={{ width: "100%", maxHeight: "420px", objectFit: "contain", borderRadius: "14px", background: "#fce8ef", marginBottom: "10px" }} />
@@ -3501,6 +3572,13 @@ useEffect(() => {
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
             </button>
             <header className="sk-secondary-modal-heading"><h2 id="sk-settings-title">Impostazioni</h2></header>
+            <section className="sk-card sk-theme-settings" aria-label="Aspetto">
+              <h3>Aspetto</h3>
+              <div role="group" aria-label="Tema Sakura">
+                <button type="button" className="sk-add-pill" aria-pressed={theme === "day"} onClick={() => setTheme("day")}>Sakura Day</button>
+                <button type="button" className="sk-add-pill" aria-pressed={theme === "night"} onClick={() => setTheme("night")}>Sakura Night</button>
+              </div>
+            </section>
 
             <div className="sk-card">
               <strong style={{ display: "block", fontSize: "0.95rem", marginBottom: "8px" }}>Profilo e Account Cloud</strong>
@@ -3858,8 +3936,13 @@ useEffect(() => {
               <div className="sk-detail-banner-grad" />
             </div>
             <header className="sk-drama-header">
+              {selected.image && <img className="sk-drama-title-poster" src={selected.image} alt=""
+                onError={(event) => { event.currentTarget.hidden = true; }} />}
+              <div>
               <h2 id="sk-drama-title">{selected.title}</h2>
+              {selected.originalTitle && selected.originalTitle !== selected.title && <p lang="und">{selected.originalTitle}</p>}
               <p>{[selected.firstAir?.slice(0, 4), selected.country, `${selected.episodes} ep.`, selected.score ? `★ ${selected.score}` : ""].filter(Boolean).join(" · ")}</p>
+              </div>
             </header>
           </div>
           <div className="sk-drama-content">
@@ -3868,6 +3951,8 @@ useEffect(() => {
                 onClick={() => toggleDramaWatchlist(selected)}>
                 {getP(selected.id).watchlist ? "Salvato in Da iniziare" : "Salva in Da iniziare"}
               </button>
+              <button type="button" className="sk-drama-link" aria-pressed={getP(selected.id).favorite}
+                onClick={() => { saveDrama(selected); setP(selected.id, (progress) => ({ favorite: !progress.favorite })); }}>Preferiti</button>
               <button type="button" className="sk-drama-link" aria-pressed={personal.followsEpisode(selected.id)}
                 onClick={() => { saveDrama(selected); personal.toggleEpisode(selected.id); }}>Promemoria episodi</button>
               {selected.watchLink && <a className="sk-drama-link" href={selected.watchLink} target="_blank" rel="noreferrer">Dove vederlo in Italia</a>}
@@ -3878,7 +3963,7 @@ useEffect(() => {
               Prossima uscita · {(personal.upcoming(selected)?.air_date || selected.nextAirDate)?.split("-").reverse().join("/")}
             </p>}
             <nav className="sk-drama-nav" aria-label="Sezioni della scheda">
-              {([["panoramica", "Panoramica"], ["episodi", "Episodi"], ["fan", "Discussione"]] as const).map(([id, label]) => (
+              {([["panoramica", "Trama"], ...(selected.cast?.length ? [["cast", "Cast"]] : []), ["episodi", "Episodi"], ["ost", "OST"], ...(selected.reviews?.length ? [["recensioni", "Recensioni"]] : []), ["fan", "Discussione"]]).map(([id, label]) => (
                 <button type="button" key={id} onClick={() => {
                   const section = document.getElementById(`sk-drama-${id}`);
                   section?.scrollIntoView({ block: "start" });
@@ -3907,7 +3992,7 @@ useEffect(() => {
               ) : (
                 <p style={{ fontSize: "0.76rem", color: "#7a5c68", marginBottom: "8px" }}>Disponibilità in streaming non segnalata per l’Italia.</p>
               )}
-              <div className="sk-drama-provider-links">
+              <div className="sk-drama-provider-links" id="sk-drama-ost" tabIndex={-1}>
                 <a className="sk-drama-link" href={`https://www.viki.com/search?q=${encodeURIComponent(selected.title)}`} target="_blank" rel="noreferrer">Cerca su Viki</a>
                 <a className="sk-drama-link" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(selected.title + " OST full playlist")}`} target="_blank" rel="noreferrer">OST su YouTube</a>
                 <a className="sk-drama-link" href={`https://open.spotify.com/search/${encodeURIComponent(selected.title + " OST")}`} target="_blank" rel="noreferrer">OST su Spotify</a>
@@ -3917,7 +4002,7 @@ useEffect(() => {
             <p className="sk-drama-description">{selected.description}</p>
 
             {selected.cast && selected.cast.length > 0 && (
-              <div className="sk-drama-cast" aria-label="Cast">
+              <div className="sk-drama-cast" id="sk-drama-cast" tabIndex={-1} aria-label="Cast">
                 {selected.cast.map((actor) => (
                   <button type="button" key={actor.id ?? actor.name} onClick={() => openActor(actor)}>
                     <span className="sk-drama-actor-photo">
@@ -4090,7 +4175,7 @@ useEffect(() => {
 
             {selected.reviews && selected.reviews.length > 0 && (
               <div style={{ marginTop: "12px", borderTop: "1px solid #efd0dc", paddingTop: "12px" }}>
-                <strong style={{ display: "block", fontSize: "0.88rem", color: "#e63973", marginBottom: "8px" }}>Recensioni del pubblico</strong>
+                <h3 id="sk-drama-recensioni" tabIndex={-1} className="sk-drama-section-title">Recensioni del pubblico</h3>
                 <div style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "150px", overflowY: "auto" }}>
                   {selected.reviews.map((r, idx) => (
                     <div key={idx} className="sk-card" style={{ padding: "9px 11px", marginBottom: 0 }}>

@@ -15,9 +15,10 @@ type Metadata = {
 
 type LoadMetadata = (id: number, throughEpisode: number, signal: AbortSignal) => Promise<Metadata>;
 
-export function ProfileStatistics({ history, folders, loadMetadata }: {
+export function ProfileStatistics({ history, folders, filmCount, loadMetadata }: {
   history: History[];
   folders: number;
+  filmCount: number;
   loadMetadata: LoadMetadata;
 }) {
   const requestKey = JSON.stringify(history.map(({ id, episodes }) => [id, Math.max(0, ...episodes)]));
@@ -66,9 +67,9 @@ export function ProfileStatistics({ history, folders, loadMetadata }: {
       <h2 id="sk-profile-statistics">Statistiche</h2>
       <dl className="sk-profile-stats">
         <div><dt>Drama visti</dt><dd>{loading ? "…" : completedIn("drama")}</dd></div>
-        <div><dt>Film visti</dt><dd aria-label="Film non tracciati">—</dd></div>
+        <div><dt>Film visti</dt><dd>{filmCount}</dd></div>
         <div><dt>Miniserie viste</dt><dd>{loading ? "…" : completedIn("miniseries")}</dd></div>
-        <div><dt>Titoli completati</dt><dd>{completed.length}</dd></div>
+        <div><dt>Titoli completati</dt><dd>{completed.length + filmCount}</dd></div>
         <div><dt>Episodi completati</dt><dd>{watched}</dd></div>
         <div><dt>Liste personali</dt><dd>{folders}</dd></div>
       </dl>
