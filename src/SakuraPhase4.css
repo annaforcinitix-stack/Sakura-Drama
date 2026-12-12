@@ -437,3 +437,6 @@
 .sk-actor-bio summary { color: var(--sakura-burgundy-800); font-weight: 800; cursor: pointer; }
 .sk-actor-bio p { margin-top: 8px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
 .sk-actor-role { display: block; color: var(--sakura-color-text-muted); overflow-wrap: anywhere; }
+a.sk-actor-work { text-decoration: none; }
+.sk-actor-work-tile { min-width: 0; display: grid; align-content: start; gap: 5px; }
+.sk-actor-work-tile .sk-add-pill { min-height: 36px; }

@@ -312,3 +312,64 @@ body.sk-drama-open {
 .sk-drama-title-poster[hidden] { display: none; }
 .sk-drama-nav { overflow-x: auto; scrollbar-width: thin; }
 .sk-drama-nav button { flex-shrink: 0; }
+
+.sk-drama-nav {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  padding-block: 4px;
+  background: var(--drama-paper);
+}
+.sk-drama-nav button { padding-inline: 8px; }
+.sk-drama-content [tabindex="-1"] { scroll-margin-block-start: 58px; }
+.sk-discussion-identity { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; font-size: .82rem; overflow-wrap: anywhere; }
+.sk-discussion-identity img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+
+.sk-season-episodes { margin-block: 12px; }
+.sk-season-episodes label { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.sk-season-episodes select { min-height: 36px; border-radius: 8px; padding-inline: 8px; background: var(--drama-paper); color: inherit; }
+.sk-season-episodes ol { list-style: none; }
+.sk-season-episodes li { display: grid; gap: 4px; padding-block: 8px; border-bottom: 1px solid var(--sakura-color-border); }
+.sk-season-episodes small { display: block; color: var(--sakura-color-text-muted); }
+.sk-season-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.sk-private-review { display: grid; gap: 5px; font-size: .85rem; }
+.sk-private-review textarea { resize: vertical; }
+
+.sk-external-reviews {
+  display: grid;
+  gap: 8px;
+}
+
+.sk-external-review {
+  padding: 0 12px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.sk-external-review summary {
+  padding-block: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.sk-external-review summary span + span {
+  margin-inline-start: 8px;
+  font-weight: 700;
+}
+
+.sk-external-review p {
+  white-space: pre-wrap;
+  margin: 0 0 12px;
+  line-height: 1.55;
+}
+
+.sk-external-review a {
+  display: inline-block;
+  margin-bottom: 12px;
+}
+
+.sk-external-review[open] .sk-external-review-open,
+.sk-external-review:not([open]) .sk-external-review-close {
+  display: none;
+}

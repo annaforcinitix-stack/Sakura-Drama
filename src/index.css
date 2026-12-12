@@ -57,3 +57,22 @@
   --sakura-shadow-soft: 0 2px 6px #0003;
   --sakura-shadow-card: 0 4px 14px #0004;
 }
+
+:root[data-sakura-large] { font-size: 112.5%; }
+:root[data-sakura-contrast]:not([data-sakura-theme="night"]) {
+  --sakura-color-text-muted: #512a43;
+  --sakura-color-border: #8e586d;
+}
+:root[data-sakura-contrast][data-sakura-theme="night"] {
+  --sakura-color-text-muted: #f6e8f1;
+  --sakura-color-border: #c390aa;
+}
+:root[data-sakura-contrast] :is(.sk-muted, .sk-catalog-muted, .sk-news-copy span, .sk-list-subtitle) {
+  color: var(--sakura-color-text-muted);
+}
+:root[data-sakura-reduced] *, :root[data-sakura-reduced] *::before, :root[data-sakura-reduced] *::after {
+  animation-duration: .01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important;
+  scroll-behavior: auto !important;
+}

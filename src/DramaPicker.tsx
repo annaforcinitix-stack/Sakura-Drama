@@ -113,7 +113,11 @@ export function DramaPicker({ saved, progress, selection, actorWorks, excludedId
       {current ? <>
         <div className="sk-picker-result" aria-live="polite">
           {current.drama.image && <img src={current.drama.image} alt="" loading="lazy" />}
-          <div><h3>{current.drama.title}</h3><p>{current.reason}</p>
+          <div><h3>{current.drama.title}</h3>
+            {(current.drama.firstAir || current.drama.score) && <small>{[
+              current.drama.firstAir?.slice(0, 4), current.drama.score ? `TMDb ${current.drama.score}/10` : "",
+            ].filter(Boolean).join(" · ")}</small>}
+            <p>{current.reason}</p>
             {!!names?.length && <small>Disponibile in Italia su {names.join(", ")}</small>}
           </div>
         </div>

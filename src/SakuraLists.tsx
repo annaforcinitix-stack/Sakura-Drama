@@ -3,7 +3,7 @@ import type { PointerEvent } from "react";
 import { SakuraIcon } from "./SakuraHome";
 
 export type ListStyle = { order?: string[]; covers?: Record<string, string>; seasonReminders?: Record<string, string> };
-export const builtInLists = ["Preferiti", "Watchlist", "In visione", "Completati", "Da guardare", "In pausa"] as const;
+export const builtInLists = ["Preferiti", "Watchlist", "In visione", "Completati", "Da guardare", "In pausa", "Abbandonati"] as const;
 const coverArt: Record<string, string> = {
   "Preferiti": "blossoms",
   "Watchlist": "cinema",
@@ -54,6 +54,7 @@ export function orderedLists(names: string[], saved: string[] = []) {
 }
 
 export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete, onCreate, onToggleReminders }: Props) {
+  const [group, setGroup] = useState("all");
   const [reordering, setReordering] = useState(false);
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
@@ -65,6 +66,11 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
   const [over, setOver] = useState<string>();
   const fallbacks = defaultCovers(tiles);
   const ordered = orderedLists(tiles.map((tile) => tile.name), style.order);
+  const visibleOrder = reordering || group === "all" ? ordered : ordered.filter((folder) => {
+    const tile = tiles.find((item) => item.name === folder);
+    const status = !tile?.custom && ["Da guardare", "In visione", "In pausa", "Completati", "Abbandonati"].includes(folder);
+    return group === "status" ? status : !status && folder !== "Watchlist";
+  });
   const drag = useRef<{ from: string; pointer: number; x: number; y: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
 
@@ -146,8 +152,13 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
           <button type="submit" className="sk-add-pill">Crea</button>
         </form>
       )}
+      <div className="sk-catalog-sections" role="group" aria-label="Tipo di lista">
+        {[["all", "Tutte"], ["status", "Stati di visione"], ["collections", "Collezioni"]].map(([value, label]) =>
+          <button type="button" key={value} disabled={reordering} aria-pressed={group === value} onClick={() => setGroup(value)}>{label}</button>)}
+      </div>
+      {!visibleOrder.length && <p className="sk-muted">Nessuna lista in questa sezione.</p>}
       <ul className="sk-list-grid">
-        {ordered.map((folder, index) => {
+        {visibleOrder.map((folder, index) => {
           const tile = tiles.find((item) => item.name === folder)!;
           const fallback = fallbacks.get(folder) ?? coverPath("petals");
           const cover = style.covers?.[folder] || fallback;
