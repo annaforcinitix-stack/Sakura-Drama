@@ -518,3 +518,22 @@ html:has(.sk-picker-panel[open]) { overflow: hidden; }
 .sk-home-install button {
   min-height: 44px;
 }
+
+/* Home compatta: evidenza più bassa, Picker dentro Scelte Sakura */
+.sk-home-spotlight img:not([hidden]) { aspect-ratio: 21 / 9; max-height: 180px; }
+.sk-home-spotlight > div { padding: 10px 14px 12px; }
+.sk-home-spotlight h2 { font-size: clamp(1.25rem, 4.5vw, 1.7rem); margin-block: 2px; }
+.sk-home-spotlight p { margin-block: 2px 6px; font-size: .92rem; }
+.sk-home-spotlight button { min-height: 36px; }
+.sk-picker-open {
+  border: 1px solid var(--sakura-color-border);
+  border-radius: 999px;
+  background: var(--sakura-color-surface, #fffaf4);
+  color: inherit;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: .85rem;
+  cursor: pointer;
+}
+.sk-home-shelf-head { flex-wrap: wrap; }
+.sk-picker-open { margin-left: auto; }

@@ -123,17 +123,14 @@ export function DramaPicker({ saved, progress, selection, actorWorks, excludedId
     return () => controller.abort();
   }, [open, currentId, loadProviders]);
 
-  return <section className="sk-home-shelf sk-home-personal sk-drama-picker" data-open={open} aria-labelledby="sk-picker-title">
-    <header className="sk-home-shelf-head">
-      <h2 id="sk-picker-title">Scegli per me</h2>
-      <button type="button" aria-haspopup="dialog" aria-expanded={open} aria-controls="sk-picker-panel" onClick={() => {
+  return <>
+    <button type="button" className="sk-picker-open" aria-haspopup="dialog" aria-expanded={open} aria-controls="sk-picker-panel" onClick={() => {
         panel.current?.showModal();
         setOpen(true);
         setChosenId(undefined);
         setSeenIds([]);
         setNotice("");
-      }}>Trova un drama →</button>
-    </header>
+      }}>Non sai cosa guardare? →</button>
     <dialog ref={panel} className="sk-picker-panel" id="sk-picker-panel" aria-labelledby="sk-picker-dialog-title"
       onClose={() => { setOpen(false); setJustSaved(undefined); }} onClick={(event) => {
         if (event.target === event.currentTarget) panel.current?.close();
@@ -188,5 +185,5 @@ export function DramaPicker({ saved, progress, selection, actorWorks, excludedId
         remote.failed ? "Il catalogo al momento non risponde." : "Nessun titolo trovato per questo umore."}</p>}
       </div>
     </dialog>
-  </section>;
+  </>;
 }
