@@ -158,11 +158,14 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
     <section className="sk-list-page" aria-labelledby="sk-list-title">
       <header className="sk-list-header">
         <h1 id="sk-list-title">Le mie liste</h1>
+        <button type="button" className="sk-add-pill" aria-pressed={reordering} onClick={() => setReordering(!reordering)}>
+          {reordering ? "Fine" : "⠿ Riordina"}
+        </button>
         <button type="button" className="sk-add-pill" aria-expanded={creating} onClick={() => setCreating(!creating)}>
           {creating ? "Chiudi" : "+ Nuova lista"}
         </button>
       </header>
-      <p className="sk-list-subtitle">Organizza i titoli della tua raccolta</p>
+      <p className="sk-list-subtitle">Liste di default e personalizzabili: tocca ⠿ Riordina e trascina le liste dove vuoi</p>
         <details className="sk-list-management">
           <summary>Gestisci liste</summary>
           <button type="button" className="sk-sec-link" disabled={!tiles.some((tile) => tile.custom && tile.count)}
@@ -285,11 +288,12 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
                     <button type="button" disabled={!tile.count} onClick={() => { onEmpty(folder); setMenu(undefined); }}>Svuota questa lista</button>
                     <button type="button" onClick={() => { onDelete(folder); setMenu(undefined); }}>Elimina lista</button>
                   </>}
-                  <label>Sposta in posizione
-                    <select aria-label={`Posizione di ${folder}`} value={index} onChange={(event) => move(folder, ordered[Number(event.target.value)])}>
-                      {ordered.map((item, position) => <option key={item} value={position}>{position + 1}</option>)}
-                    </select>
-                  </label>
+                  <div className="sk-list-move" role="group" aria-label={`Sposta ${listDisplayName(folder)}`}>
+                    <button type="button" disabled={index <= 0}
+                      onClick={() => move(folder, ordered[index - 1])}>↑ Sposta su</button>
+                    <button type="button" disabled={index >= ordered.length - 1}
+                      onClick={() => move(folder, ordered[index + 1])}>↓ Sposta giù</button>
+                  </div>
                 </div>
               )}
             </li>
