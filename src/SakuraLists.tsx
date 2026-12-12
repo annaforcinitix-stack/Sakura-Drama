@@ -185,6 +185,15 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
         {[["all", "Tutte"], ["status", "Stati di visione"], ["collections", "Collezioni"]].map(([value, label]) =>
           <button type="button" key={value} disabled={reordering} aria-pressed={group === value} onClick={() => setGroup(value)}>{label}</button>)}
       </div>
+      {group === "all" && !reordering && (
+        <div className="sk-status-chips" role="group" aria-label="Stati di visione">
+          {["Da guardare", "In visione", "In pausa", "Completati", "Abbandonati"].map((name) => (
+            <button type="button" key={name} onClick={() => onOpen(name)}>
+              {listDisplayName(name)} <strong>{tiles.find((tile) => tile.name === name)?.count || 0}</strong>
+            </button>
+          ))}
+        </div>
+      )}
       {group === "all" && <button type="button" className="sk-sec-link sk-library-link" onClick={() => onOpen("Watchlist")}>
         Tutti i titoli · {tiles.find(({ name }) => name === "Watchlist")?.count || 0}
       </button>}
