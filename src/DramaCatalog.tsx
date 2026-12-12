@@ -313,29 +313,44 @@ export function DramaCatalog({ active, featuredDramas, followedActors, api, sear
       </div>}
 
       {!actorMode && <>
-      <div className="sk-catalog-sections" role="group" aria-label="Sezioni catalogo">
-        {catalogSections.map(({ value, label }) => (
-          <button type="button" key={value} aria-pressed={criteria.filters.section === value}
-            onClick={() => applyFilters({ ...draft, section: value, genre: "", ...(value === "film" ? { status: "", minEpisodes: "", maxEpisodes: "" } : {}) })}>
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <div className="sk-catalog-regions" role="group" aria-label="Regioni">
-        {[...quickCountries.filter(({ value }) => !value), ...quickCountries.filter(({ value }) => value),
-          { value: "other", label: "Altre regioni" }].map(({ value, label }) => (
-          <button type="button" key={value} aria-pressed={value ? criteria.filters.country.split("|").includes(value) : !criteria.filters.country}
-            onClick={() => applyFilters({ ...draft, country: value })}>
-            {label}
-          </button>
-        ))}
-      </div>
+            {(criteria.filters.section !== "drama" || criteria.filters.country) && <div className="sk-catalog-active" role="group" aria-label="Filtri attivi">
+        {criteria.filters.section !== "drama" && <button type="button" aria-label="Rimuovi filtro tipo"
+          onClick={() => applyFilters({ ...draft, section: "drama" })}>
+          {catalogSections.find(({ value }) => value === criteria.filters.section)?.label} ✕
+        </button>}
+        {criteria.filters.country && <button type="button" aria-label="Rimuovi filtro paese"
+          onClick={() => applyFilters({ ...draft, country: "" })}>
+          {[...quickCountries, { value: "other", label: "Altre regioni" }]
+            .find(({ value }) => value === criteria.filters.country)?.label || criteria.filters.country} ✕
+        </button>}
+      </div>}
 
       <div className="sk-catalog-filters" ref={filterPanel} id="sk-catalog-filters" hidden={!showFilters}>
         {preferredPlatforms.length > 0 && <button type="button" className="sk-catalog-link" onClick={() => {
           if (applyFilters({ ...draft, provider: preferredPlatforms.join("|") })) setShowFilters(false);
         }}>Usa le mie piattaforme preferite</button>}
+                <h3 className="sk-catalog-filter-title">Tipo</h3>
+<div className="sk-catalog-sections" role="group" aria-label="Sezioni catalogo">
+        {catalogSections.map(({ value, label }) => (
+          <button type="button" key={value} aria-pressed={draft.section === value}
+            onClick={() => setDraft((current) => ({ ...current, section: value, genre: "", ...(value === "film" ? { status: "", minEpisodes: "", maxEpisodes: "" } : {}) }))}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+        <h3 className="sk-catalog-filter-title">Paese</h3>
+        <div className="sk-catalog-regions" role="group" aria-label="Regioni">
+        {[...quickCountries.filter(({ value }) => !value), ...quickCountries.filter(({ value }) => value),
+          { value: "other", label: "Altre regioni" }].map(({ value, label }) => (
+          <button type="button" key={value} aria-pressed={value ? draft.country.split("|").includes(value) : !draft.country}
+            onClick={() => setField("country", value)}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      
         <div className="sk-catalog-filter-grid">
           {multiFilters.map(({ field, label, options }) => <details className="sk-catalog-multi" key={field}>
             <summary>{label}{draft[field] ? ` (${draft[field].split("|").length})` : ""}</summary>

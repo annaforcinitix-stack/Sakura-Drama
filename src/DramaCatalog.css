@@ -743,3 +743,10 @@
 .sk-catalog-select-panel > button[aria-pressed="true"] {
   background: #f3cbd9; border-color: #b23a6d; font-weight: 700;
 }
+
+.sk-catalog-filter-title { margin: 14px 0 8px; font-family: Georgia, serif; font-style: italic; color: #54213f; }
+.sk-catalog-active { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.sk-catalog-active button {
+  border: 1px solid #b23a6d; border-radius: 999px; background: #f3cbd9; color: #54213f;
+  padding: 6px 12px; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer;
+}
