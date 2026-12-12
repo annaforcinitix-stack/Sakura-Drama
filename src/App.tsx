@@ -5,7 +5,7 @@ import "./App.css";
 import "./SakuraPhase4.css";
 import { DramaSheet } from "./DramaSheet";
 import { DramaCatalog } from "./DramaCatalog";
-import { actorRoleLabel, createCatalogApi, localDateString, platforms } from "./catalogData";
+import { createCatalogApi, localDateString, platforms } from "./catalogData";
 import type { TmdbTvItem } from "./catalogData";
 import { SakuraIntro } from "./SakuraIntro";
 import { SakuraNews } from "./SakuraNews";
@@ -33,6 +33,7 @@ import { ProfilePanel } from "./ProfilePanel";
 import { ListsPanel } from "./ListsPanel";
 import { CalendarPanel } from "./CalendarPanel";
 import { CommunityPanel } from "./CommunityPanel";
+import { ActorPanel } from "./ActorPanel";
 import { AppOverlays } from "./AppOverlays";
 import { SocialModalsPanel } from "./SocialModalsPanel";
 import { StorySettingsPanel } from "./StorySettingsPanel";
@@ -575,80 +576,7 @@ function App() {
         <CommunityPanel addCommunityComment={addCommunityComment} avatar={avatar} clubDraft={clubDraft} clubFilter={clubFilter} communityCommentDrafts={communityCommentDrafts} communityFeedStatus={communityFeedStatus} communityHeader={communityHeader} communityNotice={communityNotice} communityPostImage={communityPostImage} communityPostLoading={communityPostLoading} communityPostSpoiler={communityPostSpoiler} communityPostSpoilerEpisode={communityPostSpoilerEpisode} communityPostText={communityPostText} communityPosts={communityPosts} communityUsers={communityUsers} communityView={communityView} composerOpen={composerOpen} confirmAction={confirmAction} dbFetch={dbFetch} deleteCommunityPost={deleteCommunityPost} fanQuery={fanQuery} followBoxTab={followBoxTab} followingUids={followingUids} getP={getP} handleCommunityPostImage={handleCommunityPostImage} handleStoryPhotoUpload={handleStoryPhotoUpload} hasOwnStory={hasOwnStory} loadCommunity={loadCommunity} loadCommunityPosts={loadCommunityPosts} loadPrivateInbox={loadPrivateInbox} myDramas={myDramas} myFollowers={myFollowers} myStory={myStory} openCommunityComments={openCommunityComments} openCommunityReport={openCommunityReport} openPrivateChat={openPrivateChat} openStoryCreator={openStoryCreator} pollDraft={pollDraft} postDramaId={postDramaId} postInput={postInput} postMenu={postMenu} preferenceUid={preferenceUid} preferences={preferences} privateInboxLoading={privateInboxLoading} publishCommunityPost={publishCommunityPost} removePrivateChat={removePrivateChat} revealedCommunityPostIds={revealedCommunityPostIds} reviewDraft={reviewDraft} savedFeed={savedFeed} setClubDraft={setClubDraft} setClubFilter={setClubFilter} setCommunityCommentDrafts={setCommunityCommentDrafts} setCommunityNotice={setCommunityNotice} setCommunityPostImage={setCommunityPostImage} setCommunityPostSpoiler={setCommunityPostSpoiler} setCommunityPostSpoilerEpisode={setCommunityPostSpoilerEpisode} setCommunityPostText={setCommunityPostText} setCommunityPosts={setCommunityPosts} setCommunityPreferences={setCommunityPreferences} setCommunityReplyTarget={setCommunityReplyTarget} setComposerOpen={setComposerOpen} setFanQuery={setFanQuery} setFollowBoxTab={setFollowBoxTab} setMyStory={setMyStory} setOpenCommunityComments={setOpenCommunityComments} setPollDraft={setPollDraft} setPostDramaId={setPostDramaId} setPostMenu={setPostMenu} setRevealedCommunityPostIds={setRevealedCommunityPostIds} setReviewDraft={setReviewDraft} setSavedFeed={setSavedFeed} setShowStoryCreator={setShowStoryCreator} setStoryCaption={setStoryCaption} setStoryCustomImg={setStoryCustomImg} setStoryDramaId={setStoryDramaId} setViewingProfile={setViewingProfile} setViewingStory={setViewingStory} shareApp={shareApp} shareCommunityPost={shareCommunityPost} shareablePostDramas={shareablePostDramas} showCommunityView={showCommunityView} showStoryCreator={showStoryCreator} storyCaption={storyCaption} storyCustomImg={storyCustomImg} storyDramaId={storyDramaId} toggleCommunityLike={toggleCommunityLike} toggleCommunityPreference={toggleCommunityPreference} toggleFollowUser={toggleFollowUser} visibleFans={visibleFans} visibleInbox={visibleInbox} visiblePosts={visiblePosts} user={user} />
       )}
       <StorySettingsPanel authEmail={authEmail} authMode={authMode} authMsg={authMsg} authNick={authNick} authPass={authPass} automaticReviewTranslation={automaticReviewTranslation} canInstallApp={canInstallApp} confirmAction={confirmAction} deleteAccount={deleteAccount} folders={folders} getP={getP} handleAuth={handleAuth} handleResetPassword={handleResetPassword} installApp={installApp} lastProfileSync={lastProfileSync} listStyle={listStyle} logoutUser={logoutUser} myDramas={myDramas} online={online} openDrama={openDrama} personal={personal} preferredPlatforms={preferredPlatforms} profileReady={profileReady} profileSyncState={profileSyncState} reactToStory={reactToStory} reading={reading} restoreCollection={restoreCollection} secretFolders={secretFolders} setAuthEmail={setAuthEmail} setAuthMode={setAuthMode} setAuthNick={setAuthNick} setAuthPass={setAuthPass} setAutomaticReviewTranslation={setAutomaticReviewTranslation} setMyDramas={setMyDramas} setProfileSyncRetry={setProfileSyncRetry} setReading={setReading} setRevealedIds={setRevealedIds} setShowImport={setShowImport} setShowPass={setShowPass} setShowPrivacy={setShowPrivacy} setShowSettings={setShowSettings} setSpoilerPreference={setSpoilerPreference} setTheme={setTheme} setTitleLanguage={setTitleLanguage} setTracker={setTracker} setViewingStory={setViewingStory} showPass={showPass} showSettings={showSettings} spoilerPreferenceKey={spoilerPreferenceKey} strictSpoilers={strictSpoilers} theme={theme} titleLanguage={titleLanguage} toStart={toStart} togglePreferredPlatform={togglePreferredPlatform} tracker={tracker} user={user} viewingStory={viewingStory} watchedFilms={watchedFilms} />
-            {selectedActor && (
-        <div className="sk-overlay" style={{ zIndex: 10020 }}>
-          <div className="sk-modal" role="dialog" aria-labelledby="sk-actor-name">
-            <button className="sk-back-btn" onClick={() => setSelectedActor(null)} title="Chiudi filmografia">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-            </button>
-            <header className="sk-secondary-modal-heading sk-actor-heading">
-              <div className="sk-actor-portrait">{selectedActor.photo ? <img src={selectedActor.photo} alt="" /> : <SakuraIcon name="profile" />}</div>
-              <h2 id="sk-actor-name">{selectedActor.name}</h2>
-              {selectedActor.originalName && selectedActor.originalName !== selectedActor.name &&
-                <p className="sk-muted">{selectedActor.originalName}</p>}
-              {selectedActor.details?.birth_name && <p className="sk-muted">Nome di nascita · {selectedActor.details.birth_name}</p>}
-              <button type="button" className="sk-add-pill"
-                aria-pressed={personal.followedActors.some(({ id }) => id === selectedActor.id)}
-                onClick={() => personal.toggleActor(selectedActor.id, selectedActor.name)}>
-                {personal.followedActors.some(({ id }) => id === selectedActor.id) ? "Attore seguito" : "Segui attore"}
-              </button>
-              {selectedActor.details?.also_known_as?.length ? <p className="sk-muted">Altri nomi · {selectedActor.details.also_known_as.slice(0, 3).join(" · ")}</p> : null}
-              {actorWorks.length > 0 && <p className="sk-muted">Conosciuto per · {[...actorWorks]
-                .sort((a, b) => (b.popularity || 0) - (a.popularity || 0)).slice(0, 3).map(({ title }) => title).join(" · ")}</p>}
-              {selectedActor.details && <p className="sk-muted">
-                {selectedActor.details.works.length} drama · {selectedActor.details.otherWorks.filter(({ format }) => format === "film").length} film
-              </p>}
-              {actorUpcoming && <p className="sk-muted">In arrivo · {actorUpcoming.title} · {actorUpcoming.firstAir?.split("-").reverse().join("/")}</p>}
-              {selectedActor.details?.place_of_birth && <p className="sk-muted">{selectedActor.details.place_of_birth}</p>}
-              {selectedActor.details?.birthday && <p className="sk-muted">Data di nascita · <time dateTime={selectedActor.details.birthday}>
-                {selectedActor.details.birthday.split("-").reverse().join("/")}
-              </time></p>}
-            </header>
-            {selectedActor.status === "loading" && <p className="sk-catalog-muted" role="status">Caricamento della scheda…</p>}
-            {selectedActor.status === "error" && <p className="sk-catalog-muted" role="alert">Impossibile caricare la scheda.</p>}
-            {selectedActor.details?.biography && <details className="sk-card sk-actor-bio">
-              <summary>Biografia</summary>
-              <p>{selectedActor.details.biography}</p>
-            </details>}
-            {selectedActor.status === "ready" && <>
-              <h3 className="sk-drama-section-title">Filmografia · {actorWorks.length}</h3>
-              <div className="sk-catalog-sections" role="group" aria-label="Filtra filmografia">
-                {[["all", "Tutti"], ["drama", "Drama"], ["film", "Film"], ["variety", "Variety e talk show"], ["upcoming", "In arrivo"], ["watched", "Completati"], ["saved", "In raccolta"]].map(([value, label]) =>
-                  <button type="button" key={value} aria-pressed={actorWorkFilter === value} onClick={() => setActorWorkFilter(value)}>{label}</button>)}
-              </div>
-            </>}
-            {selectedActor.status === "ready" && !filteredActorWorks.length && <p className="sk-catalog-muted">Nessun titolo per questo filtro.</p>}
-            <div className="sk-grid3">
-              {filteredActorWorks.map((work) => {
-                const stored = work.format === "drama" ? myDramas.find(({ id }) => id === work.id) : undefined;
-                const watched = work.format === "film" ? Object.hasOwn(watchedFilms, work.id) : !!stored && inFolder(stored, "Completati");
-                const role = actorRoleLabel(work.character);
-                const content = <>
-                  <span className="sk-grid-item">{work.image && <img src={work.image} alt="" loading="lazy" />}</span>
-                  <span className="sk-grid-title">{work.title}</span>
-                  <small className="sk-actor-role">{[
-                    work.format === "film" ? "Film" : work.format === "variety" ? "Variety / talk show" : "Drama",
-                    role, work.character !== role ? work.character : "", work.firstAir?.slice(0, 4), watched ? "Completato" : stored ? "In raccolta" : "",
-                  ].filter(Boolean).join(" · ")}</small>
-                </>;
-                if (work.format !== "drama") return <a className="sk-actor-work" key={`${work.format}:${work.id}`}
-                  href={`https://www.themoviedb.org/${work.format === "film" ? "movie" : "tv"}/${work.id}`}
-                  target="_blank" rel="noreferrer">{content}</a>;
-                return <div key={`drama:${work.id}`} className="sk-actor-work-tile">
-                  <button type="button" className="sk-actor-work"
-                    onClick={() => { setLastActor(selectedActor); setSelectedActor(null); void openDrama(work, true); }}>
-                    {content}
-                  </button>
-                  {!stored && <button type="button" className="sk-add-pill"
-                    aria-label={`Salva ${work.title} in Da iniziare`}
-                    onClick={() => { saveDrama(work); setP(work.id, { watchlist: true }); }}>Salva</button>}
-                </div>;
-              })}
-            </div>
-          </div>
-        </div>
-      )}
-
+      <ActorPanel actorUpcoming={actorUpcoming} actorWorkFilter={actorWorkFilter} actorWorks={actorWorks} filteredActorWorks={filteredActorWorks} inFolder={inFolder} myDramas={myDramas} openDrama={openDrama} personal={personal} saveDrama={saveDrama} selectedActor={selectedActor} setActorWorkFilter={setActorWorkFilter} setLastActor={setLastActor} setP={setP} setSelectedActor={setSelectedActor} watchedFilms={watchedFilms} />
       <SocialModalsPanel activePrivateConversation={activePrivateConversation} bulkText={bulkText} closePrivateChat={closePrivateChat} followingUids={followingUids} handleBulkImport={handleBulkImport} loading={loading} openDrama={openDrama} openPrivateChat={openPrivateChat} privateChatLoading={privateChatLoading} privateChatTarget={privateChatTarget} privateMessageText={privateMessageText} privateMessages={privateMessages} removePrivateChat={removePrivateChat} sendPrivateMessage={sendPrivateMessage} setBulkText={setBulkText} setPrivateMessageText={setPrivateMessageText} setShowImport={setShowImport} setShowPrivacy={setShowPrivacy} setViewingProfile={setViewingProfile} showImport={showImport} showPrivacy={showPrivacy} toggleFollowUser={toggleFollowUser} user={user} viewingProfile={viewingProfile} />
       {selected && (
         <DramaSheet dramaId={selected.id}>
