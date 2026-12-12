@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { isReleasedAsianDrama, localDateString } from "./catalogData";
 import { pickWeightedIndex, providerDisplayNames, weightedRating } from "./recommendationRules";
-import type { Drama } from "./App";
+import type { Drama } from "./appTypes";
 import type { ProgressItem } from "./WatchProgress";
 
 export const dramaMoods = [

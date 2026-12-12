@@ -1,4 +1,4 @@
-import type { CastMember, Drama } from "./App";
+import type { CastMember, Drama } from "./appTypes";
 import { providerDisplayNames, weightedRating } from "./recommendationRules";
 
 export const catalogDefaults = {

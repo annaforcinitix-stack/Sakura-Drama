@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Drama, Prog } from "./App";
+import type { Drama, Prog } from "./appTypes";
 import type { ListStyle } from "./SakuraLists";
 
 export type CollectionData = {

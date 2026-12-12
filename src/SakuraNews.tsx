@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { Drama } from "./App";
+import type { Drama } from "./appTypes";
 import { genres, localDateString, quickCountries } from "./catalogData";
 import type { CatalogOption, CatalogPage, NewsCategory, NewsFilters, NewsTitle } from "./catalogData";
 import { SakuraIcon } from "./SakuraHome";

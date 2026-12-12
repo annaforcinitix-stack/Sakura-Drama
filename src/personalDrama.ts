@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Drama } from "./App";
+import type { Drama } from "./appTypes";
 import { localDateString } from "./catalogData";
 import type { ActorDetails, createCatalogApi } from "./catalogData";
 
