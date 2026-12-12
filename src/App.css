@@ -1723,3 +1723,22 @@ html:has(.sk-universe-nav) {
 .sk-club-chips { order: 4; }
 .sk-stories-block { order: 8; }
 .sk-community-rules { order: 9; margin-top: 16px; }
+
+/* Schema Home rafforzato */
+section.sk-community { display: flex !important; flex-direction: column; }
+section.sk-community > .sk-community-header { order: 1; }
+section.sk-community > .sk-community-views { order: 2; }
+section.sk-community > .sk-weekly-question { order: 3; }
+section.sk-community > .sk-club-chips { order: 4; }
+section.sk-community > .sk-stories-block { order: 8; }
+section.sk-community > .sk-community-rules { order: 9; }
+section.sk-community {
+  background:
+    linear-gradient(180deg, rgba(255,244,248,.86), rgba(255,248,241,.96)),
+    url("/sakura-community.webp") center top / cover no-repeat !important;
+}
+.sk-home-welcome {
+  background:
+    linear-gradient(90deg, rgba(255,244,248,.88) 0%, rgba(255,244,248,.62) 55%, rgba(255,244,248,.25)),
+    url("/sakura-community.webp") right center / cover no-repeat !important;
+}
