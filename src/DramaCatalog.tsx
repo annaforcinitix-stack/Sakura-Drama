@@ -91,14 +91,28 @@ function CatalogSelect({ label, all, value, options, onChange }: {
   options: CatalogOption[];
   onChange: (value: string) => void;
 }) {
+  const panel = useRef<HTMLDialogElement>(null);
+  const current = options.find((option) => option.value === value)?.label || all || "";
+  const choose = (next: string) => { onChange(next); panel.current?.close(); };
   return (
-    <label>
-      {label}
-      <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>
-        {all && <option value="">{all}</option>}
-        {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-      </select>
-    </label>
+    <div className="sk-catalog-select">
+      <span>{label}</span>
+      <button type="button" aria-haspopup="dialog" aria-label={`${label}: ${current}`}
+        onClick={() => panel.current?.showModal()}>
+        {current} <span aria-hidden="true">▾</span>
+      </button>
+      <dialog ref={panel} className="sk-catalog-select-panel" aria-label={label}
+        onClick={(event) => { if (event.target === event.currentTarget) panel.current?.close(); }}>
+        <h3>{label}</h3>
+        {all && <button type="button" aria-pressed={!value} onClick={() => choose("")}>
+          {all}{!value && <span aria-hidden="true">🌸</span>}
+        </button>}
+        {options.map((option) => <button key={option.value} type="button"
+          aria-pressed={value === option.value} onClick={() => choose(option.value)}>
+          {option.label}{value === option.value && <span aria-hidden="true">🌸</span>}
+        </button>)}
+      </dialog>
+    </div>
   );
 }
 
