@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { Drama, Prog } from "./appTypes";
-import { SakuraLists, builtInLists } from "./SakuraLists";
+import { SakuraLists, builtInLists, listDisplayName } from "./SakuraLists";
 import type { ListStyle } from "./SakuraLists";
 
 type ListsPanelProps = {
@@ -69,7 +69,7 @@ export function ListsPanel({
                       <button className="sk-icon-btn" onClick={() => { setActiveFolder(""); navigate("Lists"); }} title="Tutte le liste">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
                       </button>
-                      <h1>{activeFolder === "Watchlist" ? "Tutti i titoli" : activeFolder}{secretFolders.includes(activeFolder) ? " 🔒" : ""}</h1>
+                      <h1>{listDisplayName(activeFolder)}{secretFolders.includes(activeFolder) ? " 🔒" : ""}</h1>
                     </div>
                                         <div style={{ display: "flex", gap: "8px" }}>
                       {folderDramas.length > 1 && (
@@ -96,7 +96,7 @@ export function ListsPanel({
 
           <div className="sk-search-bar" style={{ marginBottom: "14px" }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9e7b89" strokeWidth="2.3"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input placeholder={`Cerca in ${activeFolder}...`} value={listSearch} onChange={(e) => setListSearch(e.target.value)} />
+            <input placeholder={`Cerca in ${listDisplayName(activeFolder)}...`} value={listSearch} onChange={(e) => setListSearch(e.target.value)} />
             {listSearch && (
               <button onClick={() => setListSearch("")} style={{ background: "none", border: "none", color: "#e63973", fontWeight: 800, cursor: "pointer", padding: "0 6px" }}>✕</button>
             )}
@@ -112,7 +112,7 @@ export function ListsPanel({
                 <>
                   <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
                     <button onClick={() => toggleSecretFolder(activeFolder)} className={`sk-pill ${secretFolders.includes(activeFolder) ? "active" : ""}`} style={{ padding: "5px 12px", fontSize: "0.74rem" }}>
-                      {secretFolders.includes(activeFolder) ? "🔒 Cartella Segreta (attiva)" : "🔓 Cartella Pubblica"}
+                      {secretFolders.includes(activeFolder) ? "🔒 Lista segreta (attiva)" : "🔓 Lista pubblica"}
                     </button>
                     <div style={{ display: "flex", gap: "10px" }}>
                       <button onClick={() => renameFolder(activeFolder)} style={{ background: "none", border: "none", color: "#e63973", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}>Rinomina</button>

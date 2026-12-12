@@ -4,6 +4,8 @@ import { SakuraIcon } from "./SakuraHome";
 
 export type ListStyle = { order?: string[]; pinned?: string[]; covers?: Record<string, string>; seasonReminders?: Record<string, string> };
 export const builtInLists = ["Preferiti", "Watchlist", "In visione", "Completati", "Da guardare", "In pausa", "Abbandonati"] as const;
+const listDisplayNames: Record<string, string> = { "Watchlist": "Tutti i titoli", "Da guardare": "Da iniziare" };
+export const listDisplayName = (name: string) => listDisplayNames[name] || name;
 const coverArt: Record<string, string> = {
   "Preferiti": "blossoms",
   "Watchlist": "cinema",
@@ -81,6 +83,9 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
     const status = !tile?.custom && ["Da guardare", "In visione", "In pausa", "Completati", "Abbandonati"].includes(folder);
     return group === "status" ? status : !status && folder !== "Watchlist";
   });
+  const similarPairs = personal.flatMap(({ name }) => personal
+    .filter((other) => other.name > name && similarKey(other.name) === similarKey(name))
+    .map((other) => [name, other.name] as const));
   const emptyPersonal = new Set(personal.filter(({ name, count }) => count === 0 && !pinned.has(name)).map(({ name }) => name));
   const displayed = reordering ? visibleOrder : [
     ...visibleOrder.filter((folder) => pinned.has(folder)),
@@ -180,6 +185,14 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
       {group === "all" && <button type="button" className="sk-sec-link sk-library-link" onClick={() => onOpen("Watchlist")}>
         Tutti i titoli · {tiles.find(({ name }) => name === "Watchlist")?.count || 0}
       </button>}
+      {similarPairs.map(([first, second]) => (
+        <p className="sk-muted" key={`${first}:${second}`} role="status">
+          Liste simili: «{first}» e «{second}».{" "}
+          <button type="button" className="sk-sec-link" onClick={() => { setMergeSource(first); setMergeTarget(second); }}>
+            Uniscile
+          </button>
+        </p>
+      ))}
       {group !== "status" && !reordering && emptyCount > 0 && <button type="button" className="sk-sec-link"
         aria-expanded={showEmpty} onClick={() => setShowEmpty(!showEmpty)}>
         {showEmpty ? "Nascondi liste vuote" : `Liste vuote · ${emptyCount}`}
@@ -215,10 +228,10 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
                 }} />
                 <span className="sk-list-description">
                   <SakuraIcon name={listIcons[folder] || "lists"} />
-                  <span>{tile.secret && "🔒 "}{folder}{pinned.has(folder) && <small>Fissata</small>}<small>{tile.count} {tile.count === 1 ? "titolo" : "titoli"}</small></span>
+                  <span>{tile.secret && "🔒 "}{listDisplayName(folder)}{pinned.has(folder) && <small>Fissata</small>}<small>{tile.count} {tile.count === 1 ? "titolo" : "titoli"}</small></span>
                 </span>
               </button>
-              {reordering && <button type="button" className="sk-list-drag" aria-label={`Riordina ${folder}`}
+              {reordering && <button type="button" className="sk-list-drag" aria-label={`Riordina ${listDisplayName(folder)}`}
                 onClick={() => { if (!suppressClick.current) setMenu((current) => current === folder ? undefined : folder); }}
                 onPointerDown={(event) => {
                   if (event.button !== 0) return;
@@ -235,7 +248,7 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
                   setOver(document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-list-tile]")?.dataset.listTile);
                 }}
                 onPointerUp={(event) => finishDrag(event)} onPointerCancel={(event) => finishDrag(event, true)}>⠿</button>}
-              <button type="button" className="sk-list-menu-toggle" aria-label={`Opzioni di ${folder}`} aria-expanded={menu === folder}
+              <button type="button" className="sk-list-menu-toggle" aria-label={`Opzioni di ${listDisplayName(folder)}`} aria-expanded={menu === folder}
                 onClick={() => setMenu(menu === folder ? undefined : folder)}><SakuraIcon name="more" /></button>
               {menu === folder && (
                 <div className="sk-list-menu">
@@ -244,7 +257,7 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
                     coverDialog.current?.showModal();
                     setMenu(undefined);
                   }}>Scegli dalla raccolta</button>
-                  <label>Carica una copertina <input type="file" accept="image/*" aria-label={`Cambia copertina di ${folder}`}
+                  <label>Carica una copertina <input type="file" accept="image/*" aria-label={`Cambia copertina di ${listDisplayName(folder)}`}
                     onChange={(event) => { const file = event.target.files?.[0]; if (file) void saveCover(file, folder); }} /></label>
                   {tile.custom && <>
                     <button type="button" onClick={() => {
@@ -291,7 +304,7 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
           setCoverFolder("");
         }}>
         <header>
-          <h2 id="sk-list-cover-title">Copertina di {coverFolder}</h2>
+          <h2 id="sk-list-cover-title">Copertina di {listDisplayName(coverFolder)}</h2>
           <button type="button" className="sk-add-pill" aria-label="Chiudi raccolta copertine" onClick={() => coverDialog.current?.close()}>×</button>
         </header>
         <div className="sk-list-cover-gallery">
