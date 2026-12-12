@@ -2,12 +2,13 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import "./App.css";
 import "./SakuraPhase4.css";
 import { DramaCatalog } from "./DramaCatalog";
-import { createCatalogApi, localDateString, platforms } from "./catalogData";
+import { createCatalogApi, platforms } from "./catalogData";
 import type { TmdbTvItem } from "./catalogData";
 import { SakuraIntro } from "./SakuraIntro";
 import { SakuraNews } from "./SakuraNews";
 import { SakuraOst } from "./SakuraOst";
-import { SakuraHome, SakuraMasthead } from "./SakuraHome";
+import { SakuraMasthead } from "./SakuraHome";
+import { WatchProgress } from "./WatchProgress";
 import { useAppPreferences } from "./appPreferences";
 import { useInstallApp } from "./useInstallApp";
 import { createDbFetch } from "./firebaseClient";
@@ -80,7 +81,6 @@ function App() {
     trending, trailers, latest, upcoming, onAirShows, scheduleStatus,
     selectedCalDay, setSelectedCalDay,
     calendarFollowedOnly, setCalendarFollowedOnly,
-    homeLoading,
   } = useHomeCalendarData({ userUid: user?.uid, nav, apiKey: TMDB_KEY, tmdbUrl: getTmdb(), mapTmdb });
   const platformPreferenceKey = `sakura:preferred-platforms:${user?.uid || "guest"}`;
   const [platformPreference, setPlatformPreference] = useState<{ key: string; ids: string[] }>();
@@ -477,18 +477,14 @@ function App() {
         </section>
       )}
 
-      {nav === "Home" && (
-        <SakuraHome dramas={trending} loading={homeLoading} onCatalog={() => navigate("Discover")}
-          progress={continueWatching} saved={toStart}
-          actorWorks={personal.actorWorks.filter(({ drama }) => drama.firstAir && drama.firstAir <= localDateString(new Date()))}
-          excludedIds={new Set(myDramas.filter((drama) => {
-            const progress = getP(drama.id);
-            return progress.abandoned || progress.paused || progress.watched > 0;
-          }).map(({ id }) => id))}
-          loadEditorial={catalogApi.editorialDrama} loadMood={catalogApi.moodDramas} loadProviders={catalogApi.italianProviders}
-          onSave={(drama) => { saveDrama(drama); setP(drama.id, { watchlist: true }); }}
-          onMark={(drama, episode) => updateEpisode(drama, episode, true)}
-          onWatch={() => navigate("Watch")} onOpenDrama={openDrama} />
+      {nav === "Home" && continueWatching.length > 0 && (
+        <section className="sk-home-shelf" aria-labelledby="sk-home-continue">
+          <header className="sk-home-shelf-head"><h2 id="sk-home-continue">Continua a guardare</h2>
+            <button type="button" onClick={() => navigate("Watch")}>Da vedere →</button>
+          </header>
+          <WatchProgress items={continueWatching.slice(0, 3)} onOpen={openDrama}
+            onMark={(drama, episode) => updateEpisode(drama, episode, true)} />
+        </section>
       )}
 
       {nav === "Home" && returningVisitor && canInstallApp && !dismissInstallCard && (
