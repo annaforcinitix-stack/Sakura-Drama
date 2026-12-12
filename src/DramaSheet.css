@@ -472,3 +472,15 @@ body.sk-drama-open {
   border-radius: 999px;
   font-size: .8rem;
 }
+
+.sk-drama-nav button[aria-selected="true"] {
+  border-color: var(--sakura-color-primary);
+  background: var(--sakura-color-primary);
+  color: #fff9f4;
+}
+.sk-drama-synopsis-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

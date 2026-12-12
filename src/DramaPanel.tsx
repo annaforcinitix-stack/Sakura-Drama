@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { DramaReview } from "./DramaReview";
 import { SeasonEpisodes } from "./SeasonEpisodes";
 import { DramaSheet } from "./DramaSheet";
@@ -8,6 +9,8 @@ type DramaPanelProps = Record<string, any>;
 
 export function DramaPanel(props: DramaPanelProps) {
   const { addDramaToFolder, addEp, automaticReviewTranslation, avatar, catalogApi, chatEp, chatMsgs, chatSpoiler, chatText, communityPostImage, communityPostText, confirmAction, dbFetch, detailArtwork, displayedDramaTitle, dramaListsDialog, dramaSection, folders, getImg, getP, lastActor, loadChat, markUpToEpisode, myDramas, navigate, openActor, openCommunityReport, openDrama, personal, postInput, preferences, revealedIds, saveDrama, selected, selectedDramaTags, sendChat, sendingChat, setChatEp, setChatSpoiler, setChatText, setClubDraft, setClubFilter, setCommunityPostImage, setCommunityPostSpoiler, setCommunityPostSpoilerEpisode, setCommunityPostText, setCommunityView, setComposerOpen, setLastActor, setMyDramas, setP, setPollDraft, setRevealedIds, setReviewDraft, setSavedFeed, setSelected, setSelectedActor, showDramaSection, strictSpoilers, toggleDramaWatchlist, toggleEpisode, toggleFolder, user, watchedEpisodes } = props;
+  const [expandedSynopsisFor, setExpandedSynopsisFor] = useState<number | null>(null);
+  const synopsisExpanded = expandedSynopsisFor === selected?.id;
   return (
     <>
       {selected && (
@@ -43,6 +46,20 @@ export function DramaPanel(props: DramaPanelProps) {
           </div>
           <div className="sk-drama-content">
             <div className="sk-drama-actions">
+              {(() => {
+                const progress = getP(selected.id);
+                const watched = watchedEpisodes(progress);
+                const nextEpisode = Array.from({ length: selected.episodes }, (_, i) => i + 1)
+                  .find((episode) => !watched.includes(episode));
+                const completed = selected.episodes > 0 && progress.watched >= selected.episodes;
+                if (completed) return <button type="button" className="sk-drama-primary"
+                  onClick={() => showDramaSection("episodi", true)}>Completato · Rewatch</button>;
+                if (progress.watched > 0 && nextEpisode) return <button type="button" className="sk-drama-primary"
+                  onClick={() => showDramaSection("episodi", true)}>Continua · Ep. {nextEpisode}</button>;
+                if (progress.watchlist) return <button type="button" className="sk-drama-primary"
+                  onClick={() => showDramaSection("episodi", true)}>Inizia · Ep. 1</button>;
+                return null;
+              })()}
               <button type="button" className="sk-drama-primary" aria-haspopup="dialog"
                 onClick={() => dramaListsDialog.current?.showModal()}>Salva nelle liste</button>
               <button type="button" className="sk-drama-link" aria-pressed={getP(selected.id).favorite}
@@ -64,14 +81,14 @@ export function DramaPanel(props: DramaPanelProps) {
                 ...(progress.folders || []).filter((folder: any) => folders.includes(folder))].filter(Boolean).join(" · ");
               return summary && <p className="sk-drama-description">{summary}</p>;
             })()}
-            <nav className="sk-drama-nav" aria-label="Sezioni della scheda">
+            <nav className="sk-drama-nav" aria-label="Sezioni della scheda" role="tablist">
               {([["panoramica", "Panoramica"], ["cast", "Cast"], ["episodi", "Episodi"], ["ost", "OST"],
                 ["recensioni", "Recensioni"], ["fan", "Discussione"]]).map(([id, label]) => (
-                <button type="button" key={id} aria-pressed={dramaSection === id}
+                <button type="button" key={id} role="tab" aria-selected={dramaSection === id}
                   aria-controls={`sk-drama-panel-${id}`} onClick={() => showDramaSection(id)}>{label}</button>
               ))}
             </nav>
-            <section id="sk-drama-panel-panoramica" className="sk-drama-section" aria-label="Panoramica" tabIndex={-1} hidden={dramaSection !== "panoramica"}>
+            <section id="sk-drama-panel-panoramica" className="sk-drama-section" role="tabpanel" aria-label="Panoramica" tabIndex={-1} hidden={dramaSection !== "panoramica"}>
 
             <div className="sk-card" style={{ padding: "12px", borderRadius: "22px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
@@ -100,7 +117,13 @@ export function DramaPanel(props: DramaPanelProps) {
               </div>
             </div>
             <h3 id="sk-drama-panoramica" className="sk-drama-section-title" tabIndex={-1}>Trama</h3>
-            <p className="sk-drama-description">{selected.description}</p>
+            <p className={synopsisExpanded ? "sk-drama-description" : "sk-drama-description sk-drama-synopsis-clamp"}>{selected.description}</p>
+            {selected.description && selected.description.length > 280 && (
+              <button type="button" className="sk-sec-link" aria-expanded={synopsisExpanded}
+                onClick={() => setExpandedSynopsisFor(synopsisExpanded ? null : selected.id)}>
+                {synopsisExpanded ? "Mostra meno" : "Leggi tutta la trama"}
+              </button>
+            )}
             {selectedDramaTags.length > 0 && <ul className="sk-drama-tags" aria-label="Generi e temi">
               {selectedDramaTags.map((tag: any) => <li key={tag}>{tag}</li>)}
             </ul>}
@@ -131,16 +154,17 @@ export function DramaPanel(props: DramaPanelProps) {
                 <strong style={{ display: "block", fontSize: "0.88rem", color: "#e63973", marginBottom: "8px" }}>Se ti è piaciuto, guarda anche</strong>
                 <div className="sk-carousel" style={{ marginBottom: 0 }}>
                   {selected.similar.map((sim: any) => (
-                    <div className="sk-poster" key={sim.id} style={{ width: "92px" }} onClick={() => openDrama(sim)}>
-                      <img src={sim.image} alt={sim.title} style={{ width: "92px", height: "136px" }} />
-                    </div>
+                    <button type="button" className="sk-poster" key={sim.id} style={{ width: "92px" }}
+                      aria-label={`Apri ${sim.title}`} onClick={() => openDrama(sim)}>
+                      <img src={sim.image} alt="" loading="lazy" style={{ width: "92px", height: "136px" }} />
+                    </button>
                   ))}
                 </div>
               </div>
             )}
 
             </section>
-            <section id="sk-drama-panel-cast" className="sk-drama-section" aria-label="Cast" tabIndex={-1} hidden={dramaSection !== "cast"}>
+            <section id="sk-drama-panel-cast" className="sk-drama-section" role="tabpanel" aria-label="Cast" tabIndex={-1} hidden={dramaSection !== "cast"}>
             <h3 className="sk-drama-section-title">Cast</h3>
             {!selected.cast?.length && <p className="sk-muted">Cast non disponibile.</p>}
             {selected.cast && selected.cast.length > 0 && (
@@ -160,7 +184,7 @@ export function DramaPanel(props: DramaPanelProps) {
             )}
 
             </section>
-            <section id="sk-drama-panel-episodi" className="sk-drama-section" aria-label="Episodi" tabIndex={-1} hidden={dramaSection !== "episodi"}>
+            <section id="sk-drama-panel-episodi" className="sk-drama-section" role="tabpanel" aria-label="Episodi" tabIndex={-1} hidden={dramaSection !== "episodi"}>
                         <div className="sk-card" style={{ padding: "14px", borderRadius: "24px", marginBottom: "12px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px", marginBottom: "8px", flexWrap: "wrap" }}>
                 <h3 id="sk-drama-episodi" className="sk-drama-section-title" tabIndex={-1}>Episodi ({getP(selected.id).watched}/{selected.episodes})</h3>
@@ -195,6 +219,16 @@ export function DramaPanel(props: DramaPanelProps) {
               <div style={{ height: "6px", background: "#fce8ef", borderRadius: "99px", overflow: "hidden", marginBottom: "10px" }}>
                 <div style={{ height: "100%", width: `${Math.round((getP(selected.id).watched / Math.max(1, selected.episodes)) * 100)}%`, background: "linear-gradient(90deg, #e63973, #ff7aa8)", transition: "width 0.25s ease" }} />
               </div>
+              {(() => {
+                const watched = watchedEpisodes(getP(selected.id));
+                const nextEpisode = Array.from({ length: selected.episodes }, (_, i) => i + 1)
+                  .find((episode) => !watched.includes(episode));
+                return <p className="sk-muted" style={{ margin: 0 }}>
+                  {selected.episodes > 0 && getP(selected.id).watched >= selected.episodes
+                    ? "Serie completata. Puoi iniziare un rewatch qui sotto."
+                    : nextEpisode ? `Prossimo episodio da vedere · Ep. ${nextEpisode}` : "Nessun episodio disponibile."}
+                </p>;
+              })()}
 
 
             </div>
@@ -267,7 +301,7 @@ export function DramaPanel(props: DramaPanelProps) {
             })()}
 
             </section>
-            <section id="sk-drama-panel-ost" className="sk-drama-section" aria-label="OST" tabIndex={-1} hidden={dramaSection !== "ost"}>
+            <section id="sk-drama-panel-ost" className="sk-drama-section" role="tabpanel" aria-label="OST" tabIndex={-1} hidden={dramaSection !== "ost"}>
             <div className="sk-card">
               <h3 className="sk-drama-section-title" id="sk-drama-ost" tabIndex={-1}>Colonna sonora</h3>
               <p className="sk-muted">I collegamenti aprono il servizio musicale esterno.</p>
@@ -277,7 +311,7 @@ export function DramaPanel(props: DramaPanelProps) {
               </div>
             </div>
             </section>
-            <section id="sk-drama-panel-recensioni" className="sk-drama-section" aria-label="Recensioni" tabIndex={-1} hidden={dramaSection !== "recensioni"}>
+            <section id="sk-drama-panel-recensioni" className="sk-drama-section" role="tabpanel" aria-label="Recensioni" tabIndex={-1} hidden={dramaSection !== "recensioni"}>
                         <div className="sk-card" style={{ padding: "14px", borderRadius: "24px", marginBottom: "12px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
                 <h3 className="sk-drama-section-title">Il tuo voto su 5 cuori</h3>
@@ -363,7 +397,7 @@ export function DramaPanel(props: DramaPanelProps) {
             )}
                         
             </section>
-            <section id="sk-drama-panel-fan" className="sk-drama-section" aria-label="Discussione" tabIndex={-1} hidden={dramaSection !== "fan"}>
+            <section id="sk-drama-panel-fan" className="sk-drama-section" role="tabpanel" aria-label="Discussione" tabIndex={-1} hidden={dramaSection !== "fan"}>
 <div style={{ marginTop: "14px", borderTop: "1px solid #efd0dc", paddingTop: "12px" }}>
   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
     <h3 id="sk-drama-fan" className="sk-drama-section-title" tabIndex={-1}>Discussione fan</h3>
