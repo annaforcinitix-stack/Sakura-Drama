@@ -1620,3 +1620,13 @@ html:has(.sk-universe-nav) {
   color: #471a36;
   box-shadow: inset 0 0 0 1px #e79bbd;
 }
+
+/* Community leggera in Home */
+.sk-community-header { min-height: 0; padding: 2px 4px 8px; background: none; }
+.sk-community-header > svg, .sk-community-header p { display: none; }
+.sk-community-header h1 { font-size: clamp(1.35rem, 5vw, 1.7rem); }
+.sk-community-rules { margin-bottom: 10px; font-size: .78rem; }
+.sk-community-views { gap: 4px; padding: 4px; border-radius: 999px; background: #f6e3ec; margin-bottom: 12px; }
+.sk-community-views button { min-height: 38px; padding: 4px 2px; border: 0; border-radius: 999px; background: transparent; box-shadow: none; display: flex; align-items: center; justify-content: center; gap: 5px; }
+.sk-community-views button svg { width: 16px; height: 16px; }
+.sk-community-views button[aria-pressed="true"] { background: #5d2547; color: #ffeef5; }
