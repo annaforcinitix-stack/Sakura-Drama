@@ -3,9 +3,7 @@ import { CommunityPoll } from "./CommunityPoll";
 import { CommunityReport } from "./CommunityReport";
 import { SeasonEpisodes } from "./SeasonEpisodes";
 import { CollectionBackup } from "./CollectionBackup";
-import { ProfileStatistics } from "./ProfileStatistics";
 import { useState, useEffect, useMemo, useRef } from "react";
-import { WatchProgress } from "./WatchProgress";
 import "./App.css";
 import "./SakuraPhase4.css";
 import { DramaSheet } from "./DramaSheet";
@@ -14,7 +12,6 @@ import { actorRoleLabel, createCatalogApi, localDateString, platforms } from "./
 import type { TmdbTvItem } from "./catalogData";
 import { SakuraIntro } from "./SakuraIntro";
 import { SakuraLists, builtInLists } from "./SakuraLists";
-import { SeasonReminders } from "./SeasonReminders";
 import { SakuraNews } from "./SakuraNews";
 import { SakuraOst } from "./SakuraOst";
 import { SakuraFlower, SakuraHome, SakuraIcon, SakuraMasthead } from "./SakuraHome";
@@ -34,6 +31,9 @@ import { useDramaActorDetail } from "./useDramaActorDetail";
 import { useCollectionTools } from "./useCollectionTools";
 import { useAppNavigation } from "./useAppNavigation";
 import { usePersonalDerivedData } from "./usePersonalDerivedData";
+import { RemindersPanel } from "./RemindersPanel";
+import { WatchPanel } from "./WatchPanel";
+import { ProfilePanel } from "./ProfilePanel";
 import type { Drama, StoryItem, UserAcc } from "./appTypes";
 
 const TMDB_KEY = "aa42ad4e52389dea86cb075582175d0d";
@@ -495,58 +495,11 @@ function App() {
       {nav === "Ost" && <SakuraOst key={`ost:${user.uid}`} userId={user.uid} loadPoster={catalogApi.dramaPoster} />}
 
       {nav === "Reminders" && (
-        <>
-        {personal.reminders.seasons && <SeasonReminders inbox={reminderInbox} tracking={subscriptions.length > 0}
-          onCalendar={() => navigate("Calendar")} onOpenTitle={(id) => {
-            const drama = myDramas.find((item) => item.id === id);
-            if (drama) void openDrama(drama);
-          }} />}
-        {personal.reminders.episodes && <section className="sk-card sk-personal-panel" aria-label="Promemoria episodi">
-          <h2>Prossimi episodi</h2>
-          {personal.episodes.length ? <ul className="sk-personal-events">
-            {personal.episodes.map((event) => {
-              const drama = myDramas.find(({ id }) => id === event.id);
-              return drama && <li key={event.key}><button type="button" className="sk-sec-link" onClick={() => void openDrama(drama)}>{drama.title}</button>
-                <span>Stagione {event.season_number} · Episodio {event.episode_number}</span>
-                <time dateTime={event.air_date}>{event.air_date.split("-").reverse().join("/")}</time></li>;
-            })}
-          </ul> : <p className="sk-muted">Nessun episodio con una data disponibile. Puoi attivare i promemoria dalla scheda di un drama.</p>}
-        </section>}
-        {personal.reminders.actorReleases && <section className="sk-card sk-personal-panel" aria-label="Uscite degli attori seguiti">
-          <h2>Attori seguiti · prossimi 7 giorni</h2>
-          {personal.recentActorReleases.length ? <ul className="sk-personal-events">
-            {personal.recentActorReleases.map(({ drama, actor }) => <li key={drama.id}>
-              <button type="button" className="sk-sec-link" onClick={() => void openDrama(drama)}>{drama.title}</button>
-              <span>{actor} · {drama.firstAir?.split("-").reverse().join("/")}</span>
-            </li>)}
-          </ul> : <p className="sk-muted">Nessuna uscita degli attori seguiti questa settimana.</p>}
-        </section>}
-        {personal.reminders.actorBirthdays && <section className="sk-card sk-personal-panel" aria-label="Compleanni degli attori seguiti">
-          <h2>Compleanni degli attori seguiti</h2>
-          {personal.actorBirthdays.length ? <ul className="sk-personal-events">
-            {personal.actorBirthdays.map(({ id, name, date, key }) => <li key={key}>
-              <button type="button" className="sk-sec-link" onClick={() => void openActor({ id, name, profile_path: "" })}>{name}</button>
-              <time dateTime={date}>{date.split("-").slice(1).reverse().join("/")}</time>
-            </li>)}
-          </ul> : <p className="sk-muted">Nessun compleanno disponibile nei prossimi sette giorni.</p>}
-        </section>}
-        {personal.reminders.community && <section className="sk-card sk-personal-panel" aria-label="Risposte Community">
-          <h2>Risposte Community</h2>
-          {communityFeedStatus === "loading" && <p role="status">Caricamento delle risposte…</p>}
-          {communityFeedStatus === "error" && <p role="alert">Risposte non disponibili.</p>}
-          {communityFeedStatus === "ready" && (communityReplies.length ? <ul className="sk-personal-events">
-            {communityReplies.map(({ post, comment, key }) => <li key={key}>
-              <button type="button" className="sk-sec-link" onClick={() => openCommunityReply(post.id)}>
-                {comment.nick || "Un fan"} · {post.authorUid === user.uid ? "Commento al tuo post" : "Risposta al tuo commento"}
-                {!replyReadIds.includes(key) && " · Nuovo"}
-              </button>
-              <time dateTime={new Date(comment.createdAt).toISOString()}>{new Date(comment.createdAt).toLocaleDateString("it-IT")}</time>
-            </li>)}
-          </ul> : <p className="sk-muted">Nessuna risposta negli ultimi 30 giorni.</p>)}
-        </section>}
-        {!personal.reminders.seasons && !personal.reminders.episodes && !personal.reminders.actorReleases && !personal.reminders.actorBirthdays && !personal.reminders.community &&
-          <p className="sk-muted">Tutti gli avvisi in app sono disattivati.</p>}
-        </>
+        <RemindersPanel personal={personal} reminderInbox={reminderInbox} subscriptions={subscriptions}
+          myDramas={myDramas} openDrama={openDrama} openActor={openActor}
+          communityFeedStatus={communityFeedStatus} communityReplies={communityReplies}
+          userUid={user.uid} replyReadIds={replyReadIds}
+          openCommunityReply={openCommunityReply} navigate={navigate} />
       )}
 
       <DramaCatalog key={`catalog:${user.uid}`} viewerId={user.uid} preferredPlatforms={preferredPlatforms} titleLanguage={titleLanguage} active={nav === "Discover"} featuredDramas={trending} followedActors={personal.followedActors} api={catalogApi} searchInput={catalogSearchInput} imageUrl={getImg}
@@ -582,86 +535,18 @@ function App() {
         </section>}
         </>
       )}
-            {nav === "Watch" && (
-        <>
-          <header className="sk-catalog-heading sk-secondary-heading">
-            <SakuraIcon name="play" /><h1>Da vedere</h1>
-            <button className="sk-add-pill" onClick={() => navigate("Discover")}>+ Esplora</button>
-          </header>
-
-          <section aria-labelledby="sk-watch-continue">
-            <h2 id="sk-watch-continue">Continua a guardare</h2>
-            <WatchProgress items={continueWatching} onOpen={openDrama}
-              onMark={(drama, episode) => updateEpisode(drama, episode, true)} />
-            {!continueWatching.length && <p className="sk-muted">Nessun drama in corso.</p>}
-          </section>
-          <section className="sk-personal-panel" aria-labelledby="sk-watch-start">
-            <h2 id="sk-watch-start">Da iniziare</h2>
-            <WatchProgress items={toStart.map((drama) => ({ drama, episode: 1 }))} onOpen={openDrama}
-              onMark={(drama, episode) => updateEpisode(drama, episode, true)} />
-            {!toStart.length && <p className="sk-muted">Salva un drama in «Da iniziare» per ritrovarlo qui.</p>}
-          </section>
-        </>
+      {nav === "Watch" && (
+        <WatchPanel continueWatching={continueWatching} toStart={toStart}
+          openDrama={openDrama} updateEpisode={updateEpisode} navigate={navigate} />
       )}
       {nav === "Profile" && (
-        <section className="sk-profile-page" aria-labelledby="sk-profile-name">
-          <div className="sk-profile-card">
-            <div className="sk-profile-cover">
-              {cover && <img src={cover} alt="" style={{ objectPosition: `center ${coverPos}` }} />}
-              <div className="sk-profile-cover-actions">
-                <label className="sk-profile-upload">Cambia copertina
-                  <input type="file" accept="image/*" aria-label="Cambia copertina" onChange={handleCoverUpload} />
-                </label>
-                {cover && <button type="button" className="sk-add-pill" aria-label="Sposta copertina" onClick={() => {
-                  const next = coverPos === "50%" ? "15%" : coverPos === "15%" ? "85%" : "50%";
-                  setCoverPos(next);
-                  localStorage.setItem("sakura_cover_pos", next);
-                }}>↕ Sposta</button>}
-              </div>
-            </div>
-            <div className="sk-profile-identity">
-              <div className="sk-profile-avatar">{avatar ? <img src={avatar} alt="" /> : <SakuraFlower />}</div>
-              <h1 id="sk-profile-name">{user.nick}</h1>
-              <p>@{user.nick.toLocaleLowerCase("it").replace(/\s+/g, "")}</p>
-              <div className="sk-profile-photo-actions">
-                <label className="sk-profile-upload">Cambia foto
-                  <input type="file" accept="image/*" aria-label="Cambia foto" onChange={handleAvatarUpload} />
-                </label>
-                <button type="button" className="sk-add-pill" aria-pressed={isPrivateProfile}
-                  onClick={() => setIsPrivateProfile(!isPrivateProfile)}>{isPrivateProfile ? "Profilo privato" : "Profilo pubblico"}</button>
-              </div>
-            </div>
-            <div className="sk-profile-progress">
-              <div><strong>Livello {Math.floor(totEp / 16) + 1} · Sakura Fan</strong><span>{totEp % 16}/16 ep.</span></div>
-              <progress max={16} value={totEp % 16} aria-label="Avanzamento al prossimo livello" />
-              <small className="sk-muted">Un livello ogni 16 episodi segnati come visti.</small>
-            </div>
-          </div>
-          <section className="sk-profile-journey" aria-labelledby="sk-journey-title">
-            <h2 id="sk-journey-title">Il mio viaggio</h2>
-            <dl className="sk-profile-stats">
-              <div><dt>Titoli completati</dt><dd>{doneCount + filmCount}</dd></div>
-              <div><dt>Episodi visti</dt><dd>{totEp}</dd></div>
-              <div><dt>Liste personali</dt><dd>{folders.length}</dd></div>
-            </dl>
-            {completedRewatches > 0 && <p className="sk-muted">Rewatch completati · {completedRewatches}</p>}
-          </section>
-          <div className="sk-profile-links" role="group" aria-label="Sezioni del profilo">
-            <button type="button" onClick={() => { setActiveFolder(""); navigate("Lists"); }}><SakuraIcon name="lists" />Le mie liste<span aria-hidden="true">›</span></button>
-            <button type="button" onClick={() => navigate("Watch")}><SakuraIcon name="play" />Da vedere<span aria-hidden="true">›</span></button>
-            <button type="button" onClick={() => navigate("Calendar")}><SakuraIcon name="bell" />Calendario<span aria-hidden="true">›</span></button>
-            <button type="button" onClick={() => setShowSettings(true)}><SakuraIcon name="profile" />Impostazioni<span aria-hidden="true">›</span></button>
-          </div>
-          <ProfileStatistics filmCount={filmCount} loadMetadata={catalogApi.viewingMetadata} history={viewingHistory} />
-          <section className="sk-profile-goals" aria-labelledby="sk-profile-goals">
-            <h2 id="sk-profile-goals">I miei traguardi</h2>
-            <ul>
-              <li data-earned={totEp > 0}><SakuraIcon name="play" />Primo episodio <span>{totEp > 0 ? "Raggiunto" : "Da raggiungere"}</span></li>
-              <li data-earned={doneCount + filmCount > 0}><SakuraIcon name="drama" />Primo titolo completato <span>{doneCount + filmCount > 0 ? "Raggiunto" : "Da raggiungere"}</span></li>
-              <li data-earned={totEp >= 16}><SakuraIcon name="heart" />16 episodi completati <span>{totEp >= 16 ? "Raggiunto" : `${totEp}/16`}</span></li>
-            </ul>
-          </section>
-        </section>
+        <ProfilePanel cover={cover} coverPos={coverPos} setCoverPos={setCoverPos}
+          handleCoverUpload={handleCoverUpload} avatar={avatar} userNick={user.nick}
+          handleAvatarUpload={handleAvatarUpload} isPrivateProfile={isPrivateProfile}
+          setIsPrivateProfile={setIsPrivateProfile} totEp={totEp} doneCount={doneCount}
+          filmCount={filmCount} folders={folders} completedRewatches={completedRewatches}
+          setActiveFolder={setActiveFolder} navigate={navigate} setShowSettings={setShowSettings}
+          catalogApi={catalogApi} viewingHistory={viewingHistory} />
       )}
 
       {nav === "Lists" && listRemoval && listRemoval.uid === user?.uid && (
