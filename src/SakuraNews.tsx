@@ -24,9 +24,13 @@ type NewsProps = {
   onOpenDrama: (drama: Drama) => void;
   onOpenCalendar: () => void;
   onOpenCatalog: () => void;
+  isSaved: (id: number) => boolean;
+  isFollowed: (id: number) => boolean;
+  onSave: (drama: Drama) => void;
+  onFollow: (drama: Drama) => void;
 };
 
-export function SakuraNews({ loadNews, loadPlatforms, latest, upcoming, airing, trailers, onOpenDrama, onOpenCalendar, onOpenCatalog }: NewsProps) {
+export function SakuraNews({ loadNews, loadPlatforms, latest, upcoming, airing, trailers, onOpenDrama, onOpenCalendar, onOpenCatalog, isSaved, isFollowed, onSave, onFollow }: NewsProps) {
   const [category, setCategory] = useState<Category>("Tutte");
   const [filters, setFilters] = useState(defaults);
   const [draft, setDraft] = useState(defaults);
@@ -208,6 +212,12 @@ export function SakuraNews({ loadNews, loadPlatforms, latest, upcoming, airing, 
                 ) : drama.movie ? (
                   <a className="sk-news-card" href={`https://www.themoviedb.org/movie/${drama.id}`} target="_blank" rel="noreferrer">{description}</a>
                 ) : <button type="button" className="sk-news-card" onClick={() => onOpenDrama(drama)}>{description}</button>}
+                {!drama.movie && <div className="sk-news-actions" role="group" aria-label={`Azioni per ${drama.title}`}>
+                  <button type="button" className="sk-add-pill" disabled={isSaved(drama.id)}
+                    onClick={() => onSave(drama)}>{isSaved(drama.id) ? "Salvato" : "Aggiungi a Da iniziare"}</button>
+                  <button type="button" className="sk-add-pill" aria-pressed={isFollowed(drama.id)}
+                    onClick={() => onFollow(drama)}>Avvisami sugli episodi</button>
+                </div>}
               </li>
             );
           })}

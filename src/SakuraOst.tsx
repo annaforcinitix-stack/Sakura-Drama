@@ -60,9 +60,17 @@ export function SakuraOst({ userId, loadPoster }: {
   const [tab, setTab] = useState<typeof tabs[number]>("In evidenza");
   const [themePlaylist, setThemePlaylist] = useState<(typeof themedPlaylists)[number]>();
   const [selectedId, setSelectedId] = useState("stay-with-me");
+  const [queue, setQueue] = useState<string[]>(() => {
+    try {
+      const entries: unknown = JSON.parse(localStorage.getItem(`${storageKey}:queue`) || "[]");
+      return Array.isArray(entries) ? [...new Set(entries.filter((id) => tracks.some((track) => track.id === id)))] : [];
+    } catch { return []; }
+  });
+  const [shareStatus, setShareStatus] = useState("");
   const [playing, setPlaying] = useState(false);
   const [playlistId, setPlaylistId] = useState("");
   const [editingPlaylist, setEditingPlaylist] = useState(false);
+  const [trackQuery, setTrackQuery] = useState("");
   const [name, setName] = useState("");
   const selected = tracks.find(({ id }) => id === selectedId) ?? tracks[0];
   const [posters, setPosters] = useState<Record<number, string>>({});
@@ -78,12 +86,39 @@ export function SakuraOst({ userId, loadPoster }: {
   }, [dramaId, poster, loadPoster]);
   const playlist = library.playlists.find(({ id }) => id === playlistId) ?? library.playlists[0];
   const cutoff = Date.now() - 90 * 86400000;
-  const visibleTracks = tab === "Nuove" ? tracks.filter(({ release }) => Date.parse(release) >= cutoff && Date.parse(release) <= Date.now())
+  const tabTracks = tab === "Nuove" ? tracks.filter(({ release }) => Date.parse(release) >= cutoff && Date.parse(release) <= Date.now())
     .sort((a, b) => b.release.localeCompare(a.release))
     : tab === "Preferiti" ? tracks.filter(({ id }) => library.favorites.includes(id))
     : tab === "Playlist" && !editingPlaylist ? tracks.filter(({ id }) => playlist?.trackIds.includes(id))
     : tab === "In evidenza" && themePlaylist ? tracks.filter(({ id }) => themePlaylist.trackIds.some((trackId) => trackId === id)) : tracks;
+  const term = trackQuery.trim().toLocaleLowerCase("it");
+  const visibleTracks = tabTracks.filter((track) => `${track.title} ${track.artist} ${track.drama}`.toLocaleLowerCase("it").includes(term));
   const search = `${selected.title} ${selected.artist} ${selected.drama} OST`;
+
+  function updateQueue(next: string[]) {
+    setQueue(next);
+    try { localStorage.setItem(`${storageKey}:queue`, JSON.stringify(next)); } catch {}
+  }
+
+  function selectQueueTrack(id: string) {
+    setPlaying(false);
+    setSelectedId(id);
+    setShareStatus("");
+  }
+
+  async function shareTrack() {
+    const url = selected.videoId ? `https://www.youtube.com/watch?v=${selected.videoId}` :
+      `https://www.youtube.com/results?search_query=${encodeURIComponent(search)}`;
+    try {
+      if (navigator.share) await navigator.share({ title: selected.title, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setShareStatus("Link copiato.");
+      }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) setShareStatus("Impossibile condividere il brano.");
+    }
+  }
 
   function save(next: Library) {
     setLibrary(next);
@@ -126,17 +161,37 @@ export function SakuraOst({ userId, loadPoster }: {
           <small>{selected.drama}</small>
           <h2>{selected.title}</h2>
           <p>{selected.artist}</p>
+          <a className="sk-ost-title-link" href={`https://www.themoviedb.org/tv/${selected.dramaId}`} target="_blank" rel="noreferrer">Scheda del drama su TMDb</a>
           <div className="sk-ost-player-links">
             {selected.videoId && <button className="sk-catalog-button" type="button" onClick={() => setPlaying(!playing)}>
-              {playing ? "Chiudi player" : "Riproduci"}
+              {playing ? "Chiudi player" : "Riproduci da YouTube"}
             </button>}
             <a href={selected.videoId ? `https://www.youtube.com/watch?v=${selected.videoId}`
               : `https://www.youtube.com/results?search_query=${encodeURIComponent(search)}`} target="_blank" rel="noreferrer">YouTube</a>
             <a href={`https://open.spotify.com/search/${encodeURIComponent(search)}`} target="_blank" rel="noreferrer">Spotify</a>
             <a href={`https://music.apple.com/it/search?term=${encodeURIComponent(search)}`} target="_blank" rel="noreferrer">Apple Music</a>
+            <button type="button" className="sk-add-pill" aria-pressed={queue.includes(selected.id)}
+              onClick={() => updateQueue(queue.includes(selected.id) ? queue.filter((id) => id !== selected.id) : [...queue, selected.id])}>
+              {queue.includes(selected.id) ? "Rimuovi dalla coda" : "Aggiungi alla coda"}
+            </button>
+            <button type="button" className="sk-add-pill" onClick={() => void shareTrack()}>Condividi brano</button>
           </div>
         </div>
       </article>
+      {shareStatus && <p role="status">{shareStatus}</p>}
+      {queue.length > 0 && <details className="sk-ost-themed">
+        <summary>Coda d’ascolto ({queue.length})</summary>
+        <p className="sk-muted">Seleziona un brano, poi scegli il servizio da cui ascoltarlo.</p>
+        <ol className="sk-personal-events">
+          {queue.map((id) => {
+            const track = tracks.find((item) => item.id === id);
+            return track && <li key={id}><button type="button" className="sk-sec-link"
+              aria-pressed={selected.id === id} onClick={() => selectQueueTrack(id)}>{track.title}</button></li>;
+          })}
+        </ol>
+        {queue.indexOf(selected.id) < queue.length - 1 && <button type="button" className="sk-add-pill"
+          onClick={() => selectQueueTrack(queue[queue.indexOf(selected.id) + 1])}>Prossimo nella coda</button>}
+      </details>}
       {tab === "Playlist" && (
         <div className="sk-ost-playlists">
           <form onSubmit={(event) => {
@@ -163,6 +218,8 @@ export function SakuraOst({ userId, loadPoster }: {
         </div>
       )}
       {storageError && <p role="alert">Il browser non ha salvato le modifiche sul dispositivo.</p>}
+      <input className="sk-ost-search sk-area" type="search" aria-label="Cerca brani, artisti o drama"
+        placeholder="Cerca brani, artisti o drama…" value={trackQuery} onChange={(event) => setTrackQuery(event.target.value)} />
       {themePlaylist && <h2 className="sk-ost-list-heading">{themePlaylist.name}</h2>}
       {visibleTracks.length ? <ul className="sk-ost-tracks">
         {visibleTracks.map((track) => (
@@ -183,7 +240,7 @@ export function SakuraOst({ userId, loadPoster }: {
             </button>}
           </li>
         ))}
-      </ul> : <p className="sk-catalog-muted">{tab === "Nuove" ? "Nessuna uscita negli ultimi 90 giorni nel catalogo OST." : tab === "Playlist" ? "Nessun brano in questa playlist." : "Nessun brano tra i preferiti."}</p>}
+      </ul> : <p className="sk-catalog-muted">{term ? "Nessun brano corrispondente." : tab === "Nuove" ? "Nessuna uscita negli ultimi 90 giorni nel catalogo OST." : tab === "Playlist" ? "Nessun brano in questa playlist." : "Nessun brano tra i preferiti."}</p>}
       {tab === "In evidenza" && <section className="sk-ost-themed" aria-labelledby="sk-ost-themed-title">
         <h2 id="sk-ost-themed-title">Playlist Sakura</h2>
         <div>

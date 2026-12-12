@@ -86,3 +86,5 @@
 .sk-ost-themed button[aria-pressed="true"] { border-color: var(--sakura-color-primary); }
 .sk-ost-themed img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin-bottom: 5px; }
 .sk-ost-list-heading { margin-top: 12px; }
+.sk-ost-title-link { color: inherit; font-size: .76rem; }
+.sk-ost-search { margin-block: 12px 0; }

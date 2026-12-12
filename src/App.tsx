@@ -1,3 +1,9 @@
+import { CommunityPoll, pollOptions } from "./CommunityPoll";
+import { CommunityReport } from "./CommunityReport";
+import type { ReportTarget } from "./CommunityReport";
+import { SeasonEpisodes } from "./SeasonEpisodes";
+import { CollectionBackup } from "./CollectionBackup";
+import type { CollectionData } from "./CollectionBackup";
 import { ProfileStatistics } from "./ProfileStatistics";
 import { useState, useEffect, useRef } from "react";
 import { WatchProgress } from "./WatchProgress";
@@ -7,7 +13,7 @@ import "./SakuraPhase4.css";
 import { DramaSheet } from "./DramaSheet";
 import { DramaCatalog } from "./DramaCatalog";
 import { asianRegions, createCatalogApi, excludedSeriesGenres, excludedSeriesKeywords, isAsianDrama, localDateString } from "./catalogData";
-import type { ActorDetails, TmdbTvItem } from "./catalogData";
+import type { ActorDetails, TitleLanguage, TmdbTvItem } from "./catalogData";
 import { SakuraIntro } from "./SakuraIntro";
 import { SakuraLists, builtInLists } from "./SakuraLists";
 import type { ListStyle } from "./SakuraLists";
@@ -18,16 +24,18 @@ import { SakuraFlower, SakuraHome, SakuraIcon, SakuraMasthead } from "./SakuraHo
 
 type InstallPrompt = Event & { prompt: () => Promise<unknown>; userChoice: Promise<{ outcome: string }> };
 
-type Provider = { provider_name: string; logo_path: string; };
+const providerModes = { flatrate: "Abbonamento", free: "Gratis", ads: "Con pubblicità", rent: "Noleggio", buy: "Acquisto" } as const;
+type Provider = { provider_name: string; logo_path: string; mode?: keyof typeof providerModes };
 export type CastMember = {
   id?: number;
   name: string;
   profile_path: string;
   knownFor?: string;
+  character?: string;
 };
-type ReviewItem = { author: string; content: string; rating?: number; };
-export type Drama = { id: number; genreIds?: number[]; originalTitle?: string; popularity?: number; title: string; country: string; episodes: number; image: string; backdrop?: string; firstAir?: string; nextAirDate?: string; nextEpNum?: number; description: string; score?: string; providers?: Provider[]; watchLink?: string; trailerKey?: string; cast?: CastMember[]; reviews?: ReviewItem[]; similar?: Drama[]; };
-type Prog = { watched: number; watchedList?: number[]; rating: number; mood?: string; note: string; favorite: boolean; watchlist: boolean; paused?: boolean; folders?: string[]; };
+type ReviewItem = { id?: string; author: string; content: string; rating?: number; };
+export type Drama = { id: number; genreIds?: number[]; originalTitle?: string; popularity?: number; title: string; country: string; episodes: number; runtime?: number; broadcastStatus?: string; italyRating?: string; voteCount?: number; image: string; backdrop?: string; firstAir?: string; nextAirDate?: string; nextEpNum?: number; description: string; score?: string; providers?: Provider[]; watchLink?: string; trailerKey?: string; cast?: CastMember[]; reviews?: ReviewItem[]; similar?: Drama[]; };
+export type Prog = { watched: number; watchedList?: number[]; watchedSpecials?: number[]; rating: number; mood?: string; note: string; favorite: boolean; watchlist: boolean; paused?: boolean; abandoned?: boolean; privateReview?: string; rewatch?: { episodeCount: number; watched: number }; rewatches?: number; folders?: string[]; };
 type ChatMsg = {
   id: string;
   uid?: string;
@@ -79,7 +87,12 @@ type CommunityComment = {
   avatar: string;
   text: string;
   createdAt: number;
+  replyTo?: string;
 };
+
+const communityClubs = [
+  ["k-drama", "K-drama"], ["c-drama", "C-drama"], ["bl-gl", "BL e GL"], ["ost", "Colonne sonore"],
+] as const;
 
 type CommunityPost = {
   id: string;
@@ -89,6 +102,10 @@ type CommunityPost = {
   text: string;
   imageUrl: string;
   spoiler?: boolean;
+  kind?: "review";
+  club?: string;
+  poll?: { options: string[] };
+  pollVotes?: Record<string, number>;
   spoilerEpisode?: string;
   drama?: { id: number; title: string };
   createdAt: number;
@@ -132,6 +149,7 @@ function App() {
   const [onAirShows, setOnAirShows] = useState<Drama[]>([]);
   const [scheduleStatus, setScheduleStatus] = useState<"loading" | "ready" | "error">("loading");
   const [selectedCalDay, setSelectedCalDay] = useState<number>(0);
+  const [calendarFollowedOnly, setCalendarFollowedOnly] = useState(false);
   const [homeLoading, setHomeLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const confirmation = useRef<HTMLDialogElement>(null);
@@ -148,28 +166,71 @@ function App() {
   }
 
   const [showSettings, setShowSettings] = useState(false);
-  const [theme, setTheme] = useState(() => {
-    try { return localStorage.getItem("sakura_theme") === "night" ? "night" : "day"; } catch { return "day"; }
+  const [reading, setReading] = useState<{ large: boolean; contrast: boolean; reduced: boolean }>(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem("sakura_accessibility") || "{}");
+      return { large: stored?.large === true, contrast: stored?.contrast === true, reduced: stored?.reduced === true };
+    } catch { return { large: false, contrast: false, reduced: false }; }
   });
   useEffect(() => {
-    document.documentElement.dataset.sakuraTheme = theme;
-    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute("content", theme === "night" ? "#201622" : "#54213f");
+    const root = document.documentElement;
+    root.toggleAttribute("data-sakura-large", reading.large);
+    root.toggleAttribute("data-sakura-contrast", reading.contrast);
+    root.toggleAttribute("data-sakura-reduced", reading.reduced);
+    try { localStorage.setItem("sakura_accessibility", JSON.stringify(reading)); } catch {}
+  }, [reading]);
+  const [titleLanguage, setTitleLanguage] = useState<TitleLanguage>(() => {
+    try {
+      const language = localStorage.getItem("sakura_title_language");
+      return language === "italian" || language === "original" ? language : "international";
+    } catch { return "international"; }
+  });
+  const [localizedTitle, setLocalizedTitle] = useState<{ id: number; title: string }>();
+  const [theme, setTheme] = useState(() => {
+    try { const value = localStorage.getItem("sakura_theme"); return value === "night" || value === "day" ? value : "system"; } catch { return "day"; }
+  });
+  useEffect(() => {
+    const scheme = window.matchMedia("(prefers-color-scheme: dark)");
+    const applyTheme = () => {
+      const night = theme === "night" || (theme === "system" && scheme.matches);
+      document.documentElement.dataset.sakuraTheme = night ? "night" : "day";
+      document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute("content", night ? "#201622" : "#54213f");
+    };
+    applyTheme();
+    if (theme === "system") scheme.addEventListener("change", applyTheme);
     try { localStorage.setItem("sakura_theme", theme); } catch { /* The theme still applies for this session. */ }
+    return () => scheme.removeEventListener("change", applyTheme);
   }, [theme]);
 
   const [detailArtwork, setDetailArtwork] = useState({ id: 0, url: "" });
   const [selected, setSelected] = useState<Drama | null>(null);
+  const displayedDramaTitle = selected && (titleLanguage === "original" ? selected.originalTitle || selected.title :
+    titleLanguage === "italian" && localizedTitle?.id === selected.id ? localizedTitle.title || selected.title : selected.title);
+  useEffect(() => {
+    if (!selected?.id || titleLanguage !== "italian") return;
+    const id = selected.id;
+    const controller = new AbortController();
+    fetch(`${getTmdb()}/tv/${id}/translations?api_key=${TMDB_KEY}`, { signal: controller.signal })
+      .then(async (response) => response.ok ? response.json() : null)
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        const italian = data?.translations?.find((item: { iso_639_1: string }) => item.iso_639_1 === "it");
+        setLocalizedTitle({ id, title: typeof italian?.data?.name === "string" ? italian.data.name.trim() : "" });
+      }).catch(() => {});
+    return () => controller.abort();
+  }, [selected?.id, titleLanguage]);
   const [selectedActor, setSelectedActor] = useState<ActorSheet | null>(null);
+  const [actorWorkFilter, setActorWorkFilter] = useState("all");
   const [lastActor, setLastActor] = useState<ActorSheet | null>(null);
   const [showImport, setShowImport] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [bulkText, setBulkText] = useState("");
-  const [backupText, setBackupText] = useState("");
 
   const [user, setUser] = useState<UserAcc | null>(() => JSON.parse(localStorage.getItem("sakura_user_acc") || "null"));
   const isDeletingAccount = useRef(false);
   const profileSyncInFlight = useRef<Promise<void> | null>(null);
   const [profileReady, setProfileReady] = useState(!user);
+  const [lastProfileSync, setLastProfileSync] = useState<{ uid: string; time: number }>();
 const loadedProfileUid = useRef<string | null>(null);
   const dbFetch = async (path: string, options: RequestInit = {}) => {
   if (!user) {
@@ -247,6 +308,9 @@ const loadedProfileUid = useRef<string | null>(null);
   const [chatMsgs, setChatMsgs] = useState<ChatMsg[]>([]);
   const [chatUser, setChatUser] = useState(() => localStorage.getItem("sakura_chat_user") || "");
   const [chatText, setChatText] = useState("");
+  const discussionSession = useRef(0);
+  const sendingDiscussionSession = useRef<number | null>(null);
+  const [sendingChat, setSendingChat] = useState(false);
   const [chatEp, setChatEp] = useState("Generale");
   const [chatSpoiler, setChatSpoiler] = useState(false);
   const [revealedIds, setRevealedIds] = useState<string[]>([]);
@@ -268,7 +332,9 @@ const loadedProfileUid = useRef<string | null>(null);
   const [secretFolders, setSecretFolders] = useState<string[]>(() => JSON.parse(localStorage.getItem("sakura_secret_folders") || "[]"));
   const [communityView, setCommunityView] = useState<"feed" | "stories" | "messages" | "fans">("feed");
   const [fanQuery, setFanQuery] = useState("");
+  const [clubFilter, setClubFilter] = useState("");
   const [savedFeed, setSavedFeed] = useState(false);
+  const [reportTarget, setReportTarget] = useState<ReportTarget>();
   const [postMenu, setPostMenu] = useState<string | null>(null);
   const [communityNotice, setCommunityNotice] = useState("");
   const [communityPreferences, setCommunityPreferences] = useState<{ uid: string; saved: string[]; hidden: string[]; seen: string[] } | null>(null);
@@ -279,6 +345,11 @@ const loadedProfileUid = useRef<string | null>(null);
     hidden: readCommunityPreference(`sakura:community:${preferenceUid}:hidden`),
     seen: readCommunityPreference(`sakura:community:${preferenceUid}:seen`),
   };
+  const [readReplies, setReadReplies] = useState<{ uid: string; ids: string[] }>();
+  const [communityReplyTarget, setCommunityReplyTarget] = useState<Record<string, string>>({});
+  const replyReadKey = `sakura:community:${preferenceUid}:read-replies`;
+  const replyReadIds = readReplies?.uid === preferenceUid ? readReplies.ids : readCommunityPreference(replyReadKey);
+  const communityFetch = useRef<AbortController | null>(null);
   const sharedPost = useRef(new URLSearchParams(location.search).get("post"));
 
   function toggleCommunityPreference(field: "saved" | "hidden" | "seen", value: string) {
@@ -304,16 +375,19 @@ const loadedProfileUid = useRef<string | null>(null);
   }, [user?.uid]);
 
   useEffect(() => {
-    if (nav !== "Community" || communityFeedStatus !== "ready" || !sharedPost.current) return;
+    if (nav !== "Community" || communityView !== "feed" || savedFeed || clubFilter || communityFeedStatus !== "ready" || !sharedPost.current) return;
     const post = document.getElementById(`community-post-${sharedPost.current}`);
     sharedPost.current = null;
     if (post) post.scrollIntoView({ block: "start" });
     else setCommunityNotice("Il post condiviso non è disponibile.");
-  }, [communityFeedStatus, nav]);
+  }, [communityFeedStatus, nav, communityView, savedFeed, clubFilter, openCommunityComments]);
 
 
 const [communityPostText, setCommunityPostText] = useState("");
 const [composerOpen, setComposerOpen] = useState(false);
+const [clubDraft, setClubDraft] = useState("");
+const [pollDraft, setPollDraft] = useState<string>();
+const [reviewDraft, setReviewDraft] = useState<Pick<Drama, "id" | "title">>();
 const [postDramaId, setPostDramaId] = useState("");
 const postInput = useRef<HTMLTextAreaElement>(null);
 
@@ -634,6 +708,7 @@ profileSyncInFlight.current = syncTask;
 
 try {
   await syncTask;
+  if (!superseded) setLastProfileSync({ uid: user.uid, time: Date.now() });
 } finally {
   if (profileSyncInFlight.current === syncTask) {
     profileSyncInFlight.current = null;
@@ -892,6 +967,10 @@ const logoutUser = () => {
   setMyDramas([]);
   setWatchedFilms({});
   setPostDramaId("");
+  setReviewDraft(undefined);
+  setPollDraft(undefined);
+  setClubDraft("");
+  setClubFilter("");
   setComposerOpen(false);
   setTracker({});
   setListStyle({});
@@ -1041,7 +1120,7 @@ const deleteAccount = async () => {
 
 
 const openPrivateChat = async (target: any) => {
-  if (!user || !target?.uid || target.uid === user.uid) return;
+  if (!user || !target?.uid || target.uid === user.uid || preferences.hidden.includes(target.uid)) return;
 
   const participants = [user.uid, target.uid].sort();
   const conversationId = participants.join("__");
@@ -1308,15 +1387,18 @@ useEffect(() => {
     
   };
   
-const loadCommunityPosts = async () => {
+const loadCommunityPosts = async (background = false) => {
   if (!user) {
     setCommunityPosts([]);
     return;
   }
 
-  setCommunityFeedStatus("loading");
+  communityFetch.current?.abort();
+  const controller = new AbortController();
+  communityFetch.current = controller;
+  if (!background) setCommunityFeedStatus("loading");
   try {
-    const response = await dbFetch("/communityPosts.json");
+    const response = await dbFetch("/communityPosts.json", { signal: controller.signal });
     if (!response.ok) throw new Error("Caricamento non riuscito.");
 
     const data = await response.json();
@@ -1336,12 +1418,14 @@ const loadCommunityPosts = async () => {
       })
     );
 
+    if (controller.signal.aborted) return;
     posts.sort((a, b) => b.createdAt - a.createdAt);
     setCommunityPosts(posts);
     setCommunityFeedStatus("ready");
   } catch (error) {
+    if (controller.signal.aborted) return;
     console.error("Errore caricamento post:", error);
-    setCommunityFeedStatus("error");
+    setCommunityFeedStatus((current) => background && current === "ready" ? current : "error");
   }
 };
 
@@ -1382,9 +1466,15 @@ const publishCommunityPost = async () => {
   if (!user) return;
 
   const text = communityPostText.trim();
-  const linkedDrama = shareablePostDramas.find(({ id }) => String(id) === postDramaId);
+  const options = pollDraft === undefined || reviewDraft ? undefined : pollOptions(pollDraft);
+  if (options && (!text || options.length < 2 || options.length > 4 ||
+    options.some((option) => option.length > 100) || new Set(options.map((option) => option.toLocaleLowerCase("it"))).size !== options.length)) {
+    setCommunityNotice("Scrivi la domanda e inserisci da 2 a 4 opzioni diverse, di massimo 100 caratteri ciascuna.");
+    return;
+  }
+  const linkedDrama = reviewDraft || shareablePostDramas.find(({ id }) => String(id) === postDramaId);
 
-  if (!text && !communityPostImage) {
+  if (!text && (reviewDraft || !communityPostImage)) {
     alert("Scrivi qualcosa o aggiungi una foto.");
     return;
   }
@@ -1402,6 +1492,9 @@ const publishCommunityPost = async () => {
   nick: user.nick,
   avatar: avatar || user.avatar || "",
   text,
+  ...(reviewDraft ? { kind: "review" } : {}),
+  ...(communityClubs.some(([id]) => id === clubDraft) ? { club: clubDraft } : {}),
+  ...(options ? { poll: { options } } : {}),
   ...(linkedDrama ? { drama: { id: linkedDrama.id, title: linkedDrama.title } } : {}),
   imageUrl: communityPostImage,
   spoiler: communityPostSpoiler,
@@ -1418,6 +1511,11 @@ const publishCommunityPost = async () => {
     if (!response.ok) throw new Error("Pubblicazione non riuscita.");
 
     setCommunityPostText("");
+    setReviewDraft(undefined);
+    setPollDraft(undefined);
+    setClubDraft("");
+    if (clubFilter !== clubDraft) setClubFilter("");
+    setCommunityNotice("");
     setCommunityPostImage("");
     setPostDramaId("");
     setComposerOpen(false);
@@ -1495,7 +1593,9 @@ const addCommunityComment = async (post: CommunityPost) => {
   }
 
   try {
+    const replyTo = communityReplyTarget[post.id];
     const comment = {
+      ...(replyTo && post.comments?.[replyTo] ? { replyTo } : {}),
       authorUid: user.uid,
       nick: user.nick,
       avatar: avatar || user.avatar || "",
@@ -1519,6 +1619,7 @@ const addCommunityComment = async (post: CommunityPost) => {
       [post.id]: ""
     }));
 
+    setCommunityReplyTarget((current) => ({ ...current, [post.id]: "" }));
     await loadCommunityPosts();
   } catch (error) {
     console.error(error);
@@ -1793,8 +1894,12 @@ useEffect(() => {
   } else {
     setChatMsgs([]);
   }
-  return () => { chatLoadVersion.current++; };
-}, [user, selected?.id]);
+  setSendingChat(false);
+  return () => {
+    chatLoadVersion.current++;
+    discussionSession.current++;
+  };
+}, [user?.uid, selected?.id]);
   
   
   
@@ -1807,6 +1912,10 @@ const sendChat = async () => {
   }
 
   if (!selected || !chatText.trim()) return;
+  const session = discussionSession.current;
+  if (sendingDiscussionSession.current === session) return;
+  sendingDiscussionSession.current = session;
+  setSendingChat(true);
 
   const now = new Date().toLocaleTimeString([], {
     hour: "2-digit",
@@ -1844,76 +1953,61 @@ const sendChat = async () => {
       throw new Error("Invio non riuscito");
     }
 
+    if (discussionSession.current !== session) return;
     setChatText("");
     setChatSpoiler(false);
-    loadChat(selected.id);
+    void loadChat(selected.id);
   } catch (error) {
     console.error("Errore invio commento:", error);
-    alert("Non è stato possibile inviare il commento. Riprova.");
+    if (discussionSession.current === session) {
+      alert("Non è stato possibile inviare il commento. Riprova.");
+    }
+  } finally {
+    if (sendingDiscussionSession.current === session) sendingDiscussionSession.current = null;
+    if (discussionSession.current === session) setSendingChat(false);
   }
 };
   
   
  
 
-const reportChatMessage = async (m: Pick<ChatMsg, "uid" | "id" | "text">, communityPost = false) => {
-  if (!user) {
-    alert("Accedi per segnalare un commento.");
-    return;
+  function openCommunityReport(target: ReportTarget) {
+    if (!user || target.uid === user.uid) return;
+    setReportTarget(target);
   }
 
-  if (m.uid === user.uid) return;
-
-  const reason = window.prompt(
-    communityPost ? "Perché vuoi segnalare questo post? (Spam, Offensivo, Spoiler, Altro)"
-      : "Perché vuoi segnalare questo commento? (Spam, Offensivo, Spoiler, Altro)"
-  );
-
-  if (!reason?.trim()) return;
-
-  const reportId =
-    Date.now().toString(36) +
-    "_" +
-    Math.random().toString(36).slice(2);
-
-  try {
-    const response = await dbFetch(
-      "/reports/" + user.uid + "/" + reportId + ".json",
-      {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          reporterUid: user.uid,
-          reporterNick: user.nick,
-          reportedUid: m.uid || "",
-          ...(communityPost ? {} : { dramaId: selected?.id }),
-          messageId: m.id,
-          messageText: m.text,
-          reason: reason.trim().slice(0, 500),
-          createdAt: Date.now(),
-          status: "pending"
-        })
-      }
-    );
-
+  async function sendCommunityReport(target: ReportTarget, reason: string, details: string) {
+    if (!user || target.uid === user.uid) throw new Error("Segnalazione non disponibile.");
+    const reportId = crypto.randomUUID();
+    const response = await dbFetch(`/reports/${user.uid}/${reportId}.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        reporterUid: user.uid,
+        reporterNick: user.nick,
+        reportedUid: target.uid || "",
+        kind: target.kind,
+        ...(target.postId ? { postId: target.postId } : {}),
+        ...(target.dramaId ? { dramaId: target.dramaId } : {}),
+        messageId: target.id,
+        messageText: target.text,
+        reason: details ? `${reason} · ${details}` : reason,
+        createdAt: Date.now(),
+        status: "pending",
+      }),
+    });
     if (!response.ok) throw new Error("Invio segnalazione non riuscito.");
-
-    alert("Segnalazione inviata. Grazie per averci aiutato.");
-  } catch (error) {
-    console.error("Errore invio segnalazione:", error);
-    alert("Non è stato possibile inviare la segnalazione.");
   }
-};
-  
-  
+
   const openStoryCreator = () => {
     setStoryDramaId(myDramas[0]?.id || 0);
     setStoryCustomImg("");
     setShowStoryCreator(true);
   };
 
+  const visibleInbox = privateInbox.filter(({ otherUid }) => !preferences.hidden.includes(otherUid));
   const visiblePosts = communityPosts.filter((post) => !preferences.hidden.includes(post.authorUid) &&
-    (!savedFeed || preferences.saved.includes(post.id)));
+    (!savedFeed || preferences.saved.includes(post.id)) && (!clubFilter || post.club === clubFilter));
   const fanSearch = normalizeFanSearch(fanQuery.trim().replace(/^@/, ""));
   const visibleFans = communityUsers.filter((fan) => !preferences.hidden.includes(fan.uid) &&
     [fan.nick, fan.username, typeof fan.nick === "string" ? fan.nick.replace(/\s+/g, "") : ""]
@@ -2103,11 +2197,13 @@ const reportChatMessage = async (m: Pick<ChatMsg, "uid" | "id" | "text">, commun
 useEffect(() => {
   if (user) {
     loadCommunity();
-    loadCommunityPosts();
+    setCommunityReplyTarget({});
+    void loadCommunityPosts();
   } else {
     setCommunityUsers([]);
     setCommunityPosts([]);
   }
+  return () => communityFetch.current?.abort();
 }, [user]);
     const translateToIt = async (txt: string): Promise<string> => {
     if (!txt || txt === "Trama non disponibile.") return txt;
@@ -2126,7 +2222,7 @@ useEffect(() => {
   const enrichDrama = async (d: Drama): Promise<Drama> => {
     try {
       const [detRes, provRes, vidRes, credRes, revRes, simRes] = await Promise.all([
-        fetch(getTmdb() + "/tv/" + d.id + "?api_key=" + TMDB_KEY + "&language=it-IT"),
+        fetch(getTmdb() + "/tv/" + d.id + "?api_key=" + TMDB_KEY + "&language=it-IT&append_to_response=content_ratings"),
         fetch(getTmdb() + "/tv/" + d.id + "/watch/providers?api_key=" + TMDB_KEY),
         fetch(getTmdb() + "/tv/" + d.id + "/videos?api_key=" + TMDB_KEY),
         fetch(getTmdb() + "/tv/" + d.id + "/credits?api_key=" + TMDB_KEY),
@@ -2138,6 +2234,10 @@ useEffect(() => {
         const det = await detRes.json();
         next.originalTitle = det.original_name || d.originalTitle;
         next.episodes = det.number_of_episodes || d.episodes || 16;
+        next.runtime = det.episode_run_time?.find((minutes: number) => minutes > 0) || d.runtime;
+        const italyRating = det.content_ratings?.results?.find((item: { iso_3166_1: string }) => item.iso_3166_1 === "IT")?.rating;
+        next.italyRating = typeof italyRating === "string" && italyRating.trim() ? italyRating.trim() : d.italyRating;
+        next.broadcastStatus = det.status || d.broadcastStatus;
         next.nextAirDate = det.next_episode_to_air?.air_date;
         next.nextEpNum = det.next_episode_to_air?.episode_number;
         if (det.overview && det.overview.trim()) {
@@ -2147,12 +2247,17 @@ useEffect(() => {
         }
         if (det.backdrop_path) next.backdrop = getImg(det.backdrop_path, "w780");
         if (Array.isArray(det.genres) && det.genres.length) next.genreIds = det.genres.map((genre: { id: number }) => genre.id);
+        if (typeof det.vote_count === "number") next.voteCount = det.vote_count;
         if (det.vote_average) next.score = Number(det.vote_average).toFixed(1);
       }
       if (provRes.ok) {
         const prov = await provRes.json();
         const it = prov.results?.IT;
-        if (it) { next.providers = it.flatrate || it.free || []; next.watchLink = it.link || ""; }
+        if (it) {
+          next.providers = (Object.keys(providerModes) as (keyof typeof providerModes)[]).flatMap((mode) =>
+            ((it[mode] || []) as Provider[]).map((provider) => ({ ...provider, mode })));
+          next.watchLink = it.link || "";
+        }
       }
       if (vidRes.ok) {
         const vid = await vidRes.json();
@@ -2161,11 +2266,11 @@ useEffect(() => {
       }
       if (credRes.ok) {
         const cred = await credRes.json();
-        next.cast = (cred.cast || []).slice(0, 6).map((c: any) => ({ id: c.id, name: c.name, profile_path: c.profile_path }));
+        next.cast = (cred.cast || []).slice(0, 6).map((c: any) => ({ id: c.id, name: c.name, profile_path: c.profile_path, character: c.character }));
       }
       if (revRes.ok) {
         const rev = await revRes.json();
-        next.reviews = (rev.results || []).slice(0, 3).map((r: any) => ({ author: r.author, content: r.content, rating: r.author_details?.rating }));
+        next.reviews = (rev.results || []).slice(0, 3).map((r: any) => ({ id: r.id, author: r.author, content: r.content, rating: r.author_details?.rating }));
       }
       if (simRes.ok) {
         const sim = await simRes.json();
@@ -2181,6 +2286,7 @@ useEffect(() => {
 
   const openActor = async (actor: CastMember) => {
     if (!actor.id) return;
+    setActorWorkFilter("all");
     actorRequest.current?.abort();
     const controller = new AbortController();
     actorRequest.current = controller;
@@ -2201,6 +2307,7 @@ useEffect(() => {
     if (!keepActor) setLastActor(null);
     setDetailArtwork({ id: d.id, url: d.backdrop || d.image });
     setSelected(d);
+    setChatText("");
     setChatEp("Generale");
     setChatSpoiler(false);
     setRevealedIds([]);
@@ -2271,28 +2378,20 @@ useEffect(() => {
     navigate("Lists");
   };
 
-  const exportBackup = () => {
-    const payload = JSON.stringify({ myDramas, tracker, folders, secretFolders, listStyle, watchedFilms });
-    setBackupText(payload);
-    navigator.clipboard?.writeText(payload);
-    alert("Backup copiato negli appunti!");
-  };
-
-  const restoreBackup = () => {
-    try {
-      const data = JSON.parse(backupText);
-      if (data.myDramas) setMyDramas(data.myDramas);
-      if (data.watchedFilms && typeof data.watchedFilms === "object" && !Array.isArray(data.watchedFilms)) {
-        const films = Object.entries(data.watchedFilms).filter(([id, title]) => /^\d+$/.test(id) && typeof title === "string");
-        setWatchedFilms({ ...watchedFilms, ...Object.fromEntries(films) });
-      }
-      if (data.tracker) setTracker(data.tracker);
-      if (data.folders) setFolders(data.folders);
-      if (data.listStyle) setListStyle(data.listStyle);
-      if (data.secretFolders) setSecretFolders(data.secretFolders);
-      alert("Lista ripristinata!");
-      setBackupText("");
-    } catch { alert("Codice backup non valido."); }
+  const restoreCollection = (data: Partial<CollectionData>, replace: boolean) => {
+    if (!profileReady) return;
+    const { myDramas: dramas, tracker: progress, folders: lists, secretFolders: hidden, listStyle: style, watchedFilms: films } = data;
+    if (dramas) setMyDramas((current) => [...new Map([...(replace ? [] : current), ...dramas.filter(({ id }) =>
+      replace || !current.some((item) => item.id === id))].map((item) => [item.id, item])).values()]);
+    if (progress) setTracker((current) => replace ? progress : { ...progress, ...current });
+    if (lists) setFolders((current) => replace ? lists : [...new Set([...current, ...lists])]);
+    if (hidden) setSecretFolders((current) => replace ? hidden : [...new Set([...current, ...hidden])]);
+    if (style) setListStyle((current) => replace ? style : {
+      order: [...new Set([...(current.order || []), ...(style.order || [])])],
+      covers: { ...style.covers, ...current.covers },
+      seasonReminders: { ...style.seasonReminders, ...current.seasonReminders },
+    });
+    if (films) setWatchedFilms((current) => replace ? films : { ...films, ...current });
   };
 
   const shareApp = () => {
@@ -2318,13 +2417,13 @@ useEffect(() => {
   };
   const inProgress = myDramas.filter((d) => {
     const progress = getP(d.id);
-    return !progress.paused && progress.watched > 0 && progress.watched < d.episodes;
+    return !progress.abandoned && !progress.paused && progress.watched > 0 && progress.watched < d.episodes;
   });
   const personal = usePersonalDrama(user?.uid || "", inProgress.slice(0, 8).map(({ id }) => id).join(","), catalogApi);
   const continueWatching = myDramas.flatMap((drama) => {
     const progress = getP(drama.id);
     const total = personal.episodeCount(drama);
-    if (progress.paused || progress.watched === 0 || progress.watched >= total) return [];
+    if (progress.abandoned || progress.paused || progress.watched === 0 || progress.watched >= total) return [];
     const watched = new Set(watchedEpisodes(progress));
     let episode = 1;
     while (watched.has(episode)) episode++;
@@ -2335,11 +2434,12 @@ useEffect(() => {
   });
   const toStart = myDramas.filter((drama) => {
     const progress = getP(drama.id);
-    return progress.watchlist && !progress.paused && progress.watched === 0;
+    return progress.watchlist && !progress.abandoned && !progress.paused && progress.watched === 0;
   });
   const totEp = myDramas.reduce((s, d) => s + getP(d.id).watched, 0);
   const completed = myDramas.filter((d) => d.episodes > 0 && getP(d.id).watched >= d.episodes);
   const doneCount = completed.length;
+  const completedRewatches = myDramas.reduce((count, drama) => count + (getP(drama.id).rewatches || 0), 0);
   const filmCount = Object.keys(watchedFilms).length;
   const shareablePostDramas = nav === "Community" ? myDramas.filter(({ id }) => {
     const assigned = getP(id).folders || [];
@@ -2351,13 +2451,26 @@ useEffect(() => {
   const inFolder = (drama: Drama, name: string) => {
     const progress = getP(drama.id);
     if (name === "Watchlist") return true;
-    if (name === "Da guardare" && !folders.includes(name)) return progress.watchlist && progress.watched === 0;
+    if (name === "Da guardare" && !folders.includes(name)) return progress.watchlist && !progress.abandoned && !progress.paused && progress.watched === 0;
     if (name === "Preferiti") return progress.favorite;
-    if (name === "In visione" && !folders.includes(name)) return progress.watched > 0 && progress.watched < drama.episodes && !progress.paused;
+    if (name === "In visione" && !folders.includes(name)) return progress.watched > 0 && progress.watched < drama.episodes && !progress.paused && !progress.abandoned;
     if (name === "Completati") return progress.watched === drama.episodes;
-    if (name === "In pausa") return progress.paused;
+    if (name === "In pausa") return progress.paused && !progress.abandoned;
+    if (name === "Abbandonati" && !folders.includes(name)) return progress.abandoned === true;
     return (progress.folders || []).includes(name);
   };
+  const actorWorks = [...(selectedActor?.details?.works || []), ...(selectedActor?.details?.otherWorks || [])];
+  const actorUpcoming = actorWorks.filter((work) => work.firstAir && work.firstAir > localDateString(new Date()))
+    .sort((a, b) => (a.firstAir || "").localeCompare(b.firstAir || ""))[0];
+  const filteredActorWorks = actorWorks.filter((work) => {
+    if (actorWorkFilter === "drama" || actorWorkFilter === "film" || actorWorkFilter === "variety") return work.format === actorWorkFilter;
+    if (actorWorkFilter === "watched" && work.format === "film") return Object.hasOwn(watchedFilms, work.id);
+    if ((actorWorkFilter === "watched" || actorWorkFilter === "saved") && work.format !== "drama") return false;
+    if (actorWorkFilter === "upcoming") return !!work.firstAir && work.firstAir > localDateString(new Date());
+    if (actorWorkFilter === "watched") return work.episodes > 0 && getP(work.id).watched >= (myDramas.find(({ id }) => id === work.id)?.episodes ?? work.episodes);
+    if (actorWorkFilter === "saved") return myDramas.some(({ id }) => id === work.id);
+    return true;
+  });
   const folderDramas = myDramas.filter((drama) => inFolder(drama, activeFolder) &&
     drama.title.toLowerCase().includes(listSearch.trim().toLowerCase()));
 
@@ -2377,7 +2490,18 @@ useEffect(() => {
   });
 
   const activeCalObj = calDays[selectedCalDay] || calDays[0];
-  const dayShows = onAirShows.filter(({ nextAirDate }) => nextAirDate === activeCalObj.iso);
+  const followedDayShows = personal.episodes.flatMap((episode) => {
+    const drama = myDramas.find(({ id }) => id === episode.id);
+    return drama && episode.air_date === activeCalObj.iso
+      ? [{ ...drama, nextAirDate: episode.air_date, nextEpNum: episode.episode_number }] : [];
+  });
+  const actorDayShows = personal.actorReleases.filter(({ drama }) => drama.firstAir === activeCalObj.iso)
+    .map(({ drama }) => drama);
+  const dayShows = [...new Map<number, Drama>([
+    ...(!calendarFollowedOnly ? onAirShows.filter(({ nextAirDate }) => nextAirDate === activeCalObj.iso) : []),
+    ...(!calendarFollowedOnly ? upcoming.filter(({ firstAir }) => firstAir === activeCalObj.iso) : []),
+    ...actorDayShows, ...followedDayShows,
+  ].map((drama) => [drama.id, drama])).values()];
 
   const subscriptions = profileReady && user ? myDramas.flatMap((drama) => {
     const dates = (getP(drama.id).folders || [])
@@ -2388,10 +2512,38 @@ useEffect(() => {
     return dates.length ? [{ id: drama.id, title: drama.title, since: dates[0] }] : [];
   }) : [];
   const reminderInbox = useSeasonReminders(user?.uid || "", subscriptions, catalogApi.loadSeasons);
+  const communityReplies = personal.reminders.community && user && communityFeedStatus === "ready"
+    ? communityPosts.filter((post) => !preferences.hidden.includes(post.authorUid)).flatMap((post) =>
+      Object.values(post.comments || {}).filter((comment) => comment.authorUid && comment.authorUid !== user.uid &&
+        !preferences.hidden.includes(comment.authorUid) && Number.isFinite(comment.createdAt) &&
+        comment.createdAt >= Date.now() - 30 * 86400000 && comment.createdAt <= Date.now() + 60000 &&
+        (post.authorUid === user.uid || !!comment.replyTo && post.comments?.[comment.replyTo]?.authorUid === user.uid))
+        .map((comment) => ({ post, comment, key: `${post.id}:${comment.id}` })))
+      .sort((a, b) => b.comment.createdAt - a.comment.createdAt) : [];
+  const unreadReplies = communityReplies.filter(({ key }) => !replyReadIds.includes(key));
+  useEffect(() => {
+    if (!user || !personal.reminders.community || nav !== "Reminders") return;
+    const refresh = () => { void loadCommunityPosts(true); };
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [user?.uid, nav, personal.reminders.community]);
+
+  function openCommunityReply(postId: string) {
+    const next = [...new Set([...replyReadIds, ...communityReplies.filter(({ post }) => post.id === postId).map(({ key }) => key)])].slice(-1000);
+    setReadReplies({ uid: preferenceUid, ids: next });
+    try { localStorage.setItem(replyReadKey, JSON.stringify(next)); } catch {}
+    sharedPost.current = postId;
+    setSavedFeed(false);
+    setClubFilter("");
+    setCommunityView("feed");
+    setOpenCommunityComments(postId);
+    navigate("Community");
+  }
   const openReminders = () => navigate("Reminders");
   useEffect(() => {
-    if (nav === "Reminders") { reminderInbox.markRead(); personal.markRead(); }
-  }, [nav, reminderInbox.unread, personal.unread]);
+    if (nav === "Reminders") { if (personal.reminders.seasons) reminderInbox.markRead(); personal.markRead(); }
+  }, [nav, reminderInbox.unread, personal.unread, personal.reminders.seasons]);
 
   if (!user) {
     return (
@@ -2536,7 +2688,7 @@ useEffect(() => {
         onToggleMusic={() => setIntroMusicEnabled((enabled) => !enabled)} />
 
       <SakuraMasthead home={nav === "Home"} onSearch={openCatalogSearch}
-        onReminders={openReminders} unreadReminders={reminderInbox.unread + personal.unread} />
+        onReminders={openReminders} unreadReminders={(personal.reminders.seasons ? reminderInbox.unread : 0) + personal.unread + unreadReplies.length} />
 
       {nav === "Home" && (
         <SakuraHome dramas={trending} loading={homeLoading} onCatalog={() => navigate("Discover")}
@@ -2544,7 +2696,7 @@ useEffect(() => {
           actorWorks={personal.actorWorks.filter(({ drama }) => drama.firstAir && drama.firstAir <= localDateString(new Date()))}
           excludedIds={new Set(myDramas.filter((drama) => {
             const progress = getP(drama.id);
-            return progress.paused || progress.watched > 0;
+            return progress.abandoned || progress.paused || progress.watched > 0;
           }).map(({ id }) => id))}
           loadEditorial={catalogApi.editorialDrama} loadMood={catalogApi.moodDramas} loadProviders={catalogApi.italianProviders}
           onSave={(drama) => { saveDrama(drama); setP(drama.id, { watchlist: true }); }}
@@ -2552,16 +2704,16 @@ useEffect(() => {
           onWatch={() => navigate("Watch")} onOpenDrama={openDrama} />
       )}
 
-      {nav === "Ost" && <SakuraOst key={user.uid} userId={user.uid} loadPoster={catalogApi.dramaPoster} />}
+      {nav === "Ost" && <SakuraOst key={`ost:${user.uid}`} userId={user.uid} loadPoster={catalogApi.dramaPoster} />}
 
       {nav === "Reminders" && (
         <>
-        <SeasonReminders inbox={reminderInbox} tracking={subscriptions.length > 0}
+        {personal.reminders.seasons && <SeasonReminders inbox={reminderInbox} tracking={subscriptions.length > 0}
           onCalendar={() => navigate("Calendar")} onOpenTitle={(id) => {
             const drama = myDramas.find((item) => item.id === id);
             if (drama) void openDrama(drama);
-          }} />
-        <section className="sk-card sk-personal-panel" aria-label="Promemoria episodi">
+          }} />}
+        {personal.reminders.episodes && <section className="sk-card sk-personal-panel" aria-label="Promemoria episodi">
           <h2>Prossimi episodi</h2>
           {personal.episodes.length ? <ul className="sk-personal-events">
             {personal.episodes.map((event) => {
@@ -2571,11 +2723,36 @@ useEffect(() => {
                 <time dateTime={event.air_date}>{event.air_date.split("-").reverse().join("/")}</time></li>;
             })}
           </ul> : <p className="sk-muted">Nessun episodio con una data disponibile. Puoi attivare i promemoria dalla scheda di un drama.</p>}
-        </section>
+        </section>}
+        {personal.reminders.actorReleases && <section className="sk-card sk-personal-panel" aria-label="Uscite degli attori seguiti">
+          <h2>Attori seguiti · prossimi 7 giorni</h2>
+          {personal.recentActorReleases.length ? <ul className="sk-personal-events">
+            {personal.recentActorReleases.map(({ drama, actor }) => <li key={drama.id}>
+              <button type="button" className="sk-sec-link" onClick={() => void openDrama(drama)}>{drama.title}</button>
+              <span>{actor} · {drama.firstAir?.split("-").reverse().join("/")}</span>
+            </li>)}
+          </ul> : <p className="sk-muted">Nessuna uscita degli attori seguiti questa settimana.</p>}
+        </section>}
+        {personal.reminders.community && <section className="sk-card sk-personal-panel" aria-label="Risposte Community">
+          <h2>Risposte Community</h2>
+          {communityFeedStatus === "loading" && <p role="status">Caricamento delle risposte…</p>}
+          {communityFeedStatus === "error" && <p role="alert">Risposte non disponibili.</p>}
+          {communityFeedStatus === "ready" && (communityReplies.length ? <ul className="sk-personal-events">
+            {communityReplies.map(({ post, comment, key }) => <li key={key}>
+              <button type="button" className="sk-sec-link" onClick={() => openCommunityReply(post.id)}>
+                {comment.nick || "Un fan"} · {post.authorUid === user.uid ? "Commento al tuo post" : "Risposta al tuo commento"}
+                {!replyReadIds.includes(key) && " · Nuovo"}
+              </button>
+              <time dateTime={new Date(comment.createdAt).toISOString()}>{new Date(comment.createdAt).toLocaleDateString("it-IT")}</time>
+            </li>)}
+          </ul> : <p className="sk-muted">Nessuna risposta negli ultimi 30 giorni.</p>)}
+        </section>}
+        {!personal.reminders.seasons && !personal.reminders.episodes && !personal.reminders.actorReleases && !personal.reminders.community &&
+          <p className="sk-muted">Tutti gli avvisi in app sono disattivati.</p>}
         </>
       )}
 
-      <DramaCatalog active={nav === "Discover"} featuredDramas={trending} followedActors={personal.followedActors} api={catalogApi} searchInput={catalogSearchInput} imageUrl={getImg}
+      <DramaCatalog key={`catalog:${user.uid}`} viewerId={user.uid} titleLanguage={titleLanguage} active={nav === "Discover"} featuredDramas={trending} followedActors={personal.followedActors} api={catalogApi} searchInput={catalogSearchInput} imageUrl={getImg}
         onOpenDrama={openDrama} onOpenActor={openActor} watchedFilms={watchedFilms} canTrackFilms={profileReady}
         onToggleFilm={(film) => setWatchedFilms((current) => {
           const updated = { ...current };
@@ -2587,7 +2764,10 @@ useEffect(() => {
       {nav === "News" && (
         <>
         <SakuraNews loadNews={catalogApi.newsPage} loadPlatforms={catalogApi.newsPlatforms} latest={latest} upcoming={upcoming} airing={onAirShows} trailers={trailers}
-          onOpenDrama={openDrama} onOpenCalendar={() => navigate("Calendar")} onOpenCatalog={() => navigate("Discover")} />
+          onOpenDrama={openDrama} onOpenCalendar={() => navigate("Calendar")} onOpenCatalog={() => navigate("Discover")}
+          isSaved={(id) => getP(id).watchlist} isFollowed={personal.followsEpisode}
+          onSave={(drama) => { saveDrama(drama); setP(drama.id, { watchlist: true }); }}
+          onFollow={(drama) => { saveDrama(drama); personal.toggleEpisode(drama.id); }} />
         {personal.actorReleases.length > 0 && <section className="sk-card sk-personal-panel" aria-labelledby="sk-actor-releases">
           <h2 id="sk-actor-releases">In arrivo con gli attori che segui</h2>
           <ul className="sk-personal-events">
@@ -2652,6 +2832,7 @@ useEffect(() => {
             <div className="sk-profile-progress">
               <div><strong>Livello {Math.floor(totEp / 16) + 1} · Sakura Fan</strong><span>{totEp % 16}/16 ep.</span></div>
               <progress max={16} value={totEp % 16} aria-label="Avanzamento al prossimo livello" />
+              <small className="sk-muted">Un livello ogni 16 episodi segnati come visti.</small>
             </div>
           </div>
           <section className="sk-profile-journey" aria-labelledby="sk-journey-title">
@@ -2661,6 +2842,7 @@ useEffect(() => {
               <div><dt>Episodi visti</dt><dd>{totEp}</dd></div>
               <div><dt>Liste personali</dt><dd>{folders.length}</dd></div>
             </dl>
+            {completedRewatches > 0 && <p className="sk-muted">Rewatch completati · {completedRewatches}</p>}
           </section>
           <div className="sk-profile-links" role="group" aria-label="Sezioni del profilo">
             <button type="button" onClick={() => { setActiveFolder(""); navigate("Lists"); }}><SakuraIcon name="lists" />Le mie liste<span aria-hidden="true">›</span></button>
@@ -2799,10 +2981,12 @@ useEffect(() => {
         <>
           <header className="sk-catalog-heading sk-secondary-heading">
             <SakuraIcon name="bell" />
-            <div><h1>Calendario On Air</h1><p>Drama asiatici in onda · {activeCalObj.dayLabel}</p></div>
+            <div><h1>Calendario delle uscite</h1><p>Programmazione e debutti · {activeCalObj.dayLabel}</p></div>
             <button className="sk-pill active" onClick={() => setSelectedCalDay(0)}>Oggi</button>
           </header>
 
+          <button type="button" className="sk-add-pill" aria-pressed={calendarFollowedOnly}
+            onClick={() => setCalendarFollowedOnly((current) => !current)}>Solo titoli e attori seguiti</button>
           <div className="sk-calendar-days" role="group" aria-label="Giorno di programmazione">
             {calDays.map((c) => (
               <button type="button" key={c.iso} aria-pressed={c.idx === selectedCalDay}
@@ -2847,23 +3031,23 @@ useEffect(() => {
                     </div>
                   </div>
                   <span style={{ background: "#fdf6f8", border: "1px solid #efd0dc", color: "#8c1d40", padding: "5px 10px", borderRadius: "99px", fontSize: "0.72rem", fontWeight: 800, flexShrink: 0 }}>
-                    {d.nextEpNum ? `Episodio ${d.nextEpNum}` : "In onda"}
+                    {d.nextEpNum ? `Episodio ${d.nextEpNum}` : d.firstAir === activeCalObj.iso ? "Debutto" : "In onda"}
                   </span>
                 </button>
               ))
             )}
           </div>
 
-          <div className="sk-sec-bar">
-            <div><h2>Prossime Uscite Stagionali</h2><p>I debutti più attesi del catalogo</p></div>
-          </div>
+          {!calendarFollowedOnly && upcoming.length > 0 && <section aria-label="Prossimi debutti">
+          <div className="sk-sec-bar"><h2>Prossimi debutti</h2></div>
           <div className="sk-carousel">
-            {latest.map((d) => (
-              <div className="sk-poster" key={d.id} onClick={() => openDrama(d)}>
-                <img src={d.image} alt={d.title} />
-              </div>
+            {upcoming.filter((drama) => drama.firstAir && drama.firstAir > localDateString(new Date())).map((d) => (
+              <button type="button" className="sk-poster" key={d.id} onClick={() => openDrama(d)}>
+                <img src={d.image} alt={d.title} loading="lazy" />
+              </button>
             ))}
           </div>
+          </section>}
         </>
       )}
       {nav === "Community" && (
@@ -2875,6 +3059,10 @@ useEffect(() => {
               <p>Condividi la tua passione per i drama</p>
             </div>
           </header>
+          <details className="sk-community-rules">
+            <summary>Regole della Community</summary>
+            <p>Rispetta gli altri fan, evita molestie e dati personali, segnala gli spoiler e indica l’episodio quando lo conosci. Usa «Segnala» per inviare un contenuto da verificare.</p>
+          </details>
           <div className="sk-community-views" role="group" aria-label="Sezioni della Community">
             {([
               ["feed", "Bacheca", "news"],
@@ -2882,7 +3070,7 @@ useEffect(() => {
               ["fans", "Fan", "heart"],
               ["messages", "Messaggi", "mail"],
             ] as const).map(([view, label, icon]) => {
-              const unread = view === "messages" && privateInbox.some((item) => (item.unreadCount ?? 0) > 0);
+              const unread = view === "messages" && visibleInbox.some((item) => (item.unreadCount ?? 0) > 0);
               return (
                 <button type="button" key={view} aria-pressed={communityView === view} onClick={() => showCommunityView(view)}
                   aria-label={view === "messages" ? (unread ? "Messaggi privati, ci sono messaggi non letti" : "Messaggi privati") : undefined}>
@@ -2955,8 +3143,25 @@ useEffect(() => {
           {communityNotice && <p className="sk-community-notice" role="status">{communityNotice}</p>}
           {communityView === "feed" && (
             <>
-              {!composerOpen && <button type="button" className="sk-community-compose-trigger" onClick={() => setComposerOpen(true)}>
-                <SakuraFlower /> A cosa stai pensando?
+              <aside className="sk-community-rules" aria-label="Domanda della settimana">
+                <strong>Domanda della settimana</strong>
+                <p>{[
+                  "Quale drama consiglieresti a chi non ne ha mai visto uno?",
+                  "Quale personaggio secondario meritava una storia tutta sua?",
+                  "Quale colonna sonora ti ha ricordato un drama dopo il finale?",
+                  "Quale drama vorresti poter rivedere per la prima volta?",
+                ][Math.floor(Date.now() / 604800000) % 4]}</p>
+              </aside>
+              <div className="sk-catalog-sections" role="group" aria-label="Club tematici">
+                <button type="button" aria-pressed={!clubFilter} onClick={() => setClubFilter("")}>Tutti i club</button>
+                {communityClubs.map(([id, label]) => <button key={id} type="button"
+                  aria-pressed={clubFilter === id} onClick={() => setClubFilter(id)}>{label}</button>)}
+              </div>
+              {!composerOpen && <button type="button" className="sk-community-compose-trigger" onClick={() => {
+                if (!communityPostText.trim() && !reviewDraft) setClubDraft(clubFilter);
+                setComposerOpen(true);
+              }}>
+                <SakuraFlower /> {reviewDraft ? "Riprendi la mini-recensione pubblica" : "A cosa stai pensando?"}
               </button>}
               <form hidden={!composerOpen} className="sk-community-composer" onSubmit={(event) => {
                 event.preventDefault();
@@ -2967,7 +3172,8 @@ useEffect(() => {
                     {avatar ? <img src={avatar} alt="" /> : <SakuraFlower />}
                   </div>
                   <div>
-                    <h2><label htmlFor="community-post-text">A cosa stai pensando?</label></h2>
+                    <h2><label htmlFor="community-post-text">{reviewDraft ? "Mini-recensione pubblica" : pollDraft !== undefined ? "Domanda del sondaggio" : "A cosa stai pensando?"}</label></h2>
+                    {reviewDraft && <p className="sk-muted">{reviewDraft.title} · Visibile nella Community dopo la pubblicazione.</p>}
                     <textarea
                       ref={postInput}
                       id="community-post-text"
@@ -2979,7 +3185,21 @@ useEffect(() => {
                     />
                   </div>
                 </div>
-                {shareablePostDramas.length > 0 && <label className="sk-community-title-picker">
+                <label className="sk-community-title-picker">Club del post
+                  <select value={clubDraft} onChange={(event) => setClubDraft(event.target.value)}>
+                    <option value="">Bacheca generale</option>
+                    {communityClubs.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                  </select>
+                </label>
+                {!reviewDraft && <button type="button" className="sk-sec-link" aria-expanded={pollDraft !== undefined}
+                  onClick={() => setPollDraft((current) => current === undefined ? "" : undefined)}>
+                  {pollDraft === undefined ? "Aggiungi sondaggio" : "Rimuovi sondaggio"}
+                </button>}
+                {!reviewDraft && pollDraft !== undefined && <label className="sk-community-title-picker">Opzioni del sondaggio
+                  <textarea className="sk-area" rows={4} maxLength={404} value={pollDraft} onChange={(event) => setPollDraft(event.target.value)}
+                    placeholder="Da 2 a 4 opzioni, una per riga" />
+                </label>}
+                {!reviewDraft && shareablePostDramas.length > 0 && <label className="sk-community-title-picker">
                   Associa un drama dalla raccolta
                   <select value={postDramaId} onChange={(event) => setPostDramaId(event.target.value)}>
                     <option value="">Nessun drama associato</option>
@@ -2995,8 +3215,17 @@ useEffect(() => {
                     <input type="checkbox" checked={communityPostSpoiler} onChange={(event) => setCommunityPostSpoiler(event.target.checked)} />
                     Spoiler
                   </label>
+                  {reviewDraft && <button type="button" className="sk-sec-link" onClick={async () => {
+                    if ((communityPostText.trim() || communityPostImage) && !await confirmAction("Eliminare la bozza della mini-recensione pubblica?")) return;
+                    setReviewDraft(undefined);
+                    setCommunityPostText("");
+                    setCommunityPostImage("");
+                    setCommunityPostSpoiler(false);
+                    setCommunityPostSpoilerEpisode("");
+                    setComposerOpen(false);
+                  }}>Annulla recensione</button>}
                   <button type="button" className="sk-sec-link" onClick={() => setComposerOpen(false)}>Chiudi</button>
-                  <button type="submit" className="sk-community-publish" disabled={communityPostLoading || (!communityPostText.trim() && !communityPostImage)}>
+                  <button type="submit" className="sk-community-publish" disabled={communityPostLoading || (!communityPostText.trim() && (Boolean(reviewDraft) || pollDraft !== undefined || !communityPostImage))}>
                     {communityPostLoading ? "Pubblicazione…" : "Pubblica"}
                   </button>
                 </div>
@@ -3021,7 +3250,7 @@ useEffect(() => {
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "18px 2px 12px" }}>
                 <h2 className="sk-community-feed-title">{savedFeed ? "Post salvati" : "Post recenti"}</h2>
                 <button type="button" className="sk-sec-link" aria-pressed={savedFeed} onClick={() => setSavedFeed(!savedFeed)}>Salvati</button>
-                <button type="button" className="sk-sec-link" onClick={loadCommunityPosts}>Aggiorna</button>
+                <button type="button" className="sk-sec-link" onClick={() => void loadCommunityPosts()}>Aggiorna</button>
               </div>
 
               {communityFeedStatus === "error" && (
@@ -3060,7 +3289,7 @@ useEffect(() => {
                           {post.authorUid === user.uid ?
                             <button type="button" onClick={() => { setPostMenu(null); void deleteCommunityPost(post); }}>Elimina post</button>
                             : <>
-                              <button type="button" onClick={() => { setPostMenu(null); void reportChatMessage({ uid: post.authorUid, id: post.id, text: post.text }, true); }}>Segnala post</button>
+                              <button type="button" onClick={() => { setPostMenu(null); openCommunityReport({ uid: post.authorUid, id: post.id, text: post.text, kind: "post", postId: post.id }); }}>Segnala post</button>
                               <button type="button" onClick={() => { setPostMenu(null); toggleCommunityPreference("hidden", post.authorUid); }}>Nascondi utente</button>
                             </>}
                         </div>}
@@ -3096,10 +3325,25 @@ useEffect(() => {
                       👀 Spoiler mostrato
                     </div>
                   )}
+                  {communityClubs.find(([id]) => id === post.club)?.[1] && <p className="sk-muted">
+                    {communityClubs.find(([id]) => id === post.club)?.[1]}
+                  </p>}
+                  {post.kind === "review" && <p className="sk-muted">Mini-recensione</p>}
                   {typeof post.drama?.title === "string" && Number.isSafeInteger(post.drama.id) && post.drama.id > 0 &&
                     <a className="sk-add-pill sk-community-linked-title" href={`https://www.themoviedb.org/tv/${post.drama.id}`}
                       target="_blank" rel="noreferrer">{post.drama.title}</a>}
                   {post.text && <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: "0 0 12px", lineHeight: 1.5 }}>{post.text}</p>}
+                  {post.poll && <CommunityPoll question={post.text} options={post.poll.options} votes={post.pollVotes} uid={user.uid}
+                    onVote={async (option) => {
+                      const response = await dbFetch(`/communityPosts/${post.id}/pollVotes/${user.uid}.json`, {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(option),
+                      });
+                      if (!response.ok) throw new Error("Voto non salvato");
+                      setCommunityPosts((current) => current.map((item) => item.id === post.id ?
+                        { ...item, pollVotes: { ...item.pollVotes, [user.uid]: option } } : item));
+                    }} />}
                   {post.imageUrl && (
                     <img src={post.imageUrl} alt="Foto del post" style={{ width: "100%", maxHeight: "420px", objectFit: "contain", borderRadius: "14px", background: "#fce8ef", marginBottom: "10px" }} />
                   )}
@@ -3122,7 +3366,7 @@ useEffect(() => {
                       <button type="button" onClick={() => void shareCommunityPost(post)}>Condividi</button>
                     </div>
                     <div id={`community-comments-${post.id}`} hidden={openCommunityComments !== post.id}>
-                      {Object.values(post.comments || {}).sort((a, b) => a.createdAt - b.createdAt).map((comment) => (
+                      {Object.values(post.comments || {}).filter((comment) => !preferences.hidden.includes(comment.authorUid)).sort((a, b) => a.createdAt - b.createdAt).map((comment) => (
                         <div key={comment.id} style={{ display: "flex", gap: "8px", marginTop: "10px", alignItems: "flex-start" }}>
                           {comment.avatar ? (
                             <img src={comment.avatar} alt="" style={{ width: "30px", height: "30px", borderRadius: "50%", objectFit: "cover" }} />
@@ -3134,9 +3378,14 @@ useEffect(() => {
                           <div style={{ background: "#fff7fa", borderRadius: "12px", padding: "8px 10px", flex: 1, minWidth: 0 }}>
                             <strong style={{ fontSize: "0.78rem" }}>{comment.nick}</strong>
                             <button type="button" className="sk-sec-link sk-community-reply" onClick={() => {
+                              setCommunityReplyTarget((current) => ({ ...current, [post.id]: comment.id }));
                               setCommunityCommentDrafts((old) => ({ ...old, [post.id]: `@${comment.nick} ${old[post.id] || ""}`.slice(0, 500) }));
                               document.getElementById(`comment-draft-${post.id}`)?.focus();
                             }}>Rispondi</button>
+                            {comment.authorUid !== user.uid && <button type="button" className="sk-sec-link sk-community-reply"
+                              onClick={() => openCommunityReport({ uid: comment.authorUid, id: comment.id, text: comment.text, kind: "post-comment", postId: post.id })}>
+                              Segnala commento
+                            </button>}
                             <p style={{ margin: "3px 0 0", fontSize: "0.84rem", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{comment.text}</p>
                           </div>
                         </div>
@@ -3145,6 +3394,7 @@ useEffect(() => {
                         <input
                           id={`comment-draft-${post.id}`}
                           aria-label="Scrivi un commento"
+          disabled={sendingChat}
                           value={communityCommentDrafts[post.id] || ""}
                           onChange={(e) => setCommunityCommentDrafts((old) => ({ ...old, [post.id]: e.target.value }))}
                           placeholder="Scrivi un commento..."
@@ -3179,13 +3429,13 @@ useEffect(() => {
                 <p className="sk-muted">Accedi per vedere i tuoi messaggi privati.</p>
               ) : privateInboxLoading ? (
                 <p className="sk-muted">Caricamento messaggi...</p>
-              ) : privateInbox.length === 0 ? (
+              ) : visibleInbox.length === 0 ? (
                 <p className="sk-muted" style={{ fontSize: "0.82rem" }}>
                   Non hai ancora conversazioni. Puoi iniziare una chat dal profilo di un'altra persona.
                 </p>
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                  {privateInbox.map((item) => (
+                  {visibleInbox.map((item) => (
                     <div className="sk-inbox-item" key={item.conversationId}>
                     <button
                       onClick={() => openPrivateChat({
@@ -3256,6 +3506,20 @@ useEffect(() => {
               <input className="sk-community-fan-search" type="search" aria-label="Cerca fan"
                 placeholder="Cerca per nome o username" value={fanQuery} onChange={(event) => setFanQuery(event.target.value)} />
               {fanQuery && <button type="button" className="sk-sec-link" onClick={() => setFanQuery("")}>Cancella ricerca fan</button>}
+              {preferences.hidden.length > 0 && <details className="sk-community-rules">
+                <summary>Utenti nascosti su questo dispositivo ({preferences.hidden.length})</summary>
+                <p>I loro contenuti e le loro chat sono nascosti nella tua app. Possono ancora contattarti.</p>
+                <ul className="sk-personal-events">
+                  {preferences.hidden.map((uid, index) => {
+                    const name = communityUsers.find((fan) => fan.uid === uid)?.nick ||
+                      communityPosts.find((post) => post.authorUid === uid)?.nick || `Utente ${index + 1}`;
+                    return <li key={uid}>
+                      <span>{name}</span>
+                      <button type="button" className="sk-sec-link" onClick={() => toggleCommunityPreference("hidden", uid)}>Mostra {name}</button>
+                    </li>;
+                  })}
+                </ul>
+              </details>}
               {preferences.hidden.length > 0 && <button type="button" className="sk-sec-link" onClick={() => {
                 try {
                   localStorage.removeItem(`sakura:community:${preferenceUid}:hidden`);
@@ -3575,8 +3839,44 @@ useEffect(() => {
             <section className="sk-card sk-theme-settings" aria-label="Aspetto">
               <h3>Aspetto</h3>
               <div role="group" aria-label="Tema Sakura">
+                <button type="button" className="sk-add-pill" aria-pressed={theme === "system"} onClick={() => setTheme("system")}>Automatico</button>
                 <button type="button" className="sk-add-pill" aria-pressed={theme === "day"} onClick={() => setTheme("day")}>Sakura Day</button>
                 <button type="button" className="sk-add-pill" aria-pressed={theme === "night"} onClick={() => setTheme("night")}>Sakura Night</button>
+              </div>
+            </section>
+
+            <section className="sk-card sk-theme-settings" aria-label="Fonti">
+              <h3>Fonti</h3>
+              <p className="sk-muted">Questa app usa l’API di TMDb e non è approvata o certificata da TMDb.</p>
+              <a className="sk-sec-link" href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">The Movie Database</a>
+            </section>
+            <section className="sk-card sk-theme-settings" aria-label="Lingua dei titoli">
+              <h3>Lingua dei titoli</h3>
+              <p className="sk-muted">Per catalogo e schede dei drama.</p>
+              <div role="group" aria-label="Preferenza per i titoli">
+                {([["international", "Internazionale"], ["italian", "Italiano se disponibile"], ["original", "Originale"]] as const)
+                  .map(([value, label]) => <button key={value} type="button" className="sk-add-pill"
+                    aria-pressed={titleLanguage === value} onClick={() => {
+                      setTitleLanguage(value);
+                      try { localStorage.setItem("sakura_title_language", value); } catch {}
+                    }}>{label}</button>)}
+              </div>
+            </section>
+            <section className="sk-card sk-theme-settings" aria-label="Accessibilità">
+              <h3>Accessibilità</h3>
+              <div role="group" aria-label="Preferenze di lettura">
+                {([["large", "Testo più grande"], ["contrast", "Contrasto elevato"], ["reduced", "Riduci animazioni"]] as const)
+                  .map(([key, label]) => <button key={key} type="button" className="sk-add-pill" aria-pressed={reading[key]}
+                    onClick={() => setReading((current) => ({ ...current, [key]: !current[key] }))}>{label}</button>)}
+              </div>
+            </section>
+
+            <section className="sk-card sk-theme-settings" aria-label="Promemoria in app">
+              <h3>Promemoria in app</h3>
+              <div role="group" aria-label="Scegli quali avvisi mostrare">
+                {([["episodes", "Nuovi episodi"], ["seasons", "Nuove stagioni"], ["actorReleases", "Uscite degli attori seguiti"], ["community", "Risposte Community"]] as const)
+                  .map(([kind, label]) => <button key={kind} type="button" className="sk-add-pill" aria-pressed={personal.reminders[kind]}
+                    onClick={() => personal.toggleReminders(kind)}>{label}</button>)}
               </div>
             </section>
 
@@ -3586,7 +3886,10 @@ useEffect(() => {
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: "0.84rem", fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis" }}>{user.email}</div>
-                    <div style={{ fontSize: "0.74rem", color: "#16a34a", fontWeight: 700 }}>Sincronizzazione attiva</div>
+                    <div style={{ fontSize: "0.74rem", color: "#16a34a", fontWeight: 700 }}>{lastProfileSync?.uid === user.uid
+                      ? `Ultimo salvataggio cloud · ${new Date(lastProfileSync.time).toLocaleString("it-IT")}`
+                      : profileReady ? "Profilo caricato dal cloud" : "Caricamento del profilo…"}
+                    </div>
                   </div>
                   <button className="sk-add-pill" onClick={logoutUser}>Esci</button>
                 </div>
@@ -3648,18 +3951,26 @@ useEffect(() => {
 
             <div className="sk-card">
               <strong style={{ display: "block", fontSize: "0.92rem", marginBottom: "6px" }}>Dati e Backup</strong>
-              <button className="sk-add-pill" style={{ width: "100%", padding: "10px", marginBottom: "8px" }} onClick={exportBackup}>Copia Backup Lista</button>
+              {profileReady && <CollectionBackup
+                current={{ myDramas, tracker, folders, secretFolders, listStyle, watchedFilms }}
+                onRestore={restoreCollection} confirm={confirmAction} />}
               <button
                 className="sk-pill"
                 style={{ width: "100%", padding: "10px", marginBottom: "8px", color: "#e63973", borderColor: "#e63973" }}
                 onClick={async () => {
-                  if (!await confirmAction("Rimuovere dalla lista i titoli importati senza copertina o con un nome non valido?")) return;
-                  const cleaned = myDramas.filter((d) => d.image && !d.title.startsWith("http") && !/^\d+\./.test(d.title));
-                  setMyDramas(cleaned);
-                  alert(`Pulizia completata! Rimaste ${cleaned.length} serie valide.`);
+                  const candidates = myDramas.filter((drama) => {
+                    const progress = getP(drama.id);
+                    return (!drama.image || /^https?:|^\d+\./i.test(drama.title)) &&
+                      !progress.watched && !progress.watchedSpecials?.length && !progress.favorite && !progress.paused && !progress.abandoned && !progress.rating &&
+                      !progress.note && !progress.privateReview && !progress.folders?.length;
+                  });
+                  if (!candidates.length) { alert("Nessun titolo da pulire."); return; }
+                  if (!await confirmAction(`Rimuovere ${candidates.length} ${candidates.length === 1 ? "titolo" : "titoli"} senza copertina o con un nome non valido? I titoli con progressi, note, voti, preferiti o liste personali sono esclusi.`)) return;
+                  const ids = new Set(candidates.map(({ id }) => id));
+                  setMyDramas((current) => current.filter(({ id }) => !ids.has(id)));
                 }}
               >
-                Pulisci titoli importati male (senza foto)
+                Controlla titoli importati da pulire
               </button>
                               
                   
@@ -3667,23 +3978,30 @@ useEffect(() => {
                   className="sk-pill"
                   style={{ width: "100%", justifyContent: "center", marginTop: "8px", marginBottom: "8px", color: "#9f1239", borderColor: "#9f1239" }}
                   onClick={async () => {
-                    const wlCount = myDramas.filter((d) => (getP(d.id).watched || 0) === 0).length;
-                    if (wlCount === 0) {
-                      alert("La tua Watchlist è già vuota!");
-                      return;
-                    }
-                    if (!await confirmAction(`Vuoi cancellare tutti i ${wlCount} titoli dalla Watchlist? I Completati e le serie già iniziate resteranno intatti.`)) return;
-                    const kept = myDramas.filter((d) => (getP(d.id).watched || 0) > 0);
-                    setMyDramas(kept);
-                    alert("Watchlist svuotata! I tuoi Completati e le serie iniziate sono rimasti intatti.");
+                    const candidates = toStart.filter(({ id }) => {
+                      const progress = getP(id);
+                      return !progress.favorite && !progress.folders?.length && !progress.rating && !progress.note && !progress.privateReview;
+                    });
+                    if (!candidates.length) { alert("Nessun titolo da rimuovere da Da iniziare."); return; }
+                    if (!await confirmAction(`Rimuovere ${candidates.length} ${candidates.length === 1 ? "titolo" : "titoli"} da Da iniziare? Restano in raccolta e conservano i propri dati.`)) return;
+                    setTracker((current) => {
+                      const next = { ...current };
+                      for (const { id } of candidates) {
+                        const progress = current[id];
+                        if (progress?.watchlist && !progress.watched && !progress.paused && !progress.favorite &&
+                          !progress.folders?.length && !progress.rating && !progress.note && !progress.privateReview) {
+                          next[id] = { ...progress, watchlist: false };
+                        }
+                      }
+                      return next;
+                    });
                   }}
                 >
-                  🗑️ Svuota tutta la Watchlist
+                  Svuota Da iniziare
                 </button>
               
               
-              <textarea className="sk-area" style={{ minHeight: "52px" }} placeholder="Incolla qui un codice backup..." value={backupText} onChange={(e) => setBackupText(e.target.value)} />
-              {backupText && <button className="sk-add-pill" onClick={restoreBackup}>Ripristina ora</button>}
+
             </div>
 
             <div className="sk-set-row" onClick={() => { setShowSettings(false); setShowPrivacy(true); }}>
@@ -3722,7 +4040,9 @@ useEffect(() => {
                 onClick={() => personal.toggleActor(selectedActor.id, selectedActor.name)}>
                 {personal.followedActors.some(({ id }) => id === selectedActor.id) ? "Attore seguito" : "Segui attore"}
               </button>
-              {selectedActor.details?.also_known_as?.length ? <p className="sk-muted">{selectedActor.details.also_known_as.slice(0, 3).join(" · ")}</p> : null}
+              {selectedActor.details?.also_known_as?.length ? <p className="sk-muted">Altri nomi · {selectedActor.details.also_known_as.slice(0, 3).join(" · ")}</p> : null}
+              {actorWorks.length > 0 && <p className="sk-muted">Conosciuto per · {actorWorks.slice(0, 3).map(({ title }) => title).join(" · ")}</p>}
+              {actorUpcoming && <p className="sk-muted">In arrivo · {actorUpcoming.title} · {actorUpcoming.firstAir?.split("-").reverse().join("/")}</p>}
               {selectedActor.details?.place_of_birth && <p className="sk-muted">{selectedActor.details.place_of_birth}</p>}
               {selectedActor.details?.birthday && <p className="sk-muted">Data di nascita · <time dateTime={selectedActor.details.birthday}>
                 {selectedActor.details.birthday.split("-").reverse().join("/")}
@@ -3734,17 +4054,39 @@ useEffect(() => {
               <summary>Biografia</summary>
               <p>{selectedActor.details.biography}</p>
             </details>}
-            {selectedActor.status === "ready" && <h3 className="sk-drama-section-title">Drama asiatici</h3>}
-            {selectedActor.status === "ready" && !selectedActor.details?.works.length && <p className="sk-catalog-muted">Nessun titolo in filmografia.</p>}
+            {selectedActor.status === "ready" && <>
+              <h3 className="sk-drama-section-title">Filmografia · {actorWorks.length}</h3>
+              <div className="sk-catalog-sections" role="group" aria-label="Filtra filmografia">
+                {[["all", "Tutti"], ["drama", "Drama"], ["film", "Film"], ["variety", "Variety e talk show"], ["upcoming", "In arrivo"], ["watched", "Completati"], ["saved", "In raccolta"]].map(([value, label]) =>
+                  <button type="button" key={value} aria-pressed={actorWorkFilter === value} onClick={() => setActorWorkFilter(value)}>{label}</button>)}
+              </div>
+            </>}
+            {selectedActor.status === "ready" && !filteredActorWorks.length && <p className="sk-catalog-muted">Nessun titolo per questo filtro.</p>}
             <div className="sk-grid3">
-              {selectedActor.details?.works.map((w) => (
-                <button type="button" className="sk-actor-work" key={w.id}
-                  onClick={() => { setLastActor(selectedActor); setSelectedActor(null); void openDrama(w, true); }}>
-                  <span className="sk-grid-item">{w.image && <img src={w.image} alt="" loading="lazy" />}</span>
-                  <span className="sk-grid-title">{w.title}</span>
-                  {(w.character || w.firstAir) && <small className="sk-actor-role">{[w.character, w.firstAir?.slice(0, 4)].filter(Boolean).join(" · ")}</small>}
-                </button>
-              ))}
+              {filteredActorWorks.map((work) => {
+                const stored = work.format === "drama" ? myDramas.find(({ id }) => id === work.id) : undefined;
+                const watched = work.format === "film" ? Object.hasOwn(watchedFilms, work.id) : !!stored && inFolder(stored, "Completati");
+                const content = <>
+                  <span className="sk-grid-item">{work.image && <img src={work.image} alt="" loading="lazy" />}</span>
+                  <span className="sk-grid-title">{work.title}</span>
+                  <small className="sk-actor-role">{[
+                    work.format === "film" ? "Film" : work.format === "variety" ? "Variety / talk show" : "Drama",
+                    work.character, work.firstAir?.slice(0, 4), watched ? "Completato" : stored ? "In raccolta" : "",
+                  ].filter(Boolean).join(" · ")}</small>
+                </>;
+                if (work.format !== "drama") return <a className="sk-actor-work" key={`${work.format}:${work.id}`}
+                  href={`https://www.themoviedb.org/${work.format === "film" ? "movie" : "tv"}/${work.id}`}
+                  target="_blank" rel="noreferrer">{content}</a>;
+                return <div key={`drama:${work.id}`} className="sk-actor-work-tile">
+                  <button type="button" className="sk-actor-work"
+                    onClick={() => { setLastActor(selectedActor); setSelectedActor(null); void openDrama(work, true); }}>
+                    {content}
+                  </button>
+                  {!stored && <button type="button" className="sk-add-pill"
+                    aria-label={`Salva ${work.title} in Da iniziare`}
+                    onClick={() => { saveDrama(work); setP(work.id, { watchlist: true }); }}>Salva</button>}
+                </div>;
+              })}
             </div>
           </div>
         </div>
@@ -3895,7 +4237,7 @@ useEffect(() => {
             <div style={{ paddingTop: "56px" }}>
               <h2 style={{ marginBottom: "6px" }}>Importa Lista con Locandine</h2>
               <p className="sk-muted">Incolla titoli (uno per riga) o il testo condiviso da Sofa Time: scarico locandina, trama ed episodi.</p>
-              <textarea className="sk-area" placeholder={"Goblin\nVincenzo\nDemon Slayer"} value={bulkText} onChange={(e) => setBulkText(e.target.value)} />
+              <textarea className="sk-area" placeholder={"Goblin\nVincenzo\nCrash Landing on You"} value={bulkText} onChange={(e) => setBulkText(e.target.value)} />
               <button className="sk-btn-main" onClick={handleBulkImport}>{loading ? "Scarico catalogo..." : "Importa tutti"}</button>
             </div>
           </div>
@@ -3911,8 +4253,8 @@ useEffect(() => {
             <div style={{ paddingTop: "56px" }}>
               <h2 style={{ fontSize: "1.2rem", marginBottom: "12px" }}>Informativa sulla Privacy</h2>
               <p className="sk-muted" style={{ lineHeight: 1.55 }}>
-                <strong>1. Dati raccolti:</strong> SAKURA K-DRAMA raccoglie esclusivamente l'indirizzo email, il nickname e l'immagine profilo scelti volontariamente dall'utente per sincronizzare le liste di visione su Google Firebase.<br /><br />
-                <strong>2. Contenuti e Chat:</strong> I commenti pubblicati nelle discussioni sono visibili agli altri utenti. È vietato pubblicare contenuti offensivi o spoiler non segnalati.<br /><br />
+                <strong>1. Dati raccolti:</strong> Sakura Universe usa Firebase per l’account e per sincronizzare il profilo e i dati della raccolta, come liste, progressi, voti e note private.<br /><br />
+                <strong>2. Contenuti e Chat:</strong> Post, mini-recensioni pubbliche e commenti sono visibili agli altri utenti della Community. La mini-recensione privata è salvata nel profilo privato. I messaggi delle chat sono salvati per i partecipanti.<br /><br />
                 <strong>3. Cancellazione dati:</strong> L'utente può eliminare in qualsiasi momento il proprio account e tutti i dati associati tramite il pulsante "Elimina definitivamente account e dati" nelle Impostazioni.<br /><br />
                 <strong>4. Fonte Catalogo:</strong> I dati e le locandine dei titoli del catalogo sono forniti tramite API ufficiale TMDb (The Movie Database).
               </p>
@@ -3939,9 +4281,16 @@ useEffect(() => {
               {selected.image && <img className="sk-drama-title-poster" src={selected.image} alt=""
                 onError={(event) => { event.currentTarget.hidden = true; }} />}
               <div>
-              <h2 id="sk-drama-title">{selected.title}</h2>
-              {selected.originalTitle && selected.originalTitle !== selected.title && <p lang="und">{selected.originalTitle}</p>}
-              <p>{[selected.firstAir?.slice(0, 4), selected.country, `${selected.episodes} ep.`, selected.score ? `★ ${selected.score}` : ""].filter(Boolean).join(" · ")}</p>
+              <h2 id="sk-drama-title">{displayedDramaTitle}</h2>
+              {selected.originalTitle && selected.originalTitle !== displayedDramaTitle && <p>{selected.originalTitle}</p>}
+              <p>{[selected.firstAir?.slice(0, 4), selected.country, `${selected.episodes} ep.`].filter(Boolean).join(" · ")}</p>
+              {selected.score && <p>TMDb · {selected.score}/10{selected.voteCount !== undefined ? ` · ${selected.voteCount.toLocaleString("it-IT")} voti` : ""}</p>}
+              {(selected.runtime || selected.broadcastStatus || selected.italyRating) && <p>{[
+                selected.runtime ? `${selected.runtime} min/ep.` : "",
+                selected.italyRating ? `Classificazione Italia · ${selected.italyRating}` : "",
+                ({ "Returning Series": "In corso", "Ended": "Concluso", "Canceled": "Cancellato",
+                  "In Production": "In produzione", "Planned": "In arrivo" } as Record<string, string>)[selected.broadcastStatus || ""],
+              ].filter(Boolean).join(" · ")}</p>}
               </div>
             </header>
           </div>
@@ -3955,7 +4304,6 @@ useEffect(() => {
                 onClick={() => { saveDrama(selected); setP(selected.id, (progress) => ({ favorite: !progress.favorite })); }}>Preferiti</button>
               <button type="button" className="sk-drama-link" aria-pressed={personal.followsEpisode(selected.id)}
                 onClick={() => { saveDrama(selected); personal.toggleEpisode(selected.id); }}>Promemoria episodi</button>
-              {selected.watchLink && <a className="sk-drama-link" href={selected.watchLink} target="_blank" rel="noreferrer">Dove vederlo in Italia</a>}
               {selected.trailerKey && <a className="sk-drama-link" href={`https://www.youtube.com/watch?v=${encodeURIComponent(selected.trailerKey)}`}
                 target="_blank" rel="noreferrer">Guarda il trailer</a>}
             </div>
@@ -3976,24 +4324,27 @@ useEffect(() => {
                 <h3 className="sk-drama-section-title">Dove vederlo in Italia</h3>
                 {selected.watchLink && (
                   <a href={selected.watchLink} target="_blank" rel="noreferrer" className="sk-drama-inline-link">
-                    Dove vedere
+                    Disponibilità su TMDb
                   </a>
                 )}
               </div>
               {selected.providers && selected.providers.length > 0 ? (
                 <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "8px" }}>
                   {selected.providers.map((pr) => (
-                    <div key={pr.provider_name} style={{ display: "flex", alignItems: "center", gap: "6px", background: "#fdf6f8", border: "1px solid #efd0dc", padding: "5px 10px", borderRadius: "99px" }}>
+                    <div key={`${pr.provider_name}:${pr.mode || ""}`} style={{ display: "flex", alignItems: "center", gap: "6px", background: "#fdf6f8", border: "1px solid #efd0dc", padding: "5px 10px", borderRadius: "99px" }}>
                       {pr.logo_path && <img src={getImg(pr.logo_path, "w92")} alt={pr.provider_name} style={{ width: "20px", height: "20px", borderRadius: "50%" }} />}
-                      <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#1f171b" }}>{pr.provider_name}</span>
+                      <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#1f171b" }}>{pr.provider_name}{pr.mode ? ` · ${providerModes[pr.mode]}` : ""}</span>
                     </div>
                   ))}
                 </div>
               ) : (
                 <p style={{ fontSize: "0.76rem", color: "#7a5c68", marginBottom: "8px" }}>Disponibilità in streaming non segnalata per l’Italia.</p>
               )}
-              <div className="sk-drama-provider-links" id="sk-drama-ost" tabIndex={-1}>
+              <div className="sk-drama-provider-links">
                 <a className="sk-drama-link" href={`https://www.viki.com/search?q=${encodeURIComponent(selected.title)}`} target="_blank" rel="noreferrer">Cerca su Viki</a>
+              </div>
+              <h3 className="sk-drama-section-title" id="sk-drama-ost" tabIndex={-1}>Colonna sonora</h3>
+              <div className="sk-drama-provider-links">
                 <a className="sk-drama-link" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(selected.title + " OST full playlist")}`} target="_blank" rel="noreferrer">OST su YouTube</a>
                 <a className="sk-drama-link" href={`https://open.spotify.com/search/${encodeURIComponent(selected.title + " OST")}`} target="_blank" rel="noreferrer">OST su Spotify</a>
               </div>
@@ -4010,6 +4361,7 @@ useEffect(() => {
                         onError={(event) => { event.currentTarget.hidden = true; }} /> : <SakuraIcon name="profile" />}
                     </span>
                     {actor.name}
+                    {actor.character && <small className="sk-actor-role">{actor.character}</small>}
                   </button>
                 ))}
               </div>
@@ -4017,7 +4369,7 @@ useEffect(() => {
 
                         <div className="sk-card" style={{ padding: "14px", borderRadius: "24px", marginBottom: "12px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
-                <h3 className="sk-drama-section-title">Voto e reazione</h3>
+                <h3 className="sk-drama-section-title">Il tuo voto su 5 cuori</h3>
                 <div style={{ display: "flex", gap: "5px" }}>
                   {[1, 2, 3, 4, 5].map((star) => (
                     <button
@@ -4077,9 +4429,16 @@ useEffect(() => {
                 <button type="button" className="sk-drama-link" aria-pressed={getP(selected.id).paused}
                   onClick={() => {
                     if (!getP(selected.id).paused) saveDrama(selected);
-                    setP(selected.id, (progress) => ({ paused: !progress.paused }));
+                    setP(selected.id, (progress) => ({ paused: !progress.paused, abandoned: false }));
                   }}>
                   {getP(selected.id).paused ? "Riprendi visione" : "Metti in pausa"}
+                </button>
+                <button type="button" className="sk-drama-link" aria-pressed={!!getP(selected.id).abandoned}
+                  onClick={() => {
+                    saveDrama(selected);
+                    setP(selected.id, (progress) => ({ abandoned: !progress.abandoned, paused: false }));
+                  }}>
+                  {getP(selected.id).abandoned ? "Togli da Abbandonati" : "Sposta in Abbandonati"}
                 </button>
                 {myDramas.some((drama) => drama.id === selected.id) && (
                   <button type="button" className="sk-drama-link" onClick={() => {
@@ -4152,6 +4511,93 @@ useEffect(() => {
               </div>
             </div>
 
+            <SeasonEpisodes key={selected.id} id={selected.id} watched={watchedEpisodes(getP(selected.id))}
+              watchedSpecials={getP(selected.id).watchedSpecials || []}
+              loadSeasons={catalogApi.loadSeasons} loadEpisodes={catalogApi.loadSeasonEpisodes}
+              onToggle={(episode) => toggleEpisode(selected, episode)}
+              onToggleSpecial={(episode) => {
+                saveDrama(selected);
+                setP(selected.id, (progress) => {
+                  const specials = progress.watchedSpecials || [];
+                  return { watchedSpecials: specials.includes(episode) ? specials.filter((item) => item !== episode) : [...specials, episode] };
+                });
+              }}
+              onDiscuss={(episode) => {
+                setChatEp(`Ep. ${episode}`);
+                const discussion = document.getElementById("sk-drama-fan");
+                discussion?.scrollIntoView({ block: "start" });
+                discussion?.focus({ preventScroll: true });
+              }} />
+
+            {(() => {
+              const progress = getP(selected.id);
+              const rewatch = progress.rewatch;
+              const episodeCount = selected.episodes;
+              if (!rewatch && (episodeCount < 1 || progress.watched < episodeCount)) return null;
+              const changeRewatch = (change: number) => setP(selected.id, (current) => current.rewatch && current.rewatch.watched === rewatch?.watched ? {
+                rewatch: {
+                  ...current.rewatch,
+                  watched: Math.min(current.rewatch.episodeCount, Math.max(0, current.rewatch.watched + change)),
+                },
+              } : {});
+              return <section className="sk-season-episodes" aria-label="Rewatch">
+                <h3 className="sk-drama-section-title">Rewatch</h3>
+                {progress.rewatches ? <p className="sk-muted">Rewatch completati · {progress.rewatches}</p> : null}
+                {!rewatch ? <button type="button" className="sk-add-pill"
+                  onClick={() => {
+                    saveDrama(selected);
+                    setP(selected.id, (current) => current.rewatch ? {} : { rewatch: { watched: 0, episodeCount } });
+                  }}>
+                  Inizia rewatch
+                </button> : <>
+                  <p>{rewatch.watched} di {rewatch.episodeCount} episodi rivisti</p>
+                  <div className="sk-season-actions">
+                    {rewatch.watched < rewatch.episodeCount ? <button type="button" className="sk-add-pill" onClick={() => changeRewatch(1)}>
+                      Segna rivisto episodio {rewatch.watched + 1}
+                    </button> : <button type="button" className="sk-catalog-button" onClick={() => setP(selected.id, (current) =>
+                      current.rewatch && current.rewatch.watched === current.rewatch.episodeCount
+                        ? { rewatch: undefined, rewatches: (current.rewatches || 0) + 1 } : {})}>
+                      Completa rewatch
+                    </button>}
+                    {rewatch.watched > 0 && <button type="button" className="sk-sec-link" onClick={() => changeRewatch(-1)}>Annulla ultimo episodio rivisto</button>}
+                    <button type="button" className="sk-sec-link" onClick={async () => {
+                      if (await confirmAction("Interrompere questo rewatch? La prima visione e i rewatch completati restano nella raccolta.")) {
+                        setP(selected.id, { rewatch: undefined });
+                      }
+                    }}>Interrompi rewatch</button>
+                  </div>
+                </>}
+              </section>;
+            })()}
+
+            <label className="sk-private-review">
+              Mini-recensione privata
+              <textarea className="sk-area" maxLength={600} rows={3}
+                value={getP(selected.id).privateReview || ""}
+                onChange={(event) => {
+                  saveDrama(selected);
+                  setP(selected.id, { privateReview: event.target.value });
+                }} />
+            </label>
+            <button type="button" className="sk-sec-link" onClick={async () => {
+              if ((communityPostText.trim() || communityPostImage) &&
+                !await confirmAction("Sostituire la bozza aperta con una nuova mini-recensione pubblica?")) return;
+              setReviewDraft({ id: selected.id, title: selected.title });
+              setPollDraft(undefined);
+              setClubDraft("");
+              setClubFilter("");
+              setCommunityPostText("");
+              setCommunityPostImage("");
+              setCommunityPostSpoiler(false);
+              setCommunityPostSpoilerEpisode("");
+              setSavedFeed(false);
+              setCommunityView("feed");
+              setComposerOpen(true);
+              setSelected(null);
+              navigate("Community");
+              window.requestAnimationFrame(() => postInput.current?.focus());
+            }}>Scrivi una mini-recensione pubblica</button>
+
             <input
               className="sk-area"
               style={{ borderRadius: "16px", padding: "10px 14px", fontSize: "0.82rem", marginBottom: "12px" }}
@@ -4176,14 +4622,21 @@ useEffect(() => {
             {selected.reviews && selected.reviews.length > 0 && (
               <div style={{ marginTop: "12px", borderTop: "1px solid #efd0dc", paddingTop: "12px" }}>
                 <h3 id="sk-drama-recensioni" tabIndex={-1} className="sk-drama-section-title">Recensioni del pubblico</h3>
-                <div style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "150px", overflowY: "auto" }}>
-                  {selected.reviews.map((r, idx) => (
-                    <div key={idx} className="sk-card" style={{ padding: "9px 11px", marginBottom: 0 }}>
-                      <div style={{ fontSize: "0.74rem", fontWeight: 800, color: "#8c1d40", marginBottom: "3px" }}>
-                        {r.author} {r.rating ? `· ★ ${r.rating}` : ""}
-                      </div>
-                      <p style={{ fontSize: "0.78rem", lineHeight: 1.4, color: "#4a353e" }}>{r.content.length > 220 ? r.content.slice(0, 220) + "..." : r.content}</p>
-                    </div>
+                <p className="sk-muted">Recensioni da TMDb, in lingua originale. Possono contenere spoiler.</p>
+                <div className="sk-external-reviews" key={selected.id}>
+                  {selected.reviews.map((review, index) => (
+                    <details key={review.id || index} className="sk-card sk-external-review">
+                      <summary>
+                        <span>{review.author}{review.rating != null ? ` · ${review.rating}/10` : ""}</span>
+                        <span className="sk-external-review-open">Leggi tutto</span>
+                        <span className="sk-external-review-close">Chiudi</span>
+                      </summary>
+                      <p>{review.content}</p>
+                      {review.id && /^[a-z0-9]+$/i.test(review.id) && (
+                        <a className="sk-sec-link" href={`https://www.themoviedb.org/review/${review.id}`}
+                          target="_blank" rel="noopener noreferrer">Apri su TMDb</a>
+                      )}
+                    </details>
                   ))}
                 </div>
               </div>
@@ -4209,13 +4662,13 @@ useEffect(() => {
   ) : (
     <>
       <div style={{ display: "flex", gap: "6px", marginBottom: "6px" }}>
-        <input
-          className="sk-area"
-          style={{ marginBottom: 0, padding: "7px 10px", fontSize: "0.8rem" }}
-          value={user.nick}
-          readOnly
-        />
+        <div className="sk-discussion-identity">
+          {avatar || user.avatar ? <img src={avatar || user.avatar} alt="" /> : <SakuraFlower />}
+          <span>Commenti come <strong>{user.nick}</strong></span>
+        </div>
         <select
+          aria-label="Episodio della discussione"
+          disabled={sendingChat}
           value={chatEp}
           onChange={(e) => setChatEp(e.target.value)}
           style={{ background: "#fdf6f8", color: "#1f171b", border: "1px solid #efd0dc", borderRadius: "12px", padding: "0 8px", fontSize: "0.78rem", fontWeight: 700 }}
@@ -4231,34 +4684,39 @@ useEffect(() => {
         <input
           className="sk-area"
           style={{ marginBottom: 0, padding: "8px 12px", fontSize: "0.82rem" }}
-          placeholder="Scrivi un commento..."
+          aria-label="Scrivi un commento"
+          disabled={sendingChat}
+          placeholder="Scrivi un commento…"
           value={chatText}
           onChange={(e) => setChatText(e.target.value)}
         />
         <button
+          aria-pressed={chatSpoiler}
+          disabled={sendingChat}
           onClick={() => setChatSpoiler(!chatSpoiler)}
           className={`sk-pill ${chatSpoiler ? "active" : ""}`}
           style={{ padding: "0 10px" }}
         >
           {chatSpoiler ? "Spoiler ON" : "Spoiler"}
         </button>
-        <button className="sk-add-pill" onClick={sendChat}>Invia</button>
+        <button className="sk-add-pill" disabled={sendingChat || !chatText.trim()} onClick={sendChat}>{sendingChat ? "Invio…" : "Invia"}</button>
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "180px", overflowY: "auto" }}>
-        {chatMsgs.length === 0 ? (
+        {chatMsgs.every((message) => preferences.hidden.includes(message.uid || "")) ? (
           <p className="sk-muted" style={{ fontSize: "0.78rem" }}>
             Nessun commento ancora. Scrivi il primo.
           </p>
-        ) : chatMsgs.map((m) => {
-          const isHidden = m.spoiler && !revealedIds.includes(m.id);
+        ) : chatMsgs.filter((message) => !preferences.hidden.includes(message.uid || "")).map((m) => {
+          const episode = Number(/^Ep\. (\d+)$/.exec(m.ep)?.[1]);
+          const ahead = Number.isSafeInteger(episode) && episode > 0 && !watchedEpisodes(getP(selected.id)).includes(episode);
+          const isHidden = m.uid !== user.uid && (m.spoiler || ahead) && !revealedIds.includes(m.id);
           const isMine = m.uid === user.uid;
           const msgAv = m.avatar || "";
 
           return (
             <div
               key={m.id}
-              onClick={() => isHidden && setRevealedIds([...revealedIds, m.id])}
               className="sk-card"
               style={{ padding: "9px 11px", marginBottom: 0, cursor: isHidden ? "pointer" : "default" }}
             >
@@ -4329,7 +4787,7 @@ useEffect(() => {
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        reportChatMessage(m);
+                        openCommunityReport({ uid: m.uid, id: m.id, text: m.text, kind: "drama-comment", dramaId: selected.id });
                       }}
                       style={{ background: "none", border: "none", color: "#b45309", cursor: "pointer", fontSize: "0.7rem" }}
                     >
@@ -4340,9 +4798,10 @@ useEffect(() => {
               </div>
 
               {isHidden ? (
-                <div style={{ fontSize: "0.78rem", color: "#e63973", fontWeight: 700 }}>
-                  Contiene spoiler ({m.ep}) — Tocca per leggere
-                </div>
+                <button type="button" className="sk-add-pill"
+                  onClick={() => setRevealedIds((current) => [...current, m.id])}>
+                  Mostra commento con possibili spoiler ({m.ep})
+                </button>
               ) : (
                 <p style={{ fontSize: "0.82rem", lineHeight: 1.4, color: "#1f171b" }}>
                   {m.text}
@@ -4356,105 +4815,6 @@ useEffect(() => {
   )}
 </div>
             
-                <button onClick={() => setChatSpoiler(!chatSpoiler)} className={`sk-pill ${chatSpoiler ? "active" : ""}`} style={{ padding: "0 10px" }}>
-                  {chatSpoiler ? "Spoiler ON" : "Spoiler"}
-                </button>
-                <button className="sk-add-pill" onClick={sendChat}>Invia</button>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: "8px", maxHeight: "180px", overflowY: "auto" }}>
-                {chatMsgs.length === 0 ? <p className="sk-muted" style={{ fontSize: "0.78rem" }}>Nessun commento ancora. Scrivi il primo.</p> : chatMsgs.map((m) => {
-                  const isHidden = m.spoiler && !revealedIds.includes(m.id);
-const isMine = !!user && m.uid === user.uid;
-          
-                  const msgAv = m.avatar || "";
-                  return (
-                    <div key={m.id} onClick={() => isHidden && setRevealedIds([...revealedIds, m.id])} className="sk-card" style={{ padding: "9px 11px", marginBottom: 0, cursor: isHidden ? "pointer" : "default" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.72rem", color: "#8c1d40", marginBottom: "4px" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                          {msgAv.startsWith("data:") && <img src={msgAv} alt="" style={{ width: "20px", height: "20px", borderRadius: "50%", objectFit: "cover" }} />}
-                          <strong>{m.user} · {m.ep}</strong>
-                        </div>
-                        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                          <span style={{ color: "#7a5c68" }}>{m.time}</span>
-                                              {isMine ? (
-                      <>
-                        <button
-                          onClick={async (e) => {
-                            e.stopPropagation();
-                            const ed = window.prompt("Modifica commento:", m.text)?.trim();
-                            if (!ed || !user || m.uid !== user.uid) return;
-
-                            try {
-                              const response = await dbFetch(
-                                "/chats/" + selected.id + "/" + m.id + ".json",
-                                {
-                                  method: "PATCH",
-                                  headers: { "Content-Type": "application/json" },
-                                  body: JSON.stringify({ text: ed })
-                                }
-                              );
-                              if (!response.ok) throw new Error();
-                              loadChat(selected.id);
-                            } catch {
-                              alert("Non è stato possibile modificare il commento.");
-                            }
-                          }}
-                          style={{ background: "none", border: "none", color: "#e63973", cursor: "pointer", fontSize: "0.7rem" }}
-                        >
-                          Modifica
-                        </button>
-
-                        <button
-                          onClick={async (e) => {
-                            e.stopPropagation();
-                            if (!user || m.uid !== user.uid) return;
-                            if (!await confirmAction("Vuoi eliminare questo commento?")) return;
-
-                            try {
-                              const response = await dbFetch(
-                                "/chats/" + selected.id + "/" + m.id + ".json",
-                                { method: "DELETE" }
-                              );
-                              if (!response.ok) throw new Error();
-                              loadChat(selected.id);
-                            } catch {
-                              alert("Non è stato possibile eliminare il commento.");
-                            }
-                          }}
-                          style={{ background: "none", border: "none", color: "#dc2626", cursor: "pointer", fontSize: "0.7rem" }}
-                        >
-                          Elimina
-                        </button>
-                      </>
-                    ) : null}
- {user && !isMine && m.uid ? (
-  <button
-    onClick={(e) => {
-      e.stopPropagation();
-      reportChatMessage(m);
-    }}
-    style={{
-      background: "none",
-      border: "none",
-      color: "#b45309",
-      cursor: "pointer",
-      fontSize: "0.7rem"
-    }}
-  >
-    Segnala
-  </button>
-) : null}                         
-                        </div>
-                      </div>
-                      {isHidden ? (
-                        <div style={{ fontSize: "0.78rem", color: "#e63973", fontWeight: 700 }}>Contiene spoiler ({m.ep}) — Tocca per leggere</div>
-                      ) : (
-                        <p style={{ fontSize: "0.82rem", lineHeight: 1.4, color: "#1f171b" }}>{m.text}</p>
-                      )}
-                    </div>
-                  );
-                                                     })}
-
             </div>
         </DramaSheet>
       )}
@@ -4469,6 +4829,9 @@ const isMine = !!user && m.uid === user.uid;
           </section>
         </div>
       )}
+
+      {reportTarget && <CommunityReport target={reportTarget} onClose={() => setReportTarget(undefined)}
+        onSend={(reason, details) => sendCommunityReport(reportTarget, reason, details)} />}
 
       <dialog ref={confirmation} className="sk-confirm-dialog" aria-labelledby="sk-confirm-title" aria-describedby="sk-confirm-message" onClose={(event) => {
         const resolve = resolveConfirmation.current;

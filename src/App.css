@@ -1520,3 +1520,39 @@ html:has(.sk-universe-nav) {
   border-color: var(--sakura-color-border);
 }
 [data-sakura-theme="night"] :is(.sk-catalog-button, .sk-community-publish, .sk-btn-main) { color: var(--sakura-on-primary); }
+.sk-community-rules { margin-bottom: 12px; color: var(--sakura-color-text-muted); font-size: .82rem; }
+.sk-community-rules summary { cursor: pointer; color: var(--sakura-color-primary); }
+.sk-community-rules p { margin-block: 6px; }
+
+.sk-collection-backup { display: grid; gap: 8px; margin-block: 10px 16px; }
+.sk-collection-backup label { display: grid; gap: 4px; }
+.sk-collection-backup input { max-width: 100%; }
+.sk-collection-backup textarea { min-height: 56px; margin: 0; }
+.sk-backup-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.sk-backup-preview { padding: 10px; border-radius: 12px; background: var(--sakura-color-surface-soft); }
+.sk-backup-preview ul { margin: 8px 0 8px 18px; }
+.sk-backup-preview .sk-backup-actions { margin-top: 8px; }
+
+.sk-community-report label { display: grid; gap: 5px; margin-block: 10px; }
+.sk-community-report :is(select, textarea) {
+  width: 100%;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--sakura-color-border);
+  background: var(--sakura-color-surface);
+  color: inherit;
+  font: inherit;
+}
+
+.sk-community-poll { display: grid; gap: 6px; margin-block: 8px; }
+.sk-community-poll button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  white-space: normal;
+  text-align: start;
+}
+.sk-community-poll button[aria-pressed="true"] { background: var(--sakura-color-primary); color: var(--sakura-on-primary); }
+.sk-community-poll button small { flex-shrink: 0; }
