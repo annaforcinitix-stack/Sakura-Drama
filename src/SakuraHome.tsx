@@ -191,9 +191,6 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
         <WatchProgress items={progress.slice(0, 3)} onOpen={onOpenDrama} onMark={onMark} />
       </section>}
 
-      <DramaPicker saved={saved} progress={progress} selection={selection} actorWorks={actorWorks} excludedIds={excludedIds} spotlightId={spotlight?.drama.id}
-        loadMood={loadMood} loadProviders={loadProviders} onOpen={onOpenDrama} onSave={onSave} />
-
       <section className="sk-home-shelf" aria-labelledby="sk-home-picks">
         <header className="sk-home-shelf-head">
           <h2 id="sk-home-picks">Scelte Sakura</h2>
@@ -201,6 +198,8 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
             onClick={() => { setShowAll(!showAll); setPosition(0); rail.current?.scrollTo(0, 0); }}>
             {showAll ? "Mostra carosello" : "Vedi tutte"}
           </button>}
+          <DramaPicker saved={saved} progress={progress} selection={selection} actorWorks={actorWorks} excludedIds={excludedIds} spotlightId={spotlight?.drama.id}
+            loadMood={loadMood} loadProviders={loadProviders} onOpen={onOpenDrama} onSave={onSave} />
         </header>
         {picks.length ? <>
           <ul id="sk-home-picks-list" ref={rail}
