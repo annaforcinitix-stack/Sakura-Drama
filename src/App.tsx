@@ -532,7 +532,7 @@ function App() {
       {nav === "News" && (
         <>
         <SakuraNews loadNews={catalogApi.newsPage} loadPlatforms={catalogApi.newsPlatforms} latest={latest} upcoming={upcoming} airing={onAirShows} trailers={trailers}
-          onOpenDrama={openDrama} onOpenCalendar={() => navigate("Calendar")} onOpenCatalog={() => navigate("Discover")}
+          onOpenDrama={openDrama} onOpenCalendar={() => document.getElementById("sk-news-calendar")?.scrollIntoView({ behavior: "smooth" })} onOpenCatalog={() => navigate("Discover")}
           isSaved={(id) => getP(id).watchlist} isFollowed={personal.followsEpisode}
           onSave={(drama) => { saveDrama(drama); setP(drama.id, { watchlist: true }); }}
           onFollow={(drama) => { saveDrama(drama); personal.toggleEpisode(drama.id); }} />
@@ -546,6 +546,12 @@ function App() {
             </li>)}
           </ul>
         </section>}
+        <div id="sk-news-calendar">
+          <CalendarPanel activeCalObj={activeCalObj} setSelectedCalDay={setSelectedCalDay}
+            calendarFollowedOnly={calendarFollowedOnly} setCalendarFollowedOnly={setCalendarFollowedOnly}
+            calDays={calDays} selectedCalDay={selectedCalDay} dayShows={dayShows}
+            scheduleStatus={scheduleStatus} openDrama={openDrama} upcoming={upcoming} />
+        </div>
         </>
       )}
       {nav === "Watch" && (
@@ -575,12 +581,6 @@ function App() {
           createFolder={createFolder} toggleSecretFolder={toggleSecretFolder} getP={getP}
           toggleFolder={toggleFolder} selectedListTitles={selectedListTitles}
           setSelectedListTitles={setSelectedListTitles} openDrama={openDrama} />
-      )}
-      {nav === "Calendar" && (
-        <CalendarPanel activeCalObj={activeCalObj} setSelectedCalDay={setSelectedCalDay}
-          calendarFollowedOnly={calendarFollowedOnly} setCalendarFollowedOnly={setCalendarFollowedOnly}
-          calDays={calDays} selectedCalDay={selectedCalDay} dayShows={dayShows}
-          scheduleStatus={scheduleStatus} openDrama={openDrama} upcoming={upcoming} />
       )}
       {(nav === "Community" || nav === "Home") && (
         <CommunityPanel addCommunityComment={addCommunityComment} avatar={avatar} clubDraft={clubDraft} clubFilter={clubFilter} communityCommentDrafts={communityCommentDrafts} communityFeedStatus={communityFeedStatus} communityHeader={communityHeader} communityNotice={communityNotice} communityPostImage={communityPostImage} communityPostLoading={communityPostLoading} communityPostSpoiler={communityPostSpoiler} communityPostSpoilerEpisode={communityPostSpoilerEpisode} communityPostText={communityPostText} communityPosts={communityPosts} communityUsers={communityUsers} communityView={communityView} composerOpen={composerOpen} confirmAction={confirmAction} dbFetch={dbFetch} deleteCommunityPost={deleteCommunityPost} fanQuery={fanQuery} followBoxTab={followBoxTab} followingUids={followingUids} getP={getP} handleCommunityPostImage={handleCommunityPostImage} handleStoryPhotoUpload={handleStoryPhotoUpload} hasOwnStory={hasOwnStory} loadCommunity={loadCommunity} loadCommunityPosts={loadCommunityPosts} loadPrivateInbox={loadPrivateInbox} myDramas={myDramas} myFollowers={myFollowers} myStory={myStory} openCommunityComments={openCommunityComments} openCommunityReport={openCommunityReport} openPrivateChat={openPrivateChat} openStoryCreator={openStoryCreator} pollDraft={pollDraft} postDramaId={postDramaId} postInput={postInput} postMenu={postMenu} preferenceUid={preferenceUid} preferences={preferences} privateInboxLoading={privateInboxLoading} publishCommunityPost={publishCommunityPost} removePrivateChat={removePrivateChat} revealedCommunityPostIds={revealedCommunityPostIds} reviewDraft={reviewDraft} savedFeed={savedFeed} setClubDraft={setClubDraft} setClubFilter={setClubFilter} setCommunityCommentDrafts={setCommunityCommentDrafts} setCommunityNotice={setCommunityNotice} setCommunityPostImage={setCommunityPostImage} setCommunityPostSpoiler={setCommunityPostSpoiler} setCommunityPostSpoilerEpisode={setCommunityPostSpoilerEpisode} setCommunityPostText={setCommunityPostText} setCommunityPosts={setCommunityPosts} setCommunityPreferences={setCommunityPreferences} setCommunityReplyTarget={setCommunityReplyTarget} setComposerOpen={setComposerOpen} setFanQuery={setFanQuery} setFollowBoxTab={setFollowBoxTab} setMyStory={setMyStory} setOpenCommunityComments={setOpenCommunityComments} setPollDraft={setPollDraft} setPostDramaId={setPostDramaId} setPostMenu={setPostMenu} setRevealedCommunityPostIds={setRevealedCommunityPostIds} setReviewDraft={setReviewDraft} setSavedFeed={setSavedFeed} setShowStoryCreator={setShowStoryCreator} setStoryCaption={setStoryCaption} setStoryCustomImg={setStoryCustomImg} setStoryDramaId={setStoryDramaId} setViewingProfile={setViewingProfile} setViewingStory={setViewingStory} shareApp={shareApp} shareCommunityPost={shareCommunityPost} shareablePostDramas={shareablePostDramas} showCommunityView={showCommunityView} showStoryCreator={showStoryCreator} storyCaption={storyCaption} storyCustomImg={storyCustomImg} storyDramaId={storyDramaId} toggleCommunityLike={toggleCommunityLike} toggleCommunityPreference={toggleCommunityPreference} toggleFollowUser={toggleFollowUser} visibleFans={visibleFans} visibleInbox={visibleInbox} visiblePosts={visiblePosts} user={user} />
