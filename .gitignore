@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Environment and local archives
+.env
+.env.*
+!.env.example
+*.zip
