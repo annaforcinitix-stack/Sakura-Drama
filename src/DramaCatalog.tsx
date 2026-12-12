@@ -282,9 +282,11 @@ export function DramaCatalog({ active, featuredDramas, followedActors, api, sear
           {(draftQuery || criteria.query) && <button type="button" className="sk-catalog-clear-search"
             aria-label="Cancella ricerca" onClick={clearSearch}>×</button>}
         </div>
-        {!actorMode && <button type="button" className="sk-catalog-button sk-catalog-filter-button" aria-label="Filtri"
+        {!actorMode && <button type="button" className="sk-catalog-button sk-catalog-filter-button"
+          aria-label={hasFilters ? "Filtri, alcuni attivi" : "Filtri"} data-active={hasFilters || undefined}
           aria-expanded={showFilters} aria-controls="sk-catalog-filters" onClick={() => setShowFilters((visible) => !visible)}>
           <SakuraIcon name="filter" /> <span>Filtri</span>
+          {hasFilters && <span className="sk-catalog-filter-dot" aria-hidden="true" />}
         </button>}
       </form>
 
