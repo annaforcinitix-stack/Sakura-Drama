@@ -61,6 +61,7 @@ export function DramaPicker({ saved, progress, selection, actorWorks, excludedId
   const eligible = (drama: Drama) => isReleasedAsianDrama(drama, today);
   const fitsMood = (drama: Drama) => {
     const genres = drama.genreIds || [];
+    if (genres.includes(10766) || Number(drama.score || 0) < 7) return false;
     if (mood.id === "comedy") return genres.includes(35) && !genres.includes(10759);
     if (mood.id === "moving") return genres.includes(18) && !genres.includes(80) && !genres.includes(9648);
     return true;
