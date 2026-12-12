@@ -1,5 +1,4 @@
 import { DramaReview } from "./DramaReview";
-import type { ReviewItem } from "./DramaReview";
 import { CommunityPoll, pollOptions } from "./CommunityPoll";
 import { CommunityReport } from "./CommunityReport";
 import type { ReportTarget } from "./CommunityReport";
@@ -15,7 +14,7 @@ import "./SakuraPhase4.css";
 import { DramaSheet } from "./DramaSheet";
 import { DramaCatalog } from "./DramaCatalog";
 import { actorRoleLabel, asianRegions, createCatalogApi, dramaTags, excludedSeriesGenres, excludedSeriesKeywords, isAsianDrama, localDateString, platforms } from "./catalogData";
-import type { ActorDetails, TitleLanguage, TmdbTvItem } from "./catalogData";
+import type { TmdbTvItem } from "./catalogData";
 import { SakuraIntro } from "./SakuraIntro";
 import { SakuraLists, builtInLists } from "./SakuraLists";
 import type { ListStyle } from "./SakuraLists";
@@ -23,100 +22,11 @@ import { SeasonReminders, useSeasonReminders } from "./SeasonReminders";
 import { SakuraNews } from "./SakuraNews";
 import { SakuraOst } from "./SakuraOst";
 import { SakuraFlower, SakuraHome, SakuraIcon, SakuraMasthead } from "./SakuraHome";
+import { MOOD_TAGS, communityClubs, emptyP, normalizeFanSearch, providerModes, readCommunityPreference } from "./appTypes";
+import { useAppPreferences } from "./appPreferences";
+import { useInstallApp } from "./useInstallApp";
+import type { ActorSheet, CastMember, ChatMsg, CommunityComment, CommunityPost, Drama, PrivateInboxItem, PrivateMessage, Prog, Provider, StoryItem, UserAcc } from "./appTypes";
 
-type InstallPrompt = Event & { prompt: () => Promise<unknown>; userChoice: Promise<{ outcome: string }> };
-
-const providerModes = { flatrate: "Abbonamento", free: "Gratis", ads: "Con pubblicità", rent: "Noleggio", buy: "Acquisto" } as const;
-type Provider = { provider_name: string; logo_path: string; mode?: keyof typeof providerModes };
-export type CastMember = {
-  original_name?: string;
-  id?: number;
-  name: string;
-  profile_path: string;
-  knownFor?: string;
-  character?: string;
-};
-
-export type Drama = { id: number; genreIds?: number[]; keywordNames?: string[]; originalTitle?: string; popularity?: number; title: string; country: string; episodes: number; runtime?: number; broadcastStatus?: string; italyRating?: string; voteCount?: number; image: string; backdrop?: string; firstAir?: string; nextAirDate?: string; nextEpNum?: number; description: string; score?: string; providers?: Provider[]; watchLink?: string; trailerKey?: string; cast?: CastMember[]; reviews?: ReviewItem[]; similar?: Drama[]; };
-export type Prog = { watched: number; watchedList?: number[]; watchedSpecials?: number[]; rating: number; mood?: string; note: string; favorite: boolean; watchlist: boolean; paused?: boolean; abandoned?: boolean; privateReview?: string; rewatch?: { episodeCount: number; watched: number }; rewatches?: number; folders?: string[]; };
-type ChatMsg = {
-  id: string;
-  uid?: string;
-  user: string;
-  avatar?: string;
-  ep: string;
-  text: string;
-  spoiler: boolean;
-  time: string;
-};
-type UserAcc = {
-  uid: string;
-  email: string;
-  nick: string;
-  avatar?: string;
-  token: string;
-  refreshToken: string;
-  expiresAt: number;
-};
-
-type ActorSheet = { id: number; name: string; originalName?: string; photo: string; details?: ActorDetails; status: "loading" | "ready" | "error" };
-
-type PrivateMessage = {
-  id: string;
-  uid: string;
-  user: string;
-  avatar?: string;
-  text: string;
-  time: number;
-};
-
-type PrivateInboxItem = {
-  conversationId: string;
-  otherUid: string;
-  otherNick: string;
-  otherAvatar?: string;
-  lastReadAt?: number;
-  hiddenAt?: number;
-  unreadCount?: number;
-  preview?: string;
-  previewTime?: number;
-};
-
-type StoryItem = { dramaId: number; dramaTitle: string; dramaImage: string; epText: string; caption: string; createdAt: number; };
-type CommunityComment = {
-  id: string;
-  authorUid: string;
-  nick: string;
-  avatar: string;
-  text: string;
-  createdAt: number;
-  replyTo?: string;
-};
-
-const communityClubs = [
-  ["k-drama", "K-drama"], ["c-drama", "C-drama"], ["bl-gl", "BL e GL"], ["ost", "Colonne sonore"],
-] as const;
-
-type CommunityPost = {
-  id: string;
-  authorUid: string;
-  nick: string;
-  avatar: string;
-  text: string;
-  imageUrl: string;
-  spoiler?: boolean;
-  kind?: "review";
-  club?: string;
-  poll?: { options: string[] };
-  pollVotes?: Record<string, number>;
-  spoilerEpisode?: string;
-  drama?: { id: number; title: string };
-  createdAt: number;
-  likes?: Record<string, boolean>;
-  comments?: Record<string, CommunityComment>;
-};
-
-const emptyP: Prog = { watched: 0, watchedList: [], rating: 0, mood: "", note: "", favorite: false, watchlist: false, paused: false, folders: [] };
 const TMDB_KEY = "aa42ad4e52389dea86cb075582175d0d";
 const FB_KEY = "AIzaSyAHtuJf_D12AycygcMEcoQcKvpYF89nPFA";
 const getTmdb = () => "https://" + ["api", "themoviedb", "org"].join(".") + "/3";
@@ -125,22 +35,8 @@ const catalogApi = createCatalogApi(getTmdb(), TMDB_KEY, getImg);
 const getChatDb = () => "https://" + ["sakura-drama-chat-default-rtdb", "firebaseio", "com"].join(".");
 const getAuthApi = () => "https://" + ["identitytoolkit", "googleapis", "com"].join(".") + "/v1";
 
-const MOOD_TAGS = ["😭 Ho pianto", "😱 Colpo di scena", "💔 Second Lead", "🔥 Capolavoro", "🥰 Dolcissimo", "😂 Divertentissimo"];
 
 const mapTmdb = (items: TmdbTvItem[]) => items.map(catalogApi.mapDrama);
-
-function normalizeFanSearch(value: string) {
-  return value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("it");
-}
-
-function readCommunityPreference(key: string) {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(key) || "[]");
-    return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
-  } catch {
-    return [];
-  }
-}
 
 function App() {
   const [nav, setNav] = useState<"Home" | "Discover" | "Reminders" | "News" | "Ost" | "Watch" | "Lists" | "Calendar" | "Community" | "Profile">("Home");
@@ -169,44 +65,13 @@ function App() {
   }
 
   const [showSettings, setShowSettings] = useState(false);
-  const [reading, setReading] = useState<{ large: boolean; contrast: boolean; reduced: boolean }>(() => {
-    try {
-      const stored = JSON.parse(localStorage.getItem("sakura_accessibility") || "{}");
-      return { large: stored?.large === true, contrast: stored?.contrast === true, reduced: stored?.reduced === true };
-    } catch { return { large: false, contrast: false, reduced: false }; }
-  });
-  useEffect(() => {
-    const root = document.documentElement;
-    root.toggleAttribute("data-sakura-large", reading.large);
-    root.toggleAttribute("data-sakura-contrast", reading.contrast);
-    root.toggleAttribute("data-sakura-reduced", reading.reduced);
-    try { localStorage.setItem("sakura_accessibility", JSON.stringify(reading)); } catch {}
-  }, [reading]);
-  const [automaticReviewTranslation, setAutomaticReviewTranslation] = useState(() =>
-    localStorage.getItem("sakura:auto-review-translation") === "on");
-  const [titleLanguage, setTitleLanguage] = useState<TitleLanguage>(() => {
-    try {
-      const language = localStorage.getItem("sakura_title_language");
-      return language === "italian" || language === "original" ? language : "international";
-    } catch { return "international"; }
-  });
+  const {
+    reading, setReading,
+    automaticReviewTranslation, setAutomaticReviewTranslation,
+    titleLanguage, setTitleLanguage,
+    theme, setTheme,
+  } = useAppPreferences();
   const [localizedTitle, setLocalizedTitle] = useState<{ id: number; title: string }>();
-  const [theme, setTheme] = useState(() => {
-    try { const value = localStorage.getItem("sakura_theme"); return value === "night" || value === "day" ? value : "system"; } catch { return "day"; }
-  });
-  useEffect(() => {
-    const scheme = window.matchMedia("(prefers-color-scheme: dark)");
-    const applyTheme = () => {
-      const night = theme === "night" || (theme === "system" && scheme.matches);
-      document.documentElement.dataset.sakuraTheme = night ? "night" : "day";
-      document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute("content", night ? "#201622" : "#54213f");
-    };
-    applyTheme();
-    if (theme === "system") scheme.addEventListener("change", applyTheme);
-    try { localStorage.setItem("sakura_theme", theme); } catch { /* The theme still applies for this session. */ }
-    return () => scheme.removeEventListener("change", applyTheme);
-  }, [theme]);
-
   const [detailArtwork, setDetailArtwork] = useState({ id: 0, url: "" });
   const [selected, setSelected] = useState<Drama | null>(null);
   const [dramaSection, setDramaSection] = useState("panoramica");
@@ -454,21 +319,14 @@ const [communityCommentDrafts, setCommunityCommentDrafts] = useState<Record<stri
   const [myFollowers, setMyFollowers] = useState<any[]>([]);
     const [followBoxTab, setFollowBoxTab] = useState<"followers" | "following" | null>(null);
   
-  const [installedHere, setInstalledHere] = useState(false);
-  const [standalone, setStandalone] = useState(() => window.matchMedia("(display-mode: standalone)").matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true);
-  const [installPrompt, setInstallPrompt] = useState<InstallPrompt | null>(null);
-  const [showInstallHelp, setShowInstallHelp] = useState(false);
-  const [returningVisitor] = useState(() => localStorage.getItem("sakura:home-visited") === "yes");
-  const [dismissInstallCard, setDismissInstallCard] = useState(false);
-  const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const canInstallApp = !standalone && !installedHere && Boolean(installPrompt || appleMobile);
-
-  useEffect(() => {
-    if (nav === "Home" && user?.uid) localStorage.setItem("sakura:home-visited", "yes");
-  }, [nav, user?.uid]);
-
+  const {
+    appleMobile,
+    canInstallApp,
+    dismissInstallCard, setDismissInstallCard,
+    installApp,
+    returningVisitor,
+    showInstallHelp, setShowInstallHelp,
+  } = useInstallApp(nav, user?.uid);
 const [activePrivateConversation, setActivePrivateConversation] = useState<string | null>(null);
   const hiddenChats = useRef<Record<string, number>>({});
   useEffect(() => { hiddenChats.current = {}; }, [user?.uid]);
@@ -480,48 +338,6 @@ const [privateChatLoading, setPrivateChatLoading] = useState(false);
 const [privateChatTarget, setPrivateChatTarget] = useState<any | null>(null);
    const [introMusicEnabled, setIntroMusicEnabled] = useState(() => localStorage.getItem("sakura_intro_music") !== "off");
   const introAudioRef = useRef<HTMLAudioElement | null>(null);
-
-  useEffect(() => {
-    const display = window.matchMedia("(display-mode: standalone)");
-    const updateDisplay = () => setStandalone(display.matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone === true);
-    const handler = (event: Event) => {
-      event.preventDefault();
-      setInstalledHere(false);
-      setInstallPrompt(event as InstallPrompt);
-    };
-    const installed = () => {
-      setInstalledHere(true);
-      setInstallPrompt(null);
-      setShowInstallHelp(false);
-    };
-    display.addEventListener("change", updateDisplay);
-    window.addEventListener("beforeinstallprompt", handler);
-    window.addEventListener("appinstalled", installed);
-    return () => {
-      display.removeEventListener("change", updateDisplay);
-      window.removeEventListener("beforeinstallprompt", handler);
-      window.removeEventListener("appinstalled", installed);
-    };
-  }, []);
-
-  const installApp = async () => {
-    if (!installPrompt) {
-      if (appleMobile) setShowInstallHelp(true);
-      return;
-    }
-    const prompt = installPrompt;
-    setInstallPrompt(null);
-    try {
-      await prompt.prompt();
-      if ((await prompt.userChoice).outcome === "accepted") {
-        setInstalledHere(true);
-        setShowInstallHelp(false);
-      }
-    } catch {
-      setShowInstallHelp(true);
-    }
-  };
 
   const playIntroSound = () => {
     if (!introMusicEnabled) return;

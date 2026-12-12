@@ -5,7 +5,7 @@ import type { ProgressItem } from "./WatchProgress";
 import { DramaPicker } from "./DramaPicker";
 import type { EditorialPick } from "./DramaPicker";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Drama } from "./App";
+import type { Drama } from "./appTypes";
 import "./SakuraHome.css";
 
 const ICON_PATHS = {

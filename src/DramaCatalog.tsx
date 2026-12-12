@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Ref } from "react";
-import type { CastMember, Drama } from "./App";
+import type { CastMember, Drama } from "./appTypes";
 import { broadcastStatuses, catalogDefaults, catalogSections, genres, initialCountries, normalizeCatalogSearch, platforms, quickCountries } from "./catalogData";
 import type { CatalogFilters, CatalogOption, CatalogPage, CatalogTitle, TitleLanguage, createCatalogApi } from "./catalogData";
 import { SakuraIcon } from "./SakuraHome";

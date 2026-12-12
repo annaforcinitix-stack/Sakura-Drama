@@ -1,4 +1,4 @@
-import type { Drama } from "./App";
+import type { Drama } from "./appTypes";
 import { localDateString } from "./catalogData";
 
 export type ProgressItem = { drama: Drama; episode: number; date?: string };
