@@ -58,7 +58,6 @@ export function orderedLists(names: string[], saved: string[] = []) {
 }
 
 export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete, onMerge, onEmpty, onCreate, onToggleReminders }: Props) {
-  const [group, setGroup] = useState("all");
   const [reordering, setReordering] = useState(false);
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
@@ -72,25 +71,20 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
   const [dragging, setDragging] = useState<string>();
   const [over, setOver] = useState<string>();
   const fallbacks = defaultCovers(tiles);
-  const ordered = orderedLists(tiles.filter(({ name }) => name !== "Watchlist").map(({ name }) => name), style.order);
-  const pinned = new Set(style.pinned || []);
   const personal = tiles.filter(({ custom }) => custom);
+  const ordered = orderedLists(personal.map(({ name }) => name), style.order);
+  const pinned = new Set(style.pinned || []);
   const similarKey = (name: string) => name.toLocaleLowerCase("it").replace(/^top\s+/, "").trim();
   const candidates = personal.filter(({ name }) => name !== mergeSource);
   const emptyCount = personal.filter(({ name, count }) => count === 0 && !pinned.has(name)).length;
-  const visibleOrder = reordering || group === "all" ? ordered : ordered.filter((folder) => {
-    const tile = tiles.find((item) => item.name === folder);
-    const status = !tile?.custom && ["Da guardare", "In visione", "In pausa", "Completati", "Abbandonati"].includes(folder);
-    return group === "status" ? status : !status && folder !== "Watchlist";
-  });
   const similarPairs = personal.flatMap(({ name }) => personal
     .filter((other) => other.name > name && similarKey(other.name) === similarKey(name))
     .map((other) => [name, other.name] as const));
   const emptyPersonal = new Set(personal.filter(({ name, count }) => count === 0 && !pinned.has(name)).map(({ name }) => name));
-  const displayed = reordering ? visibleOrder : [
-    ...visibleOrder.filter((folder) => pinned.has(folder)),
-    ...visibleOrder.filter((folder) => !pinned.has(folder) && !emptyPersonal.has(folder)),
-    ...(showEmpty ? visibleOrder.filter((folder) => emptyPersonal.has(folder)) : []),
+  const displayed = reordering ? ordered : [
+    ...ordered.filter((folder) => pinned.has(folder)),
+    ...ordered.filter((folder) => !pinned.has(folder) && !emptyPersonal.has(folder)),
+    ...(showEmpty ? ordered.filter((folder) => emptyPersonal.has(folder)) : []),
   ];
   const drag = useRef<{ from: string; pointer: number; x: number; y: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
@@ -158,19 +152,14 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
     <section className="sk-list-page" aria-labelledby="sk-list-title">
       <header className="sk-list-header">
         <h1 id="sk-list-title">Le mie liste</h1>
-        <button type="button" className="sk-add-pill" aria-pressed={reordering} onClick={() => setReordering(!reordering)}>
+        <button type="button" className="sk-add-pill" aria-pressed={reordering} disabled={personal.length < 2 && !reordering} onClick={() => setReordering(!reordering)}>
           {reordering ? "Fine" : "⠿ Riordina"}
         </button>
         <button type="button" className="sk-add-pill" aria-expanded={creating} onClick={() => setCreating(!creating)}>
           {creating ? "Chiudi" : "+ Nuova lista"}
         </button>
       </header>
-      <p className="sk-list-subtitle">Liste di default e personalizzabili: tocca ⠿ Riordina e trascina le liste dove vuoi</p>
-        <details className="sk-list-management">
-          <summary>Gestisci liste</summary>
-          <button type="button" className="sk-sec-link" disabled={!tiles.some((tile) => tile.custom && tile.count)}
-            onClick={() => onEmpty()}>Svuota tutte le liste personali</button>
-        </details>
+      {reordering && <p className="sk-list-subtitle" role="status">Trascina le collezioni dal simbolo ⠿ per cambiare l’ordine.</p>}
       {creating && (
         <form className="sk-list-create" onSubmit={(event) => {
           event.preventDefault();
@@ -181,34 +170,32 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
           <button type="submit" className="sk-add-pill">Crea</button>
         </form>
       )}
-      <div className="sk-catalog-sections" role="group" aria-label="Tipo di lista">
-        {[["all", "Tutte"], ["status", "Stati di visione"], ["collections", "Collezioni"]].map(([value, label]) =>
-          <button type="button" key={value} disabled={reordering} aria-pressed={group === value} onClick={() => setGroup(value)}>{label}</button>)}
-      </div>
-      {group === "all" && !reordering && (
-        <div className="sk-status-chips" role="group" aria-label="Stati di visione">
-          {["Da guardare", "In visione", "In pausa", "Completati", "Abbandonati"].map((name) => (
-            <button type="button" key={name} onClick={() => onOpen(name)}>
-              {listDisplayName(name)} <strong>{tiles.find((tile) => tile.name === name)?.count || 0}</strong>
+      {!reordering && <>
+        <section className="sk-list-status" aria-labelledby="sk-list-status-title">
+          <h2 id="sk-list-status-title">Stati di visione</h2>
+          <div className="sk-status-chips">
+            {["Da guardare", "In visione", "In pausa", "Completati", "Abbandonati"].map((name) => (
+              <button type="button" key={name} onClick={() => onOpen(name)}>
+                {listDisplayName(name)} <strong>{tiles.find((tile) => tile.name === name)?.count || 0}</strong>
+              </button>
+            ))}
+          </div>
+        </section>
+        <div className="sk-list-shortcuts" role="group" aria-label="Raccolta e preferiti">
+          {["Watchlist", "Preferiti"].map((name) => (
+            <button type="button" key={name} className="sk-sec-link" onClick={() => onOpen(name)}>
+              {listDisplayName(name)} · {tiles.find((tile) => tile.name === name)?.count || 0}
             </button>
           ))}
         </div>
-      )}
-      {group === "all" && <button type="button" className="sk-sec-link sk-library-link" onClick={() => onOpen("Watchlist")}>
-        Tutti i titoli · {tiles.find(({ name }) => name === "Watchlist")?.count || 0}
-      </button>}
-      {similarPairs.map(([first, second]) => (
-        <p className="sk-muted" key={`${first}:${second}`} role="status">
-          Liste simili: «{first}» e «{second}».{" "}
-          <button type="button" className="sk-sec-link" onClick={() => { setMergeSource(first); setMergeTarget(second); }}>
-            Uniscile
-          </button>
-        </p>
-      ))}
-      {group !== "status" && !reordering && emptyCount > 0 && <button type="button" className="sk-sec-link"
-        aria-expanded={showEmpty} onClick={() => setShowEmpty(!showEmpty)}>
-        {showEmpty ? "Nascondi liste vuote" : `Liste vuote · ${emptyCount}`}
-      </button>}
+        <div className="sk-list-collection-heading">
+          <h2>Collezioni personali</h2>
+          {emptyCount > 0 && <button type="button" className="sk-sec-link" aria-expanded={showEmpty}
+            onClick={() => setShowEmpty(!showEmpty)}>
+            {showEmpty ? "Nascondi liste vuote" : `Liste vuote · ${emptyCount}`}
+          </button>}
+        </div>
+      </>}
       {mergeSource && <form className="sk-list-create sk-list-merge" onSubmit={(event) => {
         event.preventDefault();
         if (!mergeTarget) return;
@@ -217,7 +204,7 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
         setMergeTarget("");
       }}>
         <label>Unisci «{mergeSource}» in
-          <select value={mergeTarget} onChange={(event) => setMergeTarget(event.target.value)} required>
+          <select id="sk-list-merge-target" value={mergeTarget} onChange={(event) => setMergeTarget(event.target.value)} required>
             <option value="">Scegli una lista</option>
             {candidates.map(({ name }) => <option key={name}>{name}</option>)}
           </select>
@@ -225,7 +212,7 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
         <button type="submit" className="sk-add-pill" disabled={!mergeTarget}>Continua</button>
         <button type="button" className="sk-sec-link" onClick={() => setMergeSource("")}>Annulla</button>
       </form>}
-      {!visibleOrder.length && <p className="sk-muted">Nessuna lista in questa sezione.</p>}
+      {!displayed.length && <p className="sk-muted">{emptyCount ? "Le tue collezioni sono vuote." : "Nessuna collezione personale."}</p>}
       <ul className="sk-list-grid">
         {displayed.map((folder) => {
           const index = ordered.indexOf(folder);
@@ -332,12 +319,21 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
         {style.covers && Object.hasOwn(style.covers, coverFolder) &&
           <button type="button" className="sk-sec-link" onClick={() => chooseCover(coverFolder)}>Ripristina copertina predefinita</button>}
       </dialog>
-      <div className="sk-list-instruction">
-        {reordering ? <span>Trascina le liste dal simbolo ⠿ per cambiare l’ordine.</span> : <span>Puoi cambiare l’ordine delle tue liste.</span>}
-        <button type="button" className="sk-add-pill" aria-pressed={reordering} onClick={() => setReordering(!reordering)}>
-          {reordering ? "Fine" : "Riordina"}
-        </button>
-      </div>
+      {!reordering && personal.length > 0 && <details className="sk-list-management">
+        <summary>Gestisci liste</summary>
+        <button type="button" className="sk-sec-link" disabled={!personal.some(({ count }) => count > 0)}
+          onClick={() => onEmpty()}>Svuota tutte le liste personali</button>
+        {similarPairs.map(([first, second]) => (
+          <p className="sk-muted" key={`${first}:${second}`}>
+            Liste simili: «{first}» e «{second}».{" "}
+            <button type="button" className="sk-sec-link" onClick={() => {
+              setMergeSource(first);
+              setMergeTarget(second);
+              requestAnimationFrame(() => document.getElementById("sk-list-merge-target")?.focus());
+            }}>Uniscile</button>
+          </p>
+        ))}
+      </details>}
       {notice && <p role="status" className="sk-muted">{notice}</p>}
     </section>
   );

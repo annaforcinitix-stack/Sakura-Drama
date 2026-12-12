@@ -537,3 +537,37 @@ html:has(.sk-picker-panel[open]) { overflow: hidden; }
 }
 .sk-home-shelf-head { flex-wrap: wrap; }
 .sk-picker-open { margin-left: auto; }
+
+.sk-home-picker-row {
+  padding: 0 var(--home-edge, 16px) 6px;
+}
+
+.sk-home-picker-row .sk-picker-open {
+  min-height: 44px;
+  margin: 0;
+  color: var(--sakura-color-primary);
+}
+
+.sk-picker-controls .sk-picker-primary {
+  background: var(--sakura-color-primary);
+  color: var(--sakura-on-primary);
+}
+
+.sk-home-destinations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px var(--home-edge, 16px);
+}
+
+.sk-home-destinations button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+
+.sk-home-destinations svg {
+  width: 18px;
+  height: 18px;
+}

@@ -1,5 +1,5 @@
 import { dramaTags, isReleasedAsianDrama, localDateString } from "./catalogData";
-import { dailyIndex, pickReason, providerDisplayNames, weightedRating } from "./recommendationRules";
+import { dailyIndex, providerDisplayNames, weightedRating } from "./recommendationRules";
 import { WatchProgress } from "./WatchProgress";
 import type { ProgressItem } from "./WatchProgress";
 import { DramaPicker } from "./DramaPicker";
@@ -113,8 +113,7 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
         (weightedRating(Number(a.score || 0), a.voteCount || 0) + Math.log10((a.popularity || 0) + 1)))
       .map((drama) => {
         const tags = dramaTags(drama.genreIds, drama.keywordNames).slice(0, 2);
-        const details = [...tags, drama.country, drama.firstAir?.slice(0, 4)].filter(Boolean).join(" · ");
-        return { drama, moods: [], reason: pickReason(drama, details) };
+        return { drama, moods: [], reason: tags.join(" · ") };
       });
   }, [available, selection]);
   const spotlightCandidates = useMemo(() => {
@@ -155,11 +154,11 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
     spotlightCandidates[dailyIndex(today, spotlightCandidates.length, "sakura-spotlight")];
   const picks = useMemo(() => {
     const pool = [...selection, ...cataloguePicks]
-      .filter(({ drama }) => drama.id !== spotlight?.drama.id && !excludedIds.has(drama.id));
+      .filter(({ drama }) => (picksOnly || drama.id !== spotlight?.drama.id) && !excludedIds.has(drama.id) && !progressIds.has(drama.id));
     if (pool.length <= 6) return pool;
     const start = dailyIndex(today, Math.min(pool.length, 12), "sakura-picks");
     return Array.from({ length: 6 }, (_, offset) => pool[(start + offset) % pool.length]);
-  }, [cataloguePicks, excludedIds, selection, spotlight?.drama.id, today]);
+  }, [cataloguePicks, excludedIds, picksOnly, progressIds, selection, spotlight?.drama.id, today]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -199,9 +198,11 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
             onClick={() => { setShowAll(!showAll); setPosition(0); rail.current?.scrollTo(0, 0); }}>
             {showAll ? "Mostra carosello" : "Vedi tutte"}
           </button>}
-          <DramaPicker saved={saved} progress={progress} selection={selection} actorWorks={actorWorks} excludedIds={excludedIds} spotlightId={spotlight?.drama.id}
-            loadMood={loadMood} loadProviders={loadProviders} onOpen={onOpenDrama} onSave={onSave} />
         </header>
+        <div className="sk-home-picker-row">
+          <DramaPicker saved={saved} progress={progress} selection={selection} actorWorks={actorWorks} excludedIds={excludedIds} spotlightId={picksOnly ? undefined : spotlight?.drama.id}
+            loadMood={loadMood} loadProviders={loadProviders} onOpen={onOpenDrama} onSave={onSave} />
+        </div>
         {picks.length ? <>
           <ul id="sk-home-picks-list" ref={rail}
             className={showAll ? "sk-home-picks-grid" : "sk-home-rail sk-drama-rail sk-home-picks"}
@@ -217,11 +218,12 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
                     decoding="async" onError={(event) => { event.currentTarget.hidden = true; }} />}
                   <span className="sk-home-card-caption"><span className="sk-home-card-title">{drama.title}</span></span>
                 </button>
-                <p className="sk-home-editorial-note">{reason}</p>
-                {drama.score && <small className="sk-home-pick-meta">TMDb · {drama.score}/10</small>}
-                {providerNames[drama.id] && <small className="sk-home-pick-meta">
-                  {providerNames[drama.id].join(", ") || "Disponibilità in Italia non segnalata"}
-                </small>}
+                <small className="sk-home-pick-meta">{[
+                  drama.firstAir?.slice(0, 4),
+                  drama.score ? `TMDb ${drama.score}/10` : "",
+                  providerNames[drama.id]?.[0],
+                ].filter(Boolean).join(" · ")}</small>
+                {reason && <p className="sk-home-editorial-note">{reason}</p>}
               </li>
             ))}
           </ul>
