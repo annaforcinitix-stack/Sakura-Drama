@@ -1645,3 +1645,12 @@ html:has(.sk-universe-nav) {
 .sk-profile-links button + button { border-top: 1px solid var(--sakura-color-border); }
 .sk-profile-goals ul { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
 .sk-profile-goals li { flex: 0 0 150px; }
+
+/* Home accogliente */
+.sk-weekly-question { margin: 14px 0 10px; padding: 16px 18px; border-radius: 20px; background: linear-gradient(135deg, #f9dbe7, #fff1e6); border: 1px solid #eec3d6; }
+.sk-weekly-question strong { color: #a12c5e; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; }
+.sk-weekly-question p { margin: 6px 0 0; font: italic 400 1.25rem/1.35 "DM Serif Display", Georgia, serif; color: #5d2547; }
+.sk-club-chips { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: none; }
+.sk-club-chips button { flex: none; border: 1px solid #e8c3d4; border-radius: 999px; background: #fff7fa; color: #5d2547; padding: 8px 14px; font: 700 .85rem/1 var(--sakura-font-body); cursor: pointer; }
+.sk-club-chips button[aria-pressed="true"] { background: #f3cbd9; border-color: #e79bbd; }
+.sk-community h2 { font-size: 1.15rem; }

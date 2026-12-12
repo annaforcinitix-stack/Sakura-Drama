@@ -101,7 +101,7 @@ export function CommunityPanel(props: CommunityPanelProps) {
           {communityNotice && <p className="sk-community-notice" role="status">{communityNotice}</p>}
           {communityView === "feed" && (
             <>
-              <aside className="sk-community-rules" aria-label="Domanda della settimana">
+              <aside className="sk-weekly-question" aria-label="Domanda della settimana">
                 <strong>Domanda della settimana</strong>
                 <p>{[
                   "Quale drama consiglieresti a chi non ne ha mai visto uno?",
@@ -110,7 +110,7 @@ export function CommunityPanel(props: CommunityPanelProps) {
                   "Quale drama vorresti poter rivedere per la prima volta?",
                 ][Math.floor(Date.now() / 604800000) % 4]}</p>
               </aside>
-              <div className="sk-catalog-sections" role="group" aria-label="Club tematici">
+              <div className="sk-club-chips" role="group" aria-label="Club tematici">
                 <button type="button" aria-pressed={!clubFilter} onClick={() => setClubFilter("")}>Tutti i club</button>
                 {communityClubs.map(([id, label]) => <button key={id} type="button"
                   aria-pressed={clubFilter === id} onClick={() => setClubFilter(id)}>{label}</button>)}
