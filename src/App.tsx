@@ -25,6 +25,9 @@ import { SakuraFlower, SakuraHome, SakuraIcon, SakuraMasthead } from "./SakuraHo
 import { MOOD_TAGS, communityClubs, emptyP, normalizeFanSearch, providerModes, readCommunityPreference } from "./appTypes";
 import { useAppPreferences } from "./appPreferences";
 import { useInstallApp } from "./useInstallApp";
+import { createDbFetch } from "./firebaseClient";
+import { useProfileState } from "./useProfileState";
+import { useAuthForm } from "./useAuthForm";
 import type { ActorSheet, CastMember, ChatMsg, CommunityComment, CommunityPost, Drama, PrivateInboxItem, PrivateMessage, Prog, Provider, StoryItem, UserAcc } from "./appTypes";
 
 const TMDB_KEY = "aa42ad4e52389dea86cb075582175d0d";
@@ -142,78 +145,30 @@ function App() {
     };
   }, []);
 const loadedProfileUid = useRef<string | null>(null);
-  const dbFetch = async (path: string, options: RequestInit = {}) => {
-  if (!user) {
-    throw new Error("Devi accedere per eseguire questa operazione.");
-  }
-
-  let token = user.token;
-  let currentUser = user;
-
-  // Rinnova l'ID token quando sta per scadere.
-  if (!user.refreshToken || Date.now() >= user.expiresAt - 60_000) {
-    if (!user.refreshToken) {
-      throw new Error("Sessione scaduta: esegui nuovamente l'accesso.");
-    }
-
-    const refreshResponse = await fetch(
-      "https://securetoken.googleapis.com/v1/token?key=" + FB_KEY,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded"
-        },
-        body: new URLSearchParams({
-          grant_type: "refresh_token",
-          refresh_token: user.refreshToken
-        })
-      }
-    );
-
-    const refreshed = await refreshResponse.json();
-
-    if (!refreshResponse.ok || !refreshed.id_token) {
-      throw new Error("Impossibile rinnovare la sessione Firebase.");
-    }
-
-    currentUser = {
-      ...user,
-      token: refreshed.id_token,
-      refreshToken: refreshed.refresh_token || user.refreshToken,
-      expiresAt: Date.now() + Number(refreshed.expires_in) * 1000
-    };
-
-    setUser(currentUser);
-    localStorage.setItem("sakura_user_acc", JSON.stringify(currentUser));
-    token = currentUser.token;
-  }
-
-  const separator = path.includes("?") ? "&" : "?";
-  const url = getChatDb() + path + separator + "auth=" + encodeURIComponent(token);
-
-  return fetch(url, options);
-};
-  const [avatar, setAvatar] = useState<string>(() => localStorage.getItem("sakura_avatar") || "");
-  const [cover, setCover] = useState<string>(() => localStorage.getItem("sakura_cover") || "");
-  const [coverPos, setCoverPos] = useState<string>(() => localStorage.getItem("sakura_cover_pos") || "50%");
-  const [myStory, setMyStory] = useState<StoryItem | null>(() => {
-    const s = JSON.parse(localStorage.getItem("sakura_my_story") || "null");
-    if (s && Date.now() - s.createdAt < 86400000) return s;
-    return null;
-  });
+  const dbFetch = createDbFetch({ user, setUser, apiKey: FB_KEY, databaseUrl: getChatDb() });
+  const {
+    avatar, setAvatar,
+    cover, setCover,
+    coverPos, setCoverPos,
+    myStory, setMyStory,
+    followingUids, setFollowingUids,
+    secretFolders, setSecretFolders,
+    isPrivateProfile, setIsPrivateProfile,
+  } = useProfileState();
   const [showStoryCreator, setShowStoryCreator] = useState(false);
   const [storyDramaId, setStoryDramaId] = useState<number>(0);
   const [storyCaption, setStoryCaption] = useState("");
   const [storyCustomImg, setStoryCustomImg] = useState("");
   const [viewingStory, setViewingStory] = useState<{ uid: string; nick: string; avatar?: string; story: StoryItem; lastSent?: string } | null>(null);
 
-  const [authMode, setAuthMode] = useState<"login" | "signup">("signup");
-  const [authEmail, setAuthEmail] = useState("");
-  const [authPass, setAuthPass] = useState("");
-  const [showPass, setShowPass] = useState(false);
-  
-  const [authNick, setAuthNick] = useState("");
-  const [authMsg, setAuthMsg] = useState("");
+  const {
+    authMode, setAuthMode,
+    authEmail, setAuthEmail,
+    authPass, setAuthPass,
+    showPass, setShowPass,
+    authNick, setAuthNick,
+    authMsg, setAuthMsg,
+  } = useAuthForm();
 
   const [chatMsgs, setChatMsgs] = useState<ChatMsg[]>([]);
   const [chatUser, setChatUser] = useState(() => localStorage.getItem("sakura_chat_user") || "");
@@ -242,8 +197,6 @@ const loadedProfileUid = useRef<string | null>(null);
   const [watchedFilms, setWatchedFilms] = useState<Record<number, string>>({});
   const [tracker, setTracker] = useState<Record<number, Prog>>(() => JSON.parse(localStorage.getItem("sakura_v3_prog") || "{}"));
 
-  const [followingUids, setFollowingUids] = useState<string[]>(() => JSON.parse(localStorage.getItem("sakura_following") || "[]"));
-  const [secretFolders, setSecretFolders] = useState<string[]>(() => JSON.parse(localStorage.getItem("sakura_secret_folders") || "[]"));
   const [communityView, setCommunityView] = useState<"feed" | "stories" | "messages" | "fans">("feed");
   const [fanQuery, setFanQuery] = useState("");
   const [clubFilter, setClubFilter] = useState("");
@@ -315,7 +268,6 @@ const [communityPostSpoilerEpisode, setCommunityPostSpoilerEpisode] = useState("
 const [revealedCommunityPostIds, setRevealedCommunityPostIds] = useState<string[]>([]);
 const [communityCommentDrafts, setCommunityCommentDrafts] = useState<Record<string, string>>({});
   const [viewingProfile, setViewingProfile] = useState<any | null>(null);
-  const [isPrivateProfile, setIsPrivateProfile] = useState<boolean>(() => localStorage.getItem("sakura_private_profile") === "1");
   const [myFollowers, setMyFollowers] = useState<any[]>([]);
     const [followBoxTab, setFollowBoxTab] = useState<"followers" | "following" | null>(null);
   
@@ -387,12 +339,6 @@ const [privateChatTarget, setPrivateChatTarget] = useState<any | null>(null);
   useEffect(() => { localStorage.setItem("sakura_v3_folders", JSON.stringify(folders)); }, [folders]);
   useEffect(() => { localStorage.setItem("sakura_v3_dramas", JSON.stringify(myDramas)); }, [myDramas]);
   useEffect(() => { localStorage.setItem("sakura_v3_prog", JSON.stringify(tracker)); }, [tracker]);
-  useEffect(() => { localStorage.setItem("sakura_avatar", avatar); }, [avatar]);
-  useEffect(() => { localStorage.setItem("sakura_cover", cover); }, [cover]);
-  useEffect(() => { localStorage.setItem("sakura_my_story", JSON.stringify(myStory)); }, [myStory]);
-  useEffect(() => { localStorage.setItem("sakura_following", JSON.stringify(followingUids)); }, [followingUids]);
-  useEffect(() => { localStorage.setItem("sakura_secret_folders", JSON.stringify(secretFolders)); }, [secretFolders]);
-  useEffect(() => { localStorage.setItem("sakura_private_profile", isPrivateProfile ? "1" : "0"); }, [isPrivateProfile]);
 
 
 useEffect(() => {
