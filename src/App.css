@@ -1701,3 +1701,25 @@ html:has(.sk-universe-nav) {
   -webkit-backdrop-filter: blur(16px) saturate(1.4);
   box-shadow: 0 -8px 28px rgba(71,26,54,.28), inset 0 1px 0 rgba(255,255,255,.35);
 }
+
+/* Sfondo tempio Sakura, testo leggibile */
+.sk-home-welcome {
+  background:
+    linear-gradient(90deg, rgba(255,244,248,.88) 0%, rgba(255,244,248,.62) 55%, rgba(255,244,248,.25)),
+    url("/sakura-community.webp") right center / cover no-repeat;
+}
+.sk-home-welcome p { color: #5d2547; font-weight: 600; }
+.sk-community {
+  background:
+    linear-gradient(180deg, rgba(255,244,248,.86), rgba(255,248,241,.96)),
+    url("/sakura-community.webp") center top / cover no-repeat;
+}
+
+/* Schema Home: benvenuto, domanda, scrivi, post */
+.sk-community { display: flex; flex-direction: column; }
+.sk-community-header { order: 1; }
+.sk-community-views { order: 2; }
+.sk-weekly-question { order: 3; }
+.sk-club-chips { order: 4; }
+.sk-stories-block { order: 8; }
+.sk-community-rules { order: 9; margin-top: 16px; }
