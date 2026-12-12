@@ -11,7 +11,6 @@ import { DramaCatalog } from "./DramaCatalog";
 import { actorRoleLabel, createCatalogApi, localDateString, platforms } from "./catalogData";
 import type { TmdbTvItem } from "./catalogData";
 import { SakuraIntro } from "./SakuraIntro";
-import { SakuraLists, builtInLists } from "./SakuraLists";
 import { SakuraNews } from "./SakuraNews";
 import { SakuraOst } from "./SakuraOst";
 import { SakuraFlower, SakuraHome, SakuraIcon, SakuraMasthead } from "./SakuraHome";
@@ -34,6 +33,8 @@ import { usePersonalDerivedData } from "./usePersonalDerivedData";
 import { RemindersPanel } from "./RemindersPanel";
 import { WatchPanel } from "./WatchPanel";
 import { ProfilePanel } from "./ProfilePanel";
+import { ListsPanel } from "./ListsPanel";
+import { CalendarPanel } from "./CalendarPanel";
 import type { Drama, StoryItem, UserAcc } from "./appTypes";
 
 const TMDB_KEY = "aa42ad4e52389dea86cb075582175d0d";
@@ -549,200 +550,25 @@ function App() {
           catalogApi={catalogApi} viewingHistory={viewingHistory} />
       )}
 
-      {nav === "Lists" && listRemoval && listRemoval.uid === user?.uid && (
-        <div className="sk-card" role="status">{listRemoval.label} <button type="button" className="sk-sec-link" onClick={undoListRemoval}>Annulla</button></div>
+      {nav === "Lists" && (
+        <ListsPanel listRemoval={listRemoval} userUid={user.uid} undoListRemoval={undoListRemoval}
+          activeFolder={activeFolder} folders={folders} myDramas={myDramas} inFolder={inFolder}
+          secretFolders={secretFolders} listStyle={listStyle} setListStyle={setListStyle}
+          setActiveFolder={setActiveFolder} setListSearch={setListSearch} setEditLists={setEditLists}
+          navigate={navigate} addFolder={addFolder} renameFolder={renameFolder} deleteFolder={deleteFolder}
+          mergeFolders={mergeFolders} emptyPersonalLists={emptyPersonalLists}
+          toggleSeasonReminders={toggleSeasonReminders} folderDramas={folderDramas}
+          pickRandomDrama={pickRandomDrama} shareFolderList={shareFolderList} editLists={editLists}
+          listSearch={listSearch} newFolder={newFolder} setNewFolder={setNewFolder}
+          createFolder={createFolder} toggleSecretFolder={toggleSecretFolder} getP={getP}
+          toggleFolder={toggleFolder} selectedListTitles={selectedListTitles}
+          setSelectedListTitles={setSelectedListTitles} openDrama={openDrama} />
       )}
-      {nav === "Lists" && !activeFolder && (
-            <SakuraLists tiles={[...new Set([...builtInLists.filter((name) => name !== "In pausa"), ...folders, "In pausa"])].map((name) => ({
-              name, count: myDramas.filter((drama) => inFolder(drama, name)).length,
-              custom: folders.includes(name), secret: secretFolders.includes(name),
-            }))} style={listStyle} onStyle={setListStyle}
-              onOpen={(name, edit = false) => { setActiveFolder(name); setListSearch(""); setEditLists(edit); navigate("Lists"); }}
-              onCreate={addFolder} onRename={renameFolder} onDelete={deleteFolder} onMerge={(source, target) => void mergeFolders(source, target)} onEmpty={(name) => void emptyPersonalLists(name)} onToggleReminders={toggleSeasonReminders} />
-      )}
-      {nav === "Lists" && activeFolder && (
-                <>
-                  <header className="sk-catalog-heading sk-list-detail-heading">
-                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                      <button className="sk-icon-btn" onClick={() => { setActiveFolder(""); navigate("Lists"); }} title="Tutte le liste">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-                      </button>
-                      <h1>{activeFolder === "Watchlist" ? "Tutti i titoli" : activeFolder}{secretFolders.includes(activeFolder) ? " 🔒" : ""}</h1>
-                    </div>
-                                        <div style={{ display: "flex", gap: "8px" }}>
-                      {folderDramas.length > 1 && (
-                        <button className="sk-icon-btn" onClick={pickRandomDrama} title="Pesca un titolo a caso">
-                          🎲
-                        </button>
-                      )}
-                      {folderDramas.length > 0 && !secretFolders.includes(activeFolder) && (
-                        <button className="sk-icon-btn" onClick={() => shareFolderList(activeFolder, folderDramas)} title="Condividi lista">
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-                        </button>
-                      )}
-                      <button className="sk-icon-btn" onClick={() => setEditLists(!editLists)} title="Gestisci liste">
-                        {editLists ? (
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                        ) : (
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                        )}
-                      </button>
-                    </div>
-                    
-                  </header>
-                  
-
-          <div className="sk-search-bar" style={{ marginBottom: "14px" }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9e7b89" strokeWidth="2.3"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input placeholder={`Cerca in ${activeFolder}...`} value={listSearch} onChange={(e) => setListSearch(e.target.value)} />
-            {listSearch && (
-              <button onClick={() => setListSearch("")} style={{ background: "none", border: "none", color: "#e63973", fontWeight: 800, cursor: "pointer", padding: "0 6px" }}>✕</button>
-            )}
-          </div>
-
-          {editLists && (
-            <div className="sk-card">
-              <div style={{ display: "flex", gap: "8px", marginBottom: folders.includes(activeFolder) ? "12px" : "0" }}>
-                <input style={{ flex: 1, background: "#fdf6f8", color: "#1f171b", border: "1px solid #efd0dc", borderRadius: "99px", padding: "8px 14px", fontSize: "0.84rem", outline: "none" }} placeholder="Nuova lista personale..." value={newFolder} onChange={(e) => setNewFolder(e.target.value)} />
-                <button className="sk-add-pill" onClick={createFolder}>+ Crea</button>
-              </div>
-              {folders.includes(activeFolder) && (
-                <>
-                  <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
-                    <button onClick={() => toggleSecretFolder(activeFolder)} className={`sk-pill ${secretFolders.includes(activeFolder) ? "active" : ""}`} style={{ padding: "5px 12px", fontSize: "0.74rem" }}>
-                      {secretFolders.includes(activeFolder) ? "🔒 Cartella Segreta (attiva)" : "🔓 Cartella Pubblica"}
-                    </button>
-                    <div style={{ display: "flex", gap: "10px" }}>
-                      <button onClick={() => renameFolder(activeFolder)} style={{ background: "none", border: "none", color: "#e63973", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}>Rinomina</button>
-                      <button onClick={() => deleteFolder(activeFolder)} style={{ background: "none", border: "none", color: "#dc2626", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}>Elimina</button>
-                    </div>
-                  </div>
-                  {myDramas.length > 0 && (
-                    <div style={{ display: "flex", gap: "6px", overflowX: "auto", paddingBottom: "4px" }}>
-                      {myDramas.map((d) => {
-                        const inF = (getP(d.id).folders || []).includes(activeFolder);
-                        return (
-                          <button key={d.id} onClick={() => toggleFolder(d.id, activeFolder)} className={`sk-pill ${inF ? "active" : ""}`} style={{ padding: "5px 12px", fontSize: "0.74rem" }}>
-                            {inF ? `✓ ${d.title}` : `+ ${d.title}`}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          )}
-
-          {editLists && folders.includes(activeFolder) && folderDramas.length > 0 && (
-            <section className="sk-card sk-list-bulk" aria-label="Rimozione multipla">
-              <button type="button" className="sk-sec-link" disabled={!selectedListTitles.length}
-                onClick={() => void emptyPersonalLists(activeFolder, selectedListTitles)}>
-                Rimuovi selezionati ({selectedListTitles.length})
-              </button>
-              {folderDramas.map((drama) => <label key={drama.id}>
-                <input type="checkbox" checked={selectedListTitles.includes(drama.id)} onChange={(event) => {
-                  const { checked } = event.target;
-                  setSelectedListTitles((current) => checked ? [...current, drama.id] : current.filter((id) => id !== drama.id));
-                }} /> {drama.title}
-              </label>)}
-            </section>
-          )}
-          {folderDramas.length === 0 ? (
-            <div className="sk-card" style={{ textAlign: "center", padding: "28px 16px" }}>
-              <p className="sk-muted">Nessun titolo trovato in questa raccolta.</p>
-            </div>
-          ) : (
-            <div className="sk-grid3">
-              {folderDramas.map((d) => {
-                const p = getP(d.id);
-                const badge = p.watched === d.episodes ? "Finale" : p.watched > 0 ? `Ep. ${p.watched}` : "Nuovo";
-                return (
-                  <div key={d.id} onClick={() => openDrama(d)}>
-                    <div className="sk-grid-item">
-                      {d.image ? <img src={d.image} alt={d.title} /> : <div style={{ aspectRatio: "2/3", background: "#fce8ef", borderRadius: "12px", display: "flex", alignItems: "center", justifyContent: "center", padding: "8px", textAlign: "center", fontSize: "0.75rem" }}>{d.title}</div>}
-                      <span className="sk-grid-badge">{badge}</span>
-                    </div>
-                    <div className="sk-grid-title">{d.title}</div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-                                  </>
-      )}
-            {nav === "Calendar" && (
-        <>
-          <header className="sk-catalog-heading sk-secondary-heading">
-            <SakuraIcon name="bell" />
-            <div><h1>Calendario delle uscite</h1><p>Programmazione e debutti · {activeCalObj.dayLabel}</p></div>
-            <button className="sk-pill active" onClick={() => setSelectedCalDay(0)}>Oggi</button>
-          </header>
-
-          <button type="button" className="sk-add-pill" aria-pressed={calendarFollowedOnly}
-            onClick={() => setCalendarFollowedOnly((current) => !current)}>Solo titoli e attori seguiti</button>
-          <div className="sk-calendar-days" role="group" aria-label="Giorno di programmazione">
-            {calDays.map((c) => (
-              <button type="button" key={c.iso} aria-pressed={c.idx === selectedCalDay}
-                onClick={() => setSelectedCalDay(c.idx)}>
-                <strong>{c.dayName}</strong><span>{c.dayLabel}</span>
-              </button>
-            ))}
-          </div>
-
-          <div className="sk-card" style={{ padding: "12px", marginBottom: "18px", borderRadius: "22px" }}>
-            {dayShows.length === 0 ? (
-              <div style={{ textAlign: "center", padding: "18px 8px" }}>
-                {scheduleStatus === "loading" && <p className="sk-muted" role="status">Caricamento del calendario…</p>}
-                {scheduleStatus === "error" && <p className="sk-muted" role="alert">Impossibile caricare il calendario.</p>}
-                {scheduleStatus === "ready" && <p className="sk-muted">Nessuna uscita programmata per {activeCalObj.dayName.toLowerCase()}.</p>}
-              </div>
-            ) : (
-              dayShows.map((d, idx) => (
-                <button
-                  type="button"
-                  key={d.id}
-                  onClick={() => openDrama(d)}
-                  style={{
-                    display: "flex",
-                    width: "100%",
-                    border: 0,
-                    background: "transparent",
-                    textAlign: "left",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: "10px",
-                    padding: "10px 4px",
-                    borderBottom: idx < dayShows.length - 1 ? "1px solid #f7e4ec" : "none",
-                    cursor: "pointer"
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
-                    {d.image && <img src={d.image} alt="" loading="lazy" decoding="async" style={{ width: "44px", height: "62px", borderRadius: "10px", objectFit: "cover", flexShrink: 0 }} />}
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: "0.7rem", fontWeight: 800, color: "#e63973" }}>{d.country} · {d.nextAirDate || activeCalObj.iso}</div>
-                      <strong style={{ display: "block", fontSize: "0.88rem", color: "#1f171b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{d.title}</strong>
-                    </div>
-                  </div>
-                  <span style={{ background: "#fdf6f8", border: "1px solid #efd0dc", color: "#8c1d40", padding: "5px 10px", borderRadius: "99px", fontSize: "0.72rem", fontWeight: 800, flexShrink: 0 }}>
-                    {d.nextEpNum ? `Episodio ${d.nextEpNum}` : d.firstAir === activeCalObj.iso ? "Debutto" : "In onda"}
-                  </span>
-                </button>
-              ))
-            )}
-          </div>
-
-          {!calendarFollowedOnly && upcoming.length > 0 && <section aria-label="Prossimi debutti">
-          <div className="sk-sec-bar"><h2>Prossimi debutti</h2></div>
-          <div className="sk-carousel">
-            {upcoming.filter((drama) => drama.firstAir && drama.firstAir > localDateString(new Date())).map((d) => (
-              <button type="button" className="sk-poster" key={d.id} onClick={() => openDrama(d)}>
-                <img src={d.image} alt={d.title} loading="lazy" />
-              </button>
-            ))}
-          </div>
-          </section>}
-        </>
+      {nav === "Calendar" && (
+        <CalendarPanel activeCalObj={activeCalObj} setSelectedCalDay={setSelectedCalDay}
+          calendarFollowedOnly={calendarFollowedOnly} setCalendarFollowedOnly={setCalendarFollowedOnly}
+          calDays={calDays} selectedCalDay={selectedCalDay} dayShows={dayShows}
+          scheduleStatus={scheduleStatus} openDrama={openDrama} upcoming={upcoming} />
       )}
       {nav === "Community" && (
         <section className="sk-community" aria-labelledby="community-title">
