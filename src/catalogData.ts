@@ -1,4 +1,5 @@
 import type { CastMember, Drama } from "./App";
+import { providerDisplayNames, weightedRating } from "./recommendationRules";
 
 export const catalogDefaults = {
   section: "drama",
@@ -310,7 +311,8 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
     const recent = new Date(now);
     recent.setDate(recent.getDate() - 365);
     const earliest = range?.[0] ?? (releasedBrowse && featured ? localDateString(recent) : undefined);
-    const latest = releasedBrowse && (!range || range[1] > today) ? today : range?.[1];
+    const allowFuture = /(^|\|)[12]($|\|)/.test(filters.status) || Number(filters.year) > now.getFullYear();
+    const latest = !query && !allowFuture && (!range || range[1] > today) ? today : range?.[1];
     if (earliest && latest && earliest > latest) return { results: [], hasMore: false };
     const regions = filters.country ? [...new Set(filters.country.split("|").flatMap((country) => country === "other" ? otherAsianRegions : [country]))] : asianRegions;
     const dateField = movie ? "primary_release_date" : "first_air_date";
@@ -335,9 +337,12 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
       }
       if (earliest) params[`${dateField}.gte`] = earliest;
       if (latest) params[`${dateField}.lte`] = latest;
-      if (!range && releasedBrowse && featured && !filters.genre && !filters.country && filters.section === "drama") {
-        params["vote_count.gte"] = "8";
-      }
+      const minimumVotes = allowFuture ? 0
+        : filters.sort === "vote_average.desc" ? 50
+        : featured ? 25
+        : filters.genre || filters.country || filters.minScore ? 15
+        : 8;
+      if (minimumVotes) params["vote_count.gte"] = String(minimumVotes);
     }
 
     type CatalogResult = TmdbTvItem & { title?: string; original_title?: string; release_date?: string };
@@ -361,7 +366,10 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
     const candidates = data.results.filter((item) => {
       const ids = item.genre_ids || [];
       const date = item.release_date || item.first_air_date;
-      return (movie ? !ids.some((id) => excludedFilmGenres.includes(id)) : isNarrativeSeries(ids)) &&
+      const browseQuality = Boolean(query) || allowFuture ||
+        Boolean((item.poster_path || item.backdrop_path) && item.overview && item.overview.trim().length >= 20 && date);
+      return browseQuality &&
+        (movie ? !ids.some((id) => excludedFilmGenres.includes(id)) : isNarrativeSeries(ids)) &&
         genreGroups.every((group) => group.split("|").some((id) => ids.includes(Number(id)))) &&
         (!filters.minScore || (item.vote_average ?? 0) >= Number(filters.minScore)) &&
         (!earliest || (date && date >= earliest)) && (!latest || (date && date <= latest)) &&
@@ -398,7 +406,7 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
           const matching = offerModes.flatMap((mode) => offers?.[mode] || [])
             .filter(({ provider_id }) => !providerIds.length || providerIds.includes(String(provider_id)));
           if (!matching.length) return null;
-          italianPlatformNames = [...new Set(matching.flatMap(({ provider_name }) => provider_name ? [provider_name] : []))];
+          italianPlatformNames = providerDisplayNames(matching.flatMap(({ provider_name }) => provider_name ? [provider_name] : []));
         }
         if (movie && !countries?.length) countries = detail.production_countries?.map(({ iso_3166_1 }) => iso_3166_1);
       }
@@ -407,7 +415,12 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
         original_name: item.original_title || item.original_name, first_air_date: item.release_date || item.first_air_date }),
         ...(episodeCount && { episodes: episodeCount, catalogEpisodeCount: episodeCount }), runtime, movie, italianPlatformNames };
     }));
-    return { results: results.filter((item): item is CatalogTitle => item !== null), hasMore: page < Math.min(data.total_pages, TMDB_MAX_PAGE) };
+    const visibleResults = results.filter((item): item is CatalogTitle => item !== null);
+    if (!query && filters.sort === "vote_average.desc") {
+      visibleResults.sort((a, b) => weightedRating(Number(b.score || 0), b.voteCount || 0) -
+        weightedRating(Number(a.score || 0), a.voteCount || 0));
+    }
+    return { results: visibleResults, hasMore: page < Math.min(data.total_pages, TMDB_MAX_PAGE) };
   }
 
   async function searchActors(query: string, page: number, signal: AbortSignal): Promise<CatalogPage<CastMember>> {
@@ -613,9 +626,12 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
   }
 
   async function moodDramas(genre: string, signal: AbortSignal) {
-    const page = await queryPage("", { ...catalogDefaults, genre, sort: "popularity.desc" }, 1, signal);
+    const pages = await Promise.all([1, 2, 3].map((page) =>
+      queryPage("", { ...catalogDefaults, genre, sort: "popularity.desc" }, page, signal)));
     const today = localDateString(new Date());
-    return page.results.filter((drama) => drama.firstAir && drama.firstAir <= today);
+    return [...new Map(pages.flatMap(({ results }) => results)
+      .filter((drama) => drama.firstAir && drama.firstAir <= today)
+      .map((drama) => [drama.id, drama])).values()];
   }
 
   async function italianProviders(id: number, signal: AbortSignal) {
@@ -623,8 +639,8 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
     const { results } = await request<{ results: { IT?: { flatrate?: Offer[]; free?: Offer[]; ads?: Offer[] } } }>(
       `/tv/${id}/watch/providers`, {}, signal);
     const offers = results?.IT;
-    return [...new Set([...(offers?.flatrate || []), ...(offers?.free || []), ...(offers?.ads || [])]
-      .map(({ provider_name }) => provider_name).filter(Boolean))];
+    return providerDisplayNames([...(offers?.flatrate || []), ...(offers?.free || []), ...(offers?.ads || [])]
+      .map(({ provider_name }) => provider_name).filter(Boolean));
   }
 
   async function episodeSchedule(id: number, signal: AbortSignal) {

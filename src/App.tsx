@@ -2281,7 +2281,8 @@ const sendChat = async () => {
       const response = await fetch(`${getTmdb()}/discover/tv?${params}`, { signal: controller.signal });
       if (!response.ok) throw new Error("Impossibile caricare le selezioni.");
       const { results = [] }: { results?: TmdbTvItem[] } = await response.json();
-      const items = results.filter((item) => (item.poster_path || item.backdrop_path) && isAsianDrama(item));
+      const items = results.filter((item) => (item.poster_path || item.backdrop_path) &&
+        item.overview && item.overview.trim().length >= 20 && isAsianDrama(item));
       return mapTmdb(dramaOnly
         ? items.filter(({ genre_ids }) => genre_ids?.includes(18) && !genre_ids.includes(16))
         : items);

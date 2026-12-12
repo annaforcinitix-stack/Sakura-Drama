@@ -1,4 +1,5 @@
-import { isReleasedAsianDrama, localDateString } from "./catalogData";
+import { dramaTags, isReleasedAsianDrama, localDateString } from "./catalogData";
+import { dailyIndex, providerDisplayNames, weightedRating } from "./recommendationRules";
 import { WatchProgress } from "./WatchProgress";
 import type { ProgressItem } from "./WatchProgress";
 import { DramaPicker } from "./DramaPicker";
@@ -103,20 +104,67 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
   }, [loadEditorial]);
   const today = localDateString(new Date());
   const available = useMemo(() => dramas.filter((drama) => isReleasedAsianDrama(drama, today)), [dramas, today]);
-  const spotlight = selection.find(({ drama }) => drama.backdrop) ||
-    available.filter(({ backdrop }) => backdrop).map((drama) => ({ drama, reason: "" }))[0];
-  const picks = useMemo(() => {
+  const progressIds = useMemo(() => new Set(progress.map(({ drama }) => drama.id)), [progress]);
+  const cataloguePicks = useMemo<EditorialPick[]>(() => {
     const curatedIds = new Set(selection.map(({ drama }) => drama.id));
-    const cataloguePicks = available.filter(({ id }) => !curatedIds.has(id))
-      .map((drama) => ({ drama, reason: "Tra i drama popolari del catalogo." }));
-    return [...selection, ...cataloguePicks].filter(({ drama }) => drama.id !== spotlight?.drama.id).slice(0, 6);
-  }, [available, selection, spotlight?.drama.id]);
+    return available.filter(({ id }) => !curatedIds.has(id))
+      .sort((a, b) => weightedRating(Number(b.score || 0), b.voteCount || 0) + Math.log10((b.popularity || 0) + 1) -
+        (weightedRating(Number(a.score || 0), a.voteCount || 0) + Math.log10((a.popularity || 0) + 1)))
+      .map((drama) => {
+        const tags = dramaTags(drama.genreIds, drama.keywordNames).slice(0, 2);
+        const details = [...tags, drama.country, drama.firstAir?.slice(0, 4)].filter(Boolean).join(" · ");
+        return { drama, moods: [], reason: details ? `${details}. Una scelta molto seguita in questo periodo.` : "Una scelta molto seguita in questo periodo." };
+      });
+  }, [available, selection]);
+  const spotlightCandidates = useMemo(() => {
+    const unique = new Map<number, EditorialPick>();
+    for (const item of [...selection, ...cataloguePicks]) {
+      if (item.drama.backdrop && !excludedIds.has(item.drama.id) && !progressIds.has(item.drama.id)) {
+        unique.set(item.drama.id, item);
+      }
+    }
+    return [...unique.values()].sort((a, b) => a.drama.id - b.drama.id);
+  }, [cataloguePicks, excludedIds, progressIds, selection]);
+  const [spotlightId, setSpotlightId] = useState<number>();
+  useEffect(() => {
+    if (loading || !spotlightCandidates.length) return;
+    const key = "sakura:spotlight-history";
+    let history: { date: string; id: number }[] = [];
+    try {
+      const parsed: unknown = JSON.parse(localStorage.getItem(key) || "[]");
+      if (Array.isArray(parsed)) history = parsed.filter((item): item is { date: string; id: number } =>
+        !!item && typeof item === "object" && typeof item.date === "string" && typeof item.id === "number");
+    } catch { /* Spotlight still rotates deterministically without storage. */ }
+    const todays = history.find(({ date }) => date === today);
+    if (todays && spotlightCandidates.some(({ drama }) => drama.id === todays.id)) {
+      setSpotlightId(todays.id);
+      return;
+    }
+    const recentIds = new Set(history.filter(({ date }) => date < today).slice(-7).map(({ id }) => id));
+    const start = dailyIndex(today, spotlightCandidates.length, "sakura-spotlight");
+    const chosen = Array.from({ length: spotlightCandidates.length }, (_, offset) =>
+      spotlightCandidates[(start + offset) % spotlightCandidates.length])
+      .find(({ drama }) => !recentIds.has(drama.id)) || spotlightCandidates[start];
+    setSpotlightId(chosen.drama.id);
+    try {
+      localStorage.setItem(key, JSON.stringify([...history.filter(({ date }) => date !== today), { date: today, id: chosen.drama.id }].slice(-14)));
+    } catch { /* Ignore unavailable storage. */ }
+  }, [loading, spotlightCandidates, today]);
+  const spotlight = spotlightCandidates.find(({ drama }) => drama.id === spotlightId) ||
+    spotlightCandidates[dailyIndex(today, spotlightCandidates.length, "sakura-spotlight")];
+  const picks = useMemo(() => {
+    const pool = [...selection, ...cataloguePicks]
+      .filter(({ drama }) => drama.id !== spotlight?.drama.id && !excludedIds.has(drama.id));
+    if (pool.length <= 6) return pool;
+    const start = dailyIndex(today, Math.min(pool.length, 12), "sakura-picks");
+    return Array.from({ length: 6 }, (_, offset) => pool[(start + offset) % pool.length]);
+  }, [cataloguePicks, excludedIds, selection, spotlight?.drama.id, today]);
 
   useEffect(() => {
     const controller = new AbortController();
     for (const { drama } of picks) {
       void loadProviders(drama.id, controller.signal).then((names) => {
-        if (!controller.signal.aborted) setProviderNames((previous) => ({ ...previous, [drama.id]: names }));
+        if (!controller.signal.aborted) setProviderNames((previous) => ({ ...previous, [drama.id]: providerDisplayNames(names) }));
       }).catch(() => {});
     }
     return () => controller.abort();

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { isReleasedAsianDrama, localDateString } from "./catalogData";
+import { pickWeightedIndex, providerDisplayNames, weightedRating } from "./recommendationRules";
 import type { Drama } from "./App";
 import type { ProgressItem } from "./WatchProgress";
 
@@ -30,7 +31,13 @@ export function DramaPicker({ saved, progress, selection, actorWorks, excludedId
   const [resume, setResume] = useState(false);
   const [chosenId, setChosenId] = useState<number>();
   const [justSaved, setJustSaved] = useState<number>();
-  const [dismissed, setDismissed] = useState<number[]>([]);
+  const [dismissed, setDismissed] = useState<number[]>(() => {
+    try {
+      const parsed: unknown = JSON.parse(localStorage.getItem("sakura:picker-dismissed") || "[]");
+      return Array.isArray(parsed) ? parsed.filter((id): id is number => typeof id === "number") : [];
+    } catch { return []; }
+  });
+  const [seenIds, setSeenIds] = useState<number[]>([]);
   const [notice, setNotice] = useState("");
   const [remote, setRemote] = useState<{ genre: string; titles: Drama[]; failed: boolean }>();
   const [provider, setProvider] = useState<{ id: number; names: string[] }>();
@@ -45,6 +52,10 @@ export function DramaPicker({ saved, progress, selection, actorWorks, excludedId
     });
     return () => controller.abort();
   }, [open, resume, mood.genre, loadMood]);
+
+  useEffect(() => {
+    try { localStorage.setItem("sakura:picker-dismissed", JSON.stringify(dismissed.slice(-200))); } catch { /* Session-only dismissal. */ }
+  }, [dismissed]);
 
   const today = localDateString(new Date());
   const eligible = (drama: Drama) => isReleasedAsianDrama(drama, today);
@@ -62,7 +73,8 @@ export function DramaPicker({ saved, progress, selection, actorWorks, excludedId
     ...actorWorks.filter(({ drama }) => actors.has(drama.id)).map(({ drama }) => drama),
     ...[...curated.values()].map(({ drama }) => drama), ...moodTitles,
   ].map((drama) => [drama.id, drama])).values()].filter(({ id }) => canSuggest(id));
-  const picks = resume
+  const effectiveResume = resume && eligibleProgress.length > 0;
+  const picks = effectiveResume
     ? (matchingProgress.length ? matchingProgress : eligibleProgress).map(({ drama, episode }) =>
       ({ drama, reason: matchingProgress.length ? `Episodio ${episode} da riprendere · ${mood.reason}` : `Hai già iniziato questa serie. Puoi riprendere dall’episodio ${episode}.` }))
     : newTitles.map((drama) => {
@@ -71,7 +83,27 @@ export function DramaPicker({ saved, progress, selection, actorWorks, excludedId
         : actors.has(drama.id) ? `Nel cast c’è ${actors.get(drama.id)}, che segui. ` : "";
       return { drama, reason: context + reason };
     });
-  const current = picks.find(({ drama }) => drama.id === chosenId) ?? picks[0];
+  const chooseRandom = (avoidIds: readonly number[] = []) => {
+    const unseen = picks.filter(({ drama }) => !avoidIds.includes(drama.id));
+    const pool = unseen.length ? unseen : picks;
+    if (!pool.length) return undefined;
+    const weights = pool.map(({ drama }) =>
+      1 + weightedRating(Number(drama.score || 0), drama.voteCount || 0) / 4 +
+      Math.log10((drama.popularity || 0) + 1) + (curated.has(drama.id) ? 1.5 : 0) + (actors.has(drama.id) ? 2 : 0));
+    return pool[pickWeightedIndex(weights)]?.drama.id;
+  };
+  const current = picks.find(({ drama }) => drama.id === chosenId);
+  useEffect(() => {
+    if (!open || current || !picks.length) return;
+    if (!effectiveResume && remote?.genre !== mood.genre) return;
+    const nextId = chooseRandom(seenIds);
+    if (nextId !== undefined) {
+      setChosenId(nextId);
+      setSeenIds((previous) => previous.includes(nextId) ? previous : [...previous, nextId]);
+    }
+    // chooseRandom intentionally reads the current pick pool for this mood.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, current, picks.length, effectiveResume, remote?.genre, mood.genre]);
   const currentId = current?.drama.id;
   const names = provider?.id === currentId ? provider?.names : undefined;
 
@@ -90,7 +122,9 @@ export function DramaPicker({ saved, progress, selection, actorWorks, excludedId
       <button type="button" aria-haspopup="dialog" aria-expanded={open} aria-controls="sk-picker-panel" onClick={() => {
         panel.current?.showModal();
         setOpen(true);
-        setChosenId(currentId);
+        setChosenId(undefined);
+        setSeenIds([]);
+        setNotice("");
       }}>Trova un drama →</button>
     </header>
     <dialog ref={panel} className="sk-picker-panel" id="sk-picker-panel" aria-labelledby="sk-picker-dialog-title"
@@ -103,17 +137,18 @@ export function DramaPicker({ saved, progress, selection, actorWorks, excludedId
         <button type="button" className="sk-add-pill" autoFocus onClick={() => panel.current?.close()}>Chiudi</button>
       </header>
       <div role="group" aria-label="Tipo di visione" className="sk-picker-controls">
-        <button type="button" className="sk-add-pill" aria-pressed={!resume} onClick={() => { setResume(false); setChosenId(undefined); }}>Inizia un drama</button>
-        <button type="button" className="sk-add-pill" aria-pressed={resume} onClick={() => { setResume(true); setChosenId(undefined); }}>Continua una serie</button>
+        <button type="button" className="sk-add-pill" aria-pressed={!resume} onClick={() => { setResume(false); setChosenId(undefined); setSeenIds([]); }}>Inizia un drama</button>
+        <button type="button" className="sk-add-pill" aria-pressed={resume} onClick={() => { setResume(true); setChosenId(undefined); setSeenIds([]); }}>Continua una serie</button>
       </div>
       <div role="group" aria-label="Come ti senti?" className="sk-picker-controls">
         {dramaMoods.map((item) => <button key={item.id} type="button" className="sk-add-pill" aria-pressed={mood.id === item.id}
           onClick={() => {
             setMood(item);
-            const options = resume ? eligibleProgress.map(({ drama }) => drama) : newTitles;
-            setChosenId(item.id === "surprise" ? options[Math.floor(Math.random() * options.length)]?.id : undefined);
+            setChosenId(undefined);
+            setSeenIds([]);
           }}>{item.label}</button>)}
       </div>
+      {resume && !eligibleProgress.length && <p role="status">Non hai serie in corso: ti propongo un nuovo inizio.</p>}
       {notice && <p role="status">{notice} <button type="button" className="sk-sec-link" onClick={() => {
         setDismissed((previous) => previous.slice(0, -1));
         setNotice("");
@@ -126,20 +161,21 @@ export function DramaPicker({ saved, progress, selection, actorWorks, excludedId
               current.drama.firstAir?.slice(0, 4), current.drama.score ? `TMDb ${current.drama.score}/10` : "",
             ].filter(Boolean).join(" · ")}</small>}
             <p>{current.reason}</p>
-            {!!names?.length && <small>Disponibile in Italia su {names.join(", ")}</small>}
+            {!!names?.length && <small>Disponibile in Italia su {providerDisplayNames(names).join(", ")}</small>}
           </div>
         </div>
         <div className="sk-picker-controls">
           <button type="button" className="sk-add-pill" onClick={() => { panel.current?.close(); onOpen(current.drama); }}>Apri scheda</button>
-          {!resume && <button type="button" className="sk-add-pill" disabled={saved.some(({ id }) => id === currentId)}
+          {!effectiveResume && <button type="button" className="sk-add-pill" disabled={saved.some(({ id }) => id === currentId)}
             onClick={() => { setChosenId(currentId); setJustSaved(currentId); onSave(current.drama); }}>{saved.some(({ id }) => id === currentId) ? "Salvato" : "Salva per dopo"}</button>}
-          {!resume && <button type="button" className="sk-sec-link" onClick={() => {
+          {!effectiveResume && <button type="button" className="sk-sec-link" onClick={() => {
+            setChosenId(undefined);
             setDismissed((previous) => [...previous, current.drama.id]);
             setNotice(`${current.drama.title} escluso dai suggerimenti della Home.`);
           }}>Non mi interessa</button>}
-          {picks.length > 1 && <button type="button" className="sk-add-pill" onClick={() => setChosenId(picks[(picks.indexOf(current) + 1) % picks.length].drama.id)}>Proponimene un altro</button>}
+          {picks.length > 1 && <button type="button" className="sk-add-pill" onClick={() => { const nextId = chooseRandom([...seenIds, current.drama.id]); if (nextId !== undefined) { setChosenId(nextId); setSeenIds((previous) => [...new Set([...previous, current.drama.id, nextId])]); } }}>Proponimene un altro</button>}
         </div>
-      </> : <p role="status">{resume ? "Nessun drama in corso idoneo al suggerimento." :
+      </> : <p role="status">{effectiveResume ? "Nessun drama in corso idoneo al suggerimento." :
         remote?.genre !== mood.genre ? "Cerco nel catalogo…" :
         remote.failed ? "Il catalogo al momento non risponde." : "Nessun titolo trovato per questo umore."}</p>}
       </div>
