@@ -12,6 +12,10 @@ const seasons = [
   { value: "summer", label: "Estate (lug–set)" },
   { value: "fall", label: "Autunno (ott–dic)" },
 ];
+const availabilityOptions = [
+  { value: "free", label: "Gratis (anche con pubblicità)" },
+  { value: "subscription", label: "Incluso in abbonamento" },
+];
 const sortOptions = [
   { value: catalogDefaults.sort, label: "Più popolari dell’ultimo anno" },
   { value: "first_air_date.desc", label: "Più recenti" },
@@ -105,9 +109,10 @@ const multiFilters = [
   { field: "provider", label: "Piattaforme in Italia", options: platforms },
 ] as const;
 
-function CatalogPoster({ title, onOpenDrama, watched, onToggleFilm, canTrackFilms, titleLanguage }: {
+function CatalogPoster({ title, onOpenDrama, watched, onToggleFilm, canTrackFilms, titleLanguage, saved, onToggleSave }: {
   title: CatalogTitle; onOpenDrama: (drama: Drama) => void; watched: boolean;
   onToggleFilm: (film: CatalogTitle) => void; canTrackFilms: boolean; titleLanguage: TitleLanguage;
+  saved: boolean; onToggleSave: (drama: Drama) => void;
 }) {
   const visibleTitle = titleLanguage === "original" ? title.originalTitle || title.title : title.title;
   const artwork = title.image || title.backdrop;
@@ -120,7 +125,7 @@ function CatalogPoster({ title, onOpenDrama, watched, onToggleFilm, canTrackFilm
           else image.hidden = true;
         }} />}
     </div>
-    <span><strong>{visibleTitle}</strong>{titleLanguage !== "original" && title.originalTitle && title.originalTitle !== visibleTitle && <small>{title.originalTitle}</small>}{(title.country || title.firstAir) && <small>{[title.country, title.firstAir?.slice(0, 4)].filter(Boolean).join(" · ")}</small>}{(title.catalogEpisodeCount || title.runtime) && <small>{[title.catalogEpisodeCount ? `${title.catalogEpisodeCount} ep.` : "", title.runtime ? `${title.runtime} min` : ""].filter(Boolean).join(" · ")}</small>}</span>
+    <span><strong>{visibleTitle}</strong>{titleLanguage !== "original" && title.originalTitle && title.originalTitle !== visibleTitle && <small>{title.originalTitle}</small>}{(title.country || title.firstAir) && <small>{[title.country, title.firstAir?.slice(0, 4)].filter(Boolean).join(" · ")}</small>}{(title.catalogEpisodeCount || title.runtime) && <small>{[title.catalogEpisodeCount ? `${title.catalogEpisodeCount} ep.` : "", title.runtime ? `${title.runtime} min` : ""].filter(Boolean).join(" · ")}</small>}{title.score && <small>TMDb · {title.score}/10</small>}{!!title.italianPlatformNames?.length && <small>{title.italianPlatformNames.join(", ")}</small>}</span>
   </>;
   return <li>{title.movie ? (
     <>
@@ -130,7 +135,12 @@ function CatalogPoster({ title, onOpenDrama, watched, onToggleFilm, canTrackFilm
       aria-label={`Segna ${title.title} come visto`} aria-pressed={watched} onClick={() => onToggleFilm(title)}>{watched ? "Visto" : "Segna visto"}</button>
     </>
   ) : (
-    <button type="button" className="sk-catalog-poster" onClick={() => onOpenDrama(title)}>{content}</button>
+    <>
+      <button type="button" className="sk-catalog-poster" onClick={() => onOpenDrama(title)}>{content}</button>
+      <button type="button" className="sk-add-pill sk-film-mark" disabled={!canTrackFilms}
+        aria-label={`${saved ? "Rimuovi da Da iniziare" : "Salva in Da iniziare"}: ${visibleTitle}`}
+        aria-pressed={saved} onClick={() => onToggleSave(title)}>{saved ? "Salvato" : "Salva"}</button>
+    </>
   )}</li>;
 }
 
@@ -147,11 +157,16 @@ type CatalogProps = {
   onToggleFilm: (film: CatalogTitle) => void;
   canTrackFilms: boolean;
   viewerId: string;
+  preferredPlatforms: string[];
+  isSaved: (id: number) => boolean;
+  isCompleted: (drama: Drama) => boolean;
+  onToggleSave: (drama: Drama) => void;
   titleLanguage: TitleLanguage;
 };
 
-export function DramaCatalog({ active, featuredDramas, followedActors, api, searchInput, imageUrl, onOpenDrama, onOpenActor, watchedFilms, onToggleFilm, canTrackFilms, viewerId, titleLanguage }: CatalogProps) {
+export function DramaCatalog({ active, featuredDramas, followedActors, api, searchInput, imageUrl, onOpenDrama, onOpenActor, watchedFilms, onToggleFilm, canTrackFilms, viewerId, preferredPlatforms, titleLanguage, isSaved, isCompleted, onToggleSave }: CatalogProps) {
   const [actorMode, setActorMode] = useState(false);
+  const [hideWatched, setHideWatched] = useState(false);
   const [draftQuery, setDraftQuery] = useState("");
   const [draft, setDraft] = useState(catalogDefaults);
   const [criteria, setCriteria] = useState({ query: "", filters: catalogDefaults });
@@ -186,6 +201,8 @@ export function DramaCatalog({ active, featuredDramas, followedActors, api, sear
   const titles = usePagedResults(active && !actorMode, loadTitles);
   const featured = usePagedResults(active && actorMode && !criteria.query && featuredDramas.length > 0, loadFeatured);
   const actors = usePagedResults(active && !!criteria.query, loadActors);
+  const visibleTitles = hideWatched ? titles.results.filter((title) =>
+    !(title.movie ? Object.hasOwn(watchedFilms, title.id) : isCompleted(title))) : titles.results;
   const actorResults = criteria.query ? actors : featured;
   const hasFilters = Object.keys(catalogDefaults).some((key) => {
     const field = key as keyof CatalogFilters;
@@ -216,12 +233,25 @@ export function DramaCatalog({ active, featuredDramas, followedActors, api, sear
     if (query) saveHistory([query, ...history.filter((entry) => entry.toLocaleLowerCase("it") !== query.toLocaleLowerCase("it"))].slice(0, 6));
   };
 
+  useEffect(() => {
+    if (!active || showFilters) return;
+    const query = draftQuery.trim().replace(/\s+/g, " ");
+    if (query === criteria.query || query.length < 2) return;
+    const timeout = window.setTimeout(() => {
+      setCriteria((current) => ({ ...current, query }));
+      const recent = readHistory();
+      saveHistory([query, ...recent.filter((entry) => normalizeCatalogSearch(entry) !== normalizeCatalogSearch(query))].slice(0, 6));
+    }, 350);
+    return () => window.clearTimeout(timeout);
+  }, [active, showFilters, draftQuery, criteria.query, historyKey]);
+
   const clearSearch = () => {
     setDraftQuery("");
     setCriteria((current) => current.query ? { ...current, query: "" } : current);
   };
 
   const clearFilters = () => {
+    setHideWatched(false);
     setDraftQuery("");
     setDraft(catalogDefaults);
     setCriteria({ query: "", filters: catalogDefaults });
@@ -241,18 +271,20 @@ export function DramaCatalog({ active, featuredDramas, followedActors, api, sear
         runSearch(draftQuery); }}>
         <div className="sk-catalog-search-input">
           <SakuraIcon name="search" />
-          <input ref={searchInput} type="search" aria-label={actorMode ? "Cerca attori" : "Cerca drama e attori"}
+          <input ref={searchInput} type="search" aria-label={actorMode ? "Cerca attori" : "Cerca titoli"}
             placeholder={actorMode ? "Nome originale o internazionale…" : "Titolo internazionale o originale…"} value={draftQuery} onChange={(event) => {
               if (!event.target.value) clearSearch();
-              else setDraftQuery(event.target.value);
+              else {
+                setDraftQuery(event.target.value);
+                if (event.target.value.trim().length < 2) setCriteria((current) => ({ ...current, query: "" }));
+              }
             }} />
           {(draftQuery || criteria.query) && <button type="button" className="sk-catalog-clear-search"
             aria-label="Cancella ricerca" onClick={clearSearch}>×</button>}
         </div>
-        <button type="submit" className="sk-catalog-button">Cerca</button>
         {!actorMode && <button type="button" className="sk-catalog-button sk-catalog-filter-button" aria-label="Filtri"
           aria-expanded={showFilters} aria-controls="sk-catalog-filters" onClick={() => setShowFilters((visible) => !visible)}>
-          <SakuraIcon name="filter" />
+          <SakuraIcon name="filter" /> <span>Filtri</span>
         </button>}
       </form>
 
@@ -285,6 +317,9 @@ export function DramaCatalog({ active, featuredDramas, followedActors, api, sear
       </div>
 
       <div className="sk-catalog-filters" ref={filterPanel} id="sk-catalog-filters" hidden={!showFilters}>
+        {preferredPlatforms.length > 0 && <button type="button" className="sk-catalog-link" onClick={() => {
+          if (applyFilters({ ...draft, provider: preferredPlatforms.join("|") })) setShowFilters(false);
+        }}>Usa le mie piattaforme preferite</button>}
         <div className="sk-catalog-filter-grid">
           {multiFilters.map(({ field, label, options }) => <details className="sk-catalog-multi" key={field}>
             <summary>{label}{draft[field] ? ` (${draft[field].split("|").length})` : ""}</summary>
@@ -318,18 +353,11 @@ export function DramaCatalog({ active, featuredDramas, followedActors, api, sear
               <label>Da <input type="number" min="1" max={draft[max] || undefined} value={draft[min]} onChange={(event) => setField(min, event.target.value)} /></label>
               <label>A <input type="number" min={draft[min] || "1"} value={draft[max]} onChange={(event) => setField(max, event.target.value)} /></label>
             </fieldset>)}
+          <CatalogSelect label="Modalità di visione in Italia" all="Tutte le modalità" value={draft.availability}
+            options={availabilityOptions} onChange={(value) => setField("availability", value)} />
           {draft.section !== "film" && <CatalogSelect label="Stato" all="Tutti gli stati" value={draft.status} options={broadcastStatuses} onChange={(value) => setField("status", value)} />}
-          {draftQuery.trim() ? <p className="sk-catalog-muted">La ricerca per nome usa l’ordine di rilevanza.</p>
-            : <CatalogSelect label="Ordina per" value={draft.sort} options={sortOptions} onChange={(value) => setField("sort", value)} />}
-        </div>
-        <div className="sk-catalog-filter-actions">
-          <button type="button" className="sk-catalog-link" onClick={clearFilters}>Azzera filtri</button>
-          <button type="button" className="sk-catalog-button" onClick={() => {
-            if (applyFilters()) setShowFilters(false);
-          }}>Applica filtri</button>
-        </div>
-      </div>
 
+        </div>
       <section aria-labelledby="sk-catalog-genres">
         <header className="sk-catalog-section-head">
           <h2 id="sk-catalog-genres">Generi</h2>
@@ -340,14 +368,25 @@ export function DramaCatalog({ active, featuredDramas, followedActors, api, sear
         </header>
         <div className="sk-catalog-genres" id="sk-catalog-genre-grid" hidden={!showAllGenres}>
           {genres.map(({ value, label, art }) => (
-            <button type="button" key={value} aria-pressed={criteria.filters.genre === value}
-              onClick={() => { if (applyFilters({ ...draft, genre: criteria.filters.genre === value ? "" : value })) setShowAllGenres(false); }}>
+            <button type="button" key={value} aria-pressed={draft.genre === value}
+              onClick={() => { setField("genre", draft.genre === value ? "" : value); }}>
               {art && <img src={`/sakura-genres/${art}.webp`} alt="" />}
               <span>{label}</span>
             </button>
           ))}
         </div>
       </section>
+        <label className="sk-catalog-watched-filter"><input type="checkbox" checked={hideWatched}
+          onChange={(event) => setHideWatched(event.target.checked)} /> Escludi già visti</label>
+        <div className="sk-catalog-filter-actions">
+          <button type="button" className="sk-catalog-link" onClick={clearFilters}>Azzera filtri</button>
+          <button type="button" className="sk-catalog-button" onClick={() => {
+            if (applyFilters()) setShowFilters(false);
+          }}>Applica filtri</button>
+        </div>
+      </div>
+
+
 
       </>}
 
@@ -388,17 +427,20 @@ export function DramaCatalog({ active, featuredDramas, followedActors, api, sear
       )}
 
       {!actorMode && <section aria-labelledby="sk-catalog-results" aria-busy={titles.loading}>
-        {!criteria.query && <div className="sk-catalog-sections" role="group" aria-label="Ordine dei titoli">
-          <button type="button" aria-pressed={criteria.filters.sort === catalogDefaults.sort}
-            onClick={() => applyFilters({ ...draft, sort: catalogDefaults.sort })}>In evidenza</button>
-          <button type="button" aria-pressed={criteria.filters.sort === "first_air_date.desc"}
-            onClick={() => applyFilters({ ...draft, sort: "first_air_date.desc" })}>Ultime uscite</button>
-        </div>}
         <header className="sk-catalog-section-head">
           <h2 id="sk-catalog-results">{criteria.query ? `Risultati per “${criteria.query}”` : criteria.filters.sort === "first_air_date.desc" ? "Novità in catalogo" : hasFilters ? "Risultati" : "Drama popolari dell’ultimo anno"}</h2>
-          {(hasFilters || criteria.query) && <button type="button" className="sk-catalog-link" onClick={clearFilters}>Azzera</button>}
+          {!criteria.query && <CatalogSelect label="Ordina per" value={criteria.filters.sort} options={sortOptions}
+            onChange={(sort) => applyFilters({ ...criteria.filters, sort }, criteria.query)} />}
+          {(hasFilters || criteria.query || hideWatched) && <button type="button" className="sk-catalog-link" onClick={clearFilters}>Azzera</button>}
         </header>
-        {multiFilters.some(({ field }) => criteria.filters[field]) && <div className="sk-catalog-sections" role="group" aria-label="Filtri attivi">
+        {(hideWatched || criteria.filters.availability || multiFilters.some(({ field }) => criteria.filters[field])) && <div className="sk-catalog-sections" role="group" aria-label="Filtri attivi">
+          {criteria.filters.availability && <button type="button" aria-label="Rimuovi filtro Modalità di visione"
+            onClick={() => applyFilters({ ...criteria.filters, availability: "" }, criteria.query)}>
+            {availabilityOptions.find(({ value }) => value === criteria.filters.availability)?.label} ×
+          </button>}
+          {hideWatched && <button type="button" aria-label="Rimuovi filtro Escludi già visti" onClick={() => setHideWatched(false)}>
+            Escludi già visti ×
+          </button>}
           {multiFilters.flatMap(({ field, options }) => criteria.filters[field].split("|").filter(Boolean).map((value) => {
             const option = options.find((item) => item.value === value)?.label || value;
             return <button type="button" key={`${field}:${value}`} aria-label={`Rimuovi filtro ${option}`}
@@ -407,15 +449,16 @@ export function DramaCatalog({ active, featuredDramas, followedActors, api, sear
             </button>;
           }))}
         </div>}
-        {titles.results.length > 0 && <p className="sk-catalog-muted" aria-live="polite">{titles.results.length} titoli caricati</p>}
-        {titles.results.length > 0 && (
+        {visibleTitles.length > 0 && <p className="sk-catalog-muted" aria-live="polite">{titles.hasMore ? `Almeno ${visibleTitles.length} titoli trovati` : `${visibleTitles.length} ${visibleTitles.length === 1 ? "titolo trovato" : "titoli trovati"}`}</p>}
+        {visibleTitles.length > 0 && (
           <ul className="sk-catalog-posters">
-            {titles.results.map((title) => <CatalogPoster key={title.id} title={title} onOpenDrama={onOpenDrama}
-              watched={Object.hasOwn(watchedFilms, title.id)} onToggleFilm={onToggleFilm} canTrackFilms={canTrackFilms} titleLanguage={titleLanguage} />)}
+            {visibleTitles.map((title) => <CatalogPoster key={title.id} title={title} onOpenDrama={onOpenDrama}
+              watched={Object.hasOwn(watchedFilms, title.id)} onToggleFilm={onToggleFilm} canTrackFilms={canTrackFilms} titleLanguage={titleLanguage}
+              saved={isSaved(title.id)} onToggleSave={onToggleSave} />)}
           </ul>
         )}
         {titles.loading && <p className="sk-catalog-muted" role="status">Caricamento dei titoli…</p>}
-        {!titles.loading && !titles.error && !titles.results.length && (
+        {!titles.loading && !titles.error && !visibleTitles.length && (
           <p className="sk-catalog-muted">{titles.hasMore ? "Nessun titolo nelle pagine caricate. Puoi continuare la ricerca." : "Nessun titolo trovato."}</p>
         )}
         {titles.error && <p className="sk-catalog-muted" role="alert">Impossibile caricare i titoli. Riprova.</p>}

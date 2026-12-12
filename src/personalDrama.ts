@@ -3,7 +3,7 @@ import type { Drama } from "./App";
 import { localDateString } from "./catalogData";
 import type { ActorDetails, createCatalogApi } from "./catalogData";
 
-type ReminderKind = "episodes" | "actorReleases" | "seasons" | "community";
+type ReminderKind = "episodes" | "actorReleases" | "actorBirthdays" | "seasons" | "community";
 type Preferences = { reminders?: Partial<Record<ReminderKind, boolean>>; episodes: number[]; actors: { id: number; name: string }[]; read: string[] };
 const empty: Preferences = { episodes: [], actors: [], read: [] };
 type Episode = { season_number: number; episode_number: number; air_date: string };
@@ -72,14 +72,28 @@ export function usePersonalDrama(uid: string, watchedIds: string, api: ReturnTyp
     return episode?.air_date && episode.air_date >= today
       ? [{ ...episode, id, key: `${id}:${episode.season_number}:${episode.episode_number}:${episode.air_date}` }] : [];
   }).sort((a, b) => a.air_date.localeCompare(b.air_date));
-  const reminders = { episodes: true, actorReleases: true, seasons: true, community: true, ...prefs.reminders };
+  const reminders = { episodes: true, actorReleases: true, actorBirthdays: true, seasons: true, community: true, ...prefs.reminders };
   const weekEnd = new Date();
   weekEnd.setDate(weekEnd.getDate() + 6);
   const recentActorReleases = actorReleases.filter(({ drama }) => drama.firstAir! <= localDateString(weekEnd));
+  const actorBirthdays = prefs.actors.flatMap(({ id, name }) => {
+    const birthday = actorData?.[id]?.birthday;
+    if (!birthday || !/^\d{4}-\d{2}-\d{2}$/.test(birthday)) return [];
+    for (let day = 0; day <= 6; day++) {
+      const date = new Date();
+      date.setDate(date.getDate() + day);
+      const iso = localDateString(date);
+      if (iso.slice(5) === birthday.slice(5) && birthday < iso) {
+        return [{ id, name, date: iso, key: `birthday:${id}:${iso}` }];
+      }
+    }
+    return [];
+  }).sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name, "it"));
   const actorKeys = recentActorReleases.map(({ drama }) => `actor:${drama.id}:${drama.firstAir}`);
   const unread = [
     ...(reminders.episodes ? episodes.map(({ key }) => key) : []),
     ...(reminders.actorReleases ? actorKeys : []),
+    ...(reminders.actorBirthdays ? actorBirthdays.map(({ key }) => key) : []),
   ].filter((key) => !prefs.read.includes(key));
 
   function save(value: Preferences) {
@@ -88,7 +102,7 @@ export function usePersonalDrama(uid: string, watchedIds: string, api: ReturnTyp
   }
 
   return {
-    episodes, unread: unread.length, actorReleases, recentActorReleases, actorWorks, followedActors: prefs.actors, reminders,
+    episodes, unread: unread.length, actorReleases, recentActorReleases, actorBirthdays, actorWorks, followedActors: prefs.actors, reminders,
     toggleReminders: (kind: ReminderKind) => save({ ...prefs, reminders: { ...reminders, [kind]: !reminders[kind] } }),
     followsEpisode: (id: number) => prefs.episodes.includes(id),
     toggleEpisode: (id: number) => save({ ...prefs, episodes: prefs.episodes.includes(id)

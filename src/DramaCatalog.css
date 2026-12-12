@@ -617,3 +617,35 @@
 .sk-catalog-filter-grid .sk-catalog-multi input[type="checkbox"] { width: auto; min-height: auto; accent-color: var(--sakura-color-primary); }
 .sk-catalog-range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; min-width: 0; padding: 5px; border: 1px solid var(--sakura-color-border); border-radius: 10px; }
 .sk-catalog-range legend { font-size: .76rem; }
+
+.sk-catalog-sections[aria-label="Esplora catalogo"] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.sk-catalog-filter-button span {
+  font-size: .82rem;
+}
+
+.sk-catalog-section-head label {
+  display: grid;
+  gap: 4px;
+  font-size: .78rem;
+}
+
+.sk-catalog-section-head select {
+  max-width: 100%;
+  min-height: 36px;
+}
+
+.sk-catalog-filter-button {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.sk-catalog-watched-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}

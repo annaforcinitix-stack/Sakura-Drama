@@ -13,6 +13,7 @@ export const catalogDefaults = {
   maxRuntime: "",
   season: "",
   provider: "",
+  availability: "",
   status: "",
   sort: "recent-popular",
 };
@@ -46,6 +47,28 @@ export const genres = [
   { value: "10768", label: "Guerra e politica" },
   { value: "10751", label: "Famiglia" },
 ];
+
+const dramaThemeLabels: Record<string, string> = {
+  romance: "Romantico",
+  "historical drama": "Storico",
+  "historical fiction": "Storico",
+  "time travel": "Viaggio nel tempo",
+  "time loop": "Anello temporale",
+  revenge: "Vendetta",
+  "enemies to lovers": "Da nemici a innamorati",
+  "second lead": "Second lead",
+  "arranged marriage": "Matrimonio combinato",
+  "found family": "Famiglia scelta",
+};
+
+export function dramaTags(genreIds: readonly number[] = [], keywords: readonly string[] = []) {
+  const genreLabels = genres.filter(({ value }) => genreIds.includes(Number(value))).map(({ label }) => label);
+  const themeLabels = keywords.flatMap((keyword) => {
+    const label = dramaThemeLabels[normalizeCatalogSearch(keyword)];
+    return typeof label === "string" ? [label] : [];
+  });
+  return [...new Set([...genreLabels, ...themeLabels])];
+}
 
 export const platforms = [
   { value: "8", label: "Netflix" },
@@ -125,13 +148,14 @@ export function isAsianDrama(item: Pick<TmdbTvItem, "origin_country" | "genre_id
 type PersonItem = {
   id: number;
   name: string;
+  original_name?: string;
   profile_path: string | null;
   known_for_department: string;
   known_for?: (TmdbTvItem & { media_type?: string })[];
 };
 
 type Keyword = { id: number; name: string };
-type WatchProvider = { provider_id: number };
+type WatchProvider = { provider_id: number; provider_name?: string };
 type TvFilters = {
   status?: string;
   keywords?: { results: Keyword[]; keywords?: Keyword[] };
@@ -145,8 +169,22 @@ type TmdbPage<T> = { results: T[]; total_pages: number };
 export type CatalogPage<T> = { results: T[]; hasMore: boolean };
 
 export type NewsCategory = "Tutte" | "Uscite" | "Annunci" | "Cast" | "On Air" | "Trailer";
+export function actorRoleLabel(character?: string) {
+  const role = character?.trim();
+  if (!role) return undefined;
+  if (/\bcameo\b/i.test(role)) return "Cameo";
+  if (/\bguest(?: star)?\b|^ospite$/i.test(role)) return "Ospite";
+  if (/\b(?:host|presenter)\b|^conduttor[ea]$/i.test(role)) return "Conduzione";
+  if (/^(?:self|himself|herself|themselves|sé stess[oa])$/i.test(role)) return "Sé stesso/a";
+  if (/^(?:lead(?: role)?|main role|protagonista)$/i.test(role)) return "Protagonista";
+  if (/^(?:supporting(?: role)?|ruolo secondario)$/i.test(role)) return "Ruolo secondario";
+  return undefined;
+}
+
 export type ActorWork = Drama & { character?: string; format: "drama" | "film" | "variety" };
 export type ActorDetails = {
+  original_name?: string;
+  birth_name?: string;
   biography?: string;
   birthday?: string;
   place_of_birth?: string;
@@ -156,7 +194,7 @@ export type ActorDetails = {
   otherWorks: ActorWork[];
 };
 
-export type CatalogTitle = Drama & { movie?: boolean; catalogEpisodeCount?: number };
+export type CatalogTitle = Drama & { movie?: boolean; catalogEpisodeCount?: number; italianPlatformNames?: string[] };
 export type NewsTitle = CatalogTitle & { localizedOverview?: string; castNames?: string[]; category?: Exclude<NewsCategory, "Tutte"> };
 export type NewsFilters = { regions: string[]; section: string; period: string; genre: string; providers: string[] };
 
@@ -260,6 +298,10 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
     const filmGenres: Record<string, string> = { "10765": "14|878", "10759": "28|12", "10768": "10752" };
     const genreGroups = pickedGenres.filter((genre) => Number(genre)).map((genre) => movie ? filmGenres[genre] || genre : genre);
     const providerIds = filters.provider.split("|").filter(Boolean);
+    const offerModes = filters.availability === "free" ? ["free", "ads"] as const :
+      filters.availability === "subscription" ? ["flatrate"] as const :
+        ["flatrate", "free", "ads", "rent", "buy"] as const;
+    const checkOffers = Boolean(providerIds.length || filters.availability);
     const range = dateRange(filters);
     const featured = filters.sort === catalogDefaults.sort;
     const releasedBrowse = !query && !filters.status && (featured || filters.sort === "first_air_date.desc");
@@ -286,9 +328,10 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
       if (!movie) params.without_keywords = excludedSeriesKeywords;
       if (!movie && filters.status) params.with_status = filters.status;
       if (keywords.length) params.with_keywords = keywords.join("|");
-      if (filters.provider) {
-        params.with_watch_providers = filters.provider;
+      if (checkOffers) {
         params.watch_region = watchRegion;
+        if (filters.provider) params.with_watch_providers = filters.provider;
+        if (filters.availability) params.with_watch_monetization_types = offerModes.join("|");
       }
       if (earliest) params[`${dateField}.gte`] = earliest;
       if (latest) params[`${dateField}.lte`] = latest;
@@ -310,7 +353,7 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
     const needsKeywords = sectionKeywords.length > 0 || selectedKeywordGroups.length > 1 || (query && genreKeywords.length > 0);
     const extraFields = [
       ...(needsKeywords ? ["keywords"] : []),
-      ...(query && filters.provider ? ["watch/providers"] : []),
+      ...(checkOffers ? ["watch/providers"] : []),
     ];
     const statuses = filters.status.split("|").map((status) => broadcastStatusNames[status]);
     const matchCountry = (codes: string[] = []) => codes.some((code) => regions.includes(code));
@@ -328,6 +371,7 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
       let countries = item.origin_country;
       let episodeCount: number | undefined;
       let runtime: number | undefined;
+      let italianPlatformNames: string[] | undefined;
       if (detailsNeeded || (movie && !countries?.length)) {
         const detail = await request<TvFilters & {
           type?: string;
@@ -349,16 +393,19 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
           const ids = (detail.keywords?.results || detail.keywords?.keywords || []).map(({ id }) => id);
           if ([...selectedKeywordGroups, sectionKeywords].some((group) => group.length && !group.some((id) => ids.includes(id)))) return null;
         }
-        if (query && filters.provider) {
+        if (checkOffers) {
           const offers = detail["watch/providers"]?.results?.[watchRegion];
-          if (!Object.values(offers || {}).some((entries) => entries.some(({ provider_id }) => providerIds.includes(String(provider_id))))) return null;
+          const matching = offerModes.flatMap((mode) => offers?.[mode] || [])
+            .filter(({ provider_id }) => !providerIds.length || providerIds.includes(String(provider_id)));
+          if (!matching.length) return null;
+          italianPlatformNames = [...new Set(matching.flatMap(({ provider_name }) => provider_name ? [provider_name] : []))];
         }
         if (movie && !countries?.length) countries = detail.production_countries?.map(({ iso_3166_1 }) => iso_3166_1);
       }
       if (!matchCountry(countries)) return null;
       return { ...mapDrama({ ...item, origin_country: countries, name: item.title || item.name,
         original_name: item.original_title || item.original_name, first_air_date: item.release_date || item.first_air_date }),
-        ...(episodeCount && { episodes: episodeCount, catalogEpisodeCount: episodeCount }), runtime, movie };
+        ...(episodeCount && { episodes: episodeCount, catalogEpisodeCount: episodeCount }), runtime, movie, italianPlatformNames };
     }));
     return { results: results.filter((item): item is CatalogTitle => item !== null), hasMore: page < Math.min(data.total_pages, TMDB_MAX_PAGE) };
   }
@@ -369,6 +416,7 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
       results: people.results.filter((person) => person.known_for_department === "Acting").map((person) => ({
         id: person.id,
         name: person.name,
+        original_name: person.original_name,
         profile_path: person.profile_path || "",
         knownFor: (person.known_for || []).filter((work) => work.media_type === "tv" && isAsianDrama(work)).slice(0, 2).map((work) => work.name || work.original_name).filter(Boolean).join(" · "),
       })),

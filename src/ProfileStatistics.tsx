@@ -15,9 +15,8 @@ type Metadata = {
 
 type LoadMetadata = (id: number, throughEpisode: number, signal: AbortSignal) => Promise<Metadata>;
 
-export function ProfileStatistics({ history, folders, filmCount, loadMetadata }: {
+export function ProfileStatistics({ history, filmCount, loadMetadata }: {
   history: History[];
-  folders: number;
   filmCount: number;
   loadMetadata: LoadMetadata;
 }) {
@@ -47,6 +46,7 @@ export function ProfileStatistics({ history, folders, filmCount, loadMetadata }:
   const loading = history.length > 0 && results?.key !== requestKey;
   const completed = history.filter((entry) => entry.completed);
   const completedIn = (format: Metadata["format"]) => completed.filter(({ id }) => metadata[id]?.format === format).length;
+  const otherFormat = completedIn("other");
   const unknownFormat = completed.filter(({ id }) => !metadata[id] || metadata[id].format === "unknown").length;
   const unknownGenre = completed.filter(({ id, hasSavedGenres }) => !metadata[id]?.hasGenres && !hasSavedGenres).length;
   const watched = history.reduce((total, entry) => total + entry.episodes.length, 0);
@@ -69,15 +69,13 @@ export function ProfileStatistics({ history, folders, filmCount, loadMetadata }:
         <div><dt>Drama visti</dt><dd>{loading ? "…" : completedIn("drama")}</dd></div>
         <div><dt>Film visti</dt><dd>{filmCount}</dd></div>
         <div><dt>Miniserie viste</dt><dd>{loading ? "…" : completedIn("miniseries")}</dd></div>
-        <div><dt>Titoli completati</dt><dd>{completed.length + filmCount}</dd></div>
-        <div><dt>Episodi completati</dt><dd>{watched}</dd></div>
-        <div><dt>Liste personali</dt><dd>{folders}</dd></div>
+        {!loading && otherFormat > 0 && <div><dt>Altri formati completati</dt><dd>{otherFormat}</dd></div>}
+        {!loading && unknownFormat > 0 && <div><dt>Completati con formato sconosciuto</dt><dd>{unknownFormat}</dd></div>}
       </dl>
       {loading ? <p className="sk-muted" role="status">Recupero tipo, generi e durate da TMDb…</p> : (
         <>
           {covered > 0 && <p className="sk-muted">Tempo di visione registrato · {Math.floor(minutes / 60)} h {minutes % 60} min</p>}
           {watched > 0 && <p className="sk-muted">Durata disponibile per {covered} di {watched} episodi visti.</p>}
-          {unknownFormat > 0 && <p className="sk-muted">Titoli completati con tipo non disponibile · {unknownFormat}</p>}
           {unknownGenre > 0 && <p className="sk-muted">Titoli completati senza genere registrato · {unknownGenre}</p>}
         </>
       )}

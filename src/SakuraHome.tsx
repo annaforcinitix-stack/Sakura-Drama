@@ -3,7 +3,7 @@ import { WatchProgress } from "./WatchProgress";
 import type { ProgressItem } from "./WatchProgress";
 import { DramaPicker } from "./DramaPicker";
 import type { EditorialPick } from "./DramaPicker";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Drama } from "./App";
 import "./SakuraHome.css";
 
@@ -87,6 +87,10 @@ type SakuraHomeProps = {
 export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, loadEditorial, loadMood, loadProviders,
   onSave, onWatch, onMark, loading, onCatalog, onOpenDrama }: SakuraHomeProps) {
   const [selection, setSelection] = useState<EditorialPick[]>([]);
+  const [providerNames, setProviderNames] = useState<Record<number, string[]>>({});
+  const [showAll, setShowAll] = useState(false);
+  const [position, setPosition] = useState(0);
+  const rail = useRef<HTMLUListElement>(null);
   useEffect(() => {
     const controller = new AbortController();
     void Promise.allSettled(editorial.map(async ({ id, moods, reason }) => ({
@@ -98,20 +102,37 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
     return () => controller.abort();
   }, [loadEditorial]);
   const today = localDateString(new Date());
-  const featured = selection.length
-    ? selection
-    : dramas.filter((drama) => isReleasedAsianDrama(drama, today)).slice(0, 4).map((drama) => ({ drama, reason: "" }));
+  const available = useMemo(() => dramas.filter((drama) => isReleasedAsianDrama(drama, today)), [dramas, today]);
+  const spotlight = selection.find(({ drama }) => drama.backdrop) ||
+    available.filter(({ backdrop }) => backdrop).map((drama) => ({ drama, reason: "" }))[0];
+  const picks = useMemo(() => {
+    const curatedIds = new Set(selection.map(({ drama }) => drama.id));
+    const cataloguePicks = available.filter(({ id }) => !curatedIds.has(id))
+      .map((drama) => ({ drama, reason: "Tra i drama popolari del catalogo." }));
+    return [...selection, ...cataloguePicks].filter(({ drama }) => drama.id !== spotlight?.drama.id).slice(0, 6);
+  }, [available, selection, spotlight?.drama.id]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    for (const { drama } of picks) {
+      void loadProviders(drama.id, controller.signal).then((names) => {
+        if (!controller.signal.aborted) setProviderNames((previous) => ({ ...previous, [drama.id]: names }));
+      }).catch(() => {});
+    }
+    return () => controller.abort();
+  }, [picks, loadProviders]);
+
 
   return (
     <div className="sk-home">
-      {featured[0]?.drama.backdrop && <section className="sk-home-spotlight" aria-labelledby="sk-spotlight-title">
-        <img src={featured[0].drama.backdrop} alt="" decoding="async" fetchPriority="high"
+      {spotlight?.drama.backdrop && <section className="sk-home-spotlight" aria-labelledby="sk-spotlight-title">
+        <img src={spotlight.drama.backdrop} alt="" decoding="async" fetchPriority="high"
           onError={(event) => { event.currentTarget.hidden = true; }} />
         <div>
-          <small>{selection.length ? "Scelta Sakura" : "In evidenza"}</small>
-          <h2 id="sk-spotlight-title">{featured[0].drama.title}</h2>
-          {featured[0].reason && <p>{featured[0].reason}</p>}
-          <button type="button" className="sk-add-pill" onClick={() => onOpenDrama(featured[0].drama)}>Scopri il drama</button>
+          <small>In evidenza</small>
+          <h2 id="sk-spotlight-title">{spotlight.drama.title}</h2>
+          {spotlight.reason && <p>{spotlight.reason}</p>}
+          <button type="button" className="sk-add-pill" onClick={() => onOpenDrama(spotlight.drama)}>Scopri il drama</button>
         </div>
       </section>}
 
@@ -122,26 +143,50 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
         <WatchProgress items={progress.slice(0, 3)} onOpen={onOpenDrama} onMark={onMark} />
       </section>}
 
-      <DramaPicker saved={saved} progress={progress} selection={selection} actorWorks={actorWorks} excludedIds={excludedIds}
+      <DramaPicker saved={saved} progress={progress} selection={selection} actorWorks={actorWorks} excludedIds={excludedIds} spotlightId={spotlight?.drama.id}
         loadMood={loadMood} loadProviders={loadProviders} onOpen={onOpenDrama} onSave={onSave} />
 
-      {!(featured.length === 1 && featured[0].drama.backdrop) && <section className="sk-home-shelf" aria-labelledby="sk-home-picks">
+      <section className="sk-home-shelf" aria-labelledby="sk-home-picks">
         <header className="sk-home-shelf-head">
-          <h2 id="sk-home-picks">{selection.length ? "Scelta Sakura" : "Drama in evidenza"}</h2>
-          <button type="button" onClick={onCatalog}>Esplora Drama →</button>
+          <h2 id="sk-home-picks">Scelte Sakura</h2>
+          {!!picks.length && <button type="button" aria-expanded={showAll} aria-controls="sk-home-picks-list"
+            onClick={() => { setShowAll(!showAll); setPosition(0); rail.current?.scrollTo(0, 0); }}>
+            {showAll ? "Mostra carosello" : "Vedi tutte"}
+          </button>}
         </header>
-        {featured.some(({ drama }, index) => index > 0 || !drama.backdrop) ? <ul className="sk-home-rail sk-drama-rail sk-home-picks">
-          {featured.filter(({ drama }, index) => index > 0 || !drama.backdrop).map(({ drama, reason }) => (
-            <li key={drama.id}>
-              <button type="button" className="sk-home-poster" onClick={() => onOpenDrama(drama)}>
-                <img src={drama.image || drama.backdrop} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.hidden = true; }} />
-                <span className="sk-home-card-caption"><span className="sk-home-card-title">{drama.title}</span></span>
-              </button>
-              {reason && <p className="sk-home-editorial-note">{reason}</p>}
-            </li>
-          ))}
-        </ul> : !featured.length && <p className="sk-home-empty">{loading ? "Caricamento dei titoli…" : "Nessun titolo in evidenza al momento."}</p>}
-      </section>}
+        {picks.length ? <>
+          <ul id="sk-home-picks-list" ref={rail}
+            className={showAll ? "sk-home-picks-grid" : "sk-home-rail sk-drama-rail sk-home-picks"}
+            onScroll={(event) => {
+              const { scrollLeft, scrollWidth, clientWidth } = event.currentTarget;
+              const range = scrollWidth - clientWidth;
+              setPosition(range > 0 ? Math.round(scrollLeft / range * (picks.length - 1)) : 0);
+            }}>
+            {picks.map(({ drama, reason }) => (
+              <li key={drama.id}>
+                <button type="button" className="sk-home-poster" onClick={() => onOpenDrama(drama)}>
+                  {(drama.image || drama.backdrop) && <img src={drama.image || drama.backdrop} alt="" loading="lazy"
+                    decoding="async" onError={(event) => { event.currentTarget.hidden = true; }} />}
+                  <span className="sk-home-card-caption"><span className="sk-home-card-title">{drama.title}</span></span>
+                </button>
+                <p className="sk-home-editorial-note">{reason}</p>
+                {drama.score && <small className="sk-home-pick-meta">TMDb · {drama.score}/10</small>}
+                {providerNames[drama.id] && <small className="sk-home-pick-meta">
+                  {providerNames[drama.id].join(", ") || "Disponibilità in Italia non segnalata"}
+                </small>}
+              </li>
+            ))}
+          </ul>
+          {!showAll && picks.length > 1 && <div className="sk-home-pick-dots" role="group" aria-label="Posizione nel carosello">
+            {picks.map(({ drama }, index) => <button key={drama.id} type="button" aria-label={`Posizione ${index + 1} di ${picks.length}`}
+              aria-pressed={position === index} onClick={() => {
+                const list = rail.current;
+                if (list) list.scrollLeft = (list.scrollWidth - list.clientWidth) * index / (picks.length - 1);
+              }} />)}
+          </div>}
+          {showAll && <button type="button" className="sk-sec-link" onClick={onCatalog}>Esplora Drama →</button>}
+        </> : <p className="sk-home-empty">{loading ? "Caricamento dei titoli…" : "Nessun titolo in evidenza al momento."}</p>}
+      </section>
     </div>
   );
 }
