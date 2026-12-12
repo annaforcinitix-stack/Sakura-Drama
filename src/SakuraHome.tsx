@@ -83,10 +83,11 @@ type SakuraHomeProps = {
   loading: boolean;
   onCatalog: () => void;
   onOpenDrama: (drama: Drama) => void;
+  picksOnly?: boolean;
 };
 
 export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, loadEditorial, loadMood, loadProviders,
-  onSave, onWatch, onMark, loading, onCatalog, onOpenDrama }: SakuraHomeProps) {
+  onSave, onWatch, onMark, loading, onCatalog, onOpenDrama, picksOnly }: SakuraHomeProps) {
   const [selection, setSelection] = useState<EditorialPick[]>([]);
   const [providerNames, setProviderNames] = useState<Record<number, string[]>>({});
   const [showAll, setShowAll] = useState(false);
@@ -173,7 +174,7 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
 
   return (
     <div className="sk-home">
-      {spotlight?.drama.backdrop && <section className="sk-home-spotlight" aria-labelledby="sk-spotlight-title">
+      {!picksOnly && spotlight?.drama.backdrop && <section className="sk-home-spotlight" aria-labelledby="sk-spotlight-title">
         <img src={spotlight.drama.backdrop} alt="" decoding="async" fetchPriority="high"
           onError={(event) => { event.currentTarget.hidden = true; }} />
         <div>
