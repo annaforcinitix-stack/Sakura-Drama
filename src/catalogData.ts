@@ -632,7 +632,10 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
       queryPage("", { ...catalogDefaults, genre, sort: "popularity.desc" }, page, signal)));
     const today = localDateString(new Date());
     return [...new Map(pages.flatMap(({ results }) => results)
-      .filter((drama) => drama.firstAir && drama.firstAir <= today)
+      .filter((drama) => drama.firstAir && drama.firstAir <= today &&
+        Number(drama.score || 0) >= 7 && (drama.voteCount || 0) >= 30 &&
+        !(drama.genreIds || []).includes(10766) &&
+        (!drama.episodes || drama.episodes <= 100))
       .map((drama) => [drama.id, drama])).values()];
   }
 
