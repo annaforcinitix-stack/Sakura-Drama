@@ -130,7 +130,7 @@ export function DramaPicker({ saved, progress, selection, actorWorks, excludedId
         setChosenId(undefined);
         setSeenIds([]);
         setNotice("");
-      }}>Non sai cosa guardare? →</button>
+      }}>Scegli per me →</button>
     <dialog ref={panel} className="sk-picker-panel" id="sk-picker-panel" aria-labelledby="sk-picker-dialog-title"
       onClose={() => { setOpen(false); setJustSaved(undefined); }} onClick={(event) => {
         if (event.target === event.currentTarget) panel.current?.close();
@@ -170,7 +170,7 @@ export function DramaPicker({ saved, progress, selection, actorWorks, excludedId
           </div>
         </div>
         <div className="sk-picker-controls">
-          <button type="button" className="sk-add-pill" onClick={() => { panel.current?.close(); onOpen(current.drama); }}>Apri scheda</button>
+          <button type="button" className="sk-catalog-button sk-picker-primary" onClick={() => { panel.current?.close(); onOpen(current.drama); }}>Apri scheda</button>
           {!effectiveResume && <button type="button" className="sk-add-pill" disabled={saved.some(({ id }) => id === currentId)}
             onClick={() => { setChosenId(currentId); setJustSaved(currentId); onSave(current.drama); }}>{saved.some(({ id }) => id === currentId) ? "Salvato" : "Salva per dopo"}</button>}
           {!effectiveResume && <button type="button" className="sk-sec-link" onClick={() => {

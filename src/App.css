@@ -1696,10 +1696,12 @@ html:has(.sk-universe-nav) {
   .sk-club-chips button:hover, .sk-community-views button:hover { transform: translateY(-1px); }
 }
 .sk-universe-nav {
-  background: linear-gradient(180deg, rgba(93,37,71,.88), rgba(71,26,54,.94));
-  backdrop-filter: blur(16px) saturate(1.4);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  box-shadow: 0 -8px 28px rgba(71,26,54,.28), inset 0 1px 0 rgba(255,255,255,.35);
+  background: #54213f;
+  box-shadow: 0 -3px 12px rgb(71 26 54 / 16%);
+}
+.sk-universe-nav button[aria-current="page"] {
+  background: #f3d9e3;
+  box-shadow: none;
 }
 
 /* Sfondo tempio Sakura, testo leggibile */
@@ -1741,4 +1743,38 @@ section.sk-community {
   background:
     linear-gradient(90deg, rgba(255,244,248,.88) 0%, rgba(255,244,248,.62) 55%, rgba(255,244,248,.25)),
     url("/sakura-community.webp") right center / cover no-repeat !important;
+}
+
+.sk-list-status h2,
+.sk-list-collection-heading h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.sk-list-shortcuts,
+.sk-list-collection-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.sk-list-shortcuts {
+  margin-bottom: 14px;
+}
+
+.sk-list-collection-heading {
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.sk-list-shortcuts button,
+.sk-list-collection-heading button,
+.sk-status-chips button {
+  min-height: 44px;
+}
+
+.sk-list-grid + .sk-list-management,
+.sk-list-page > .sk-list-management {
+  margin-top: 16px;
 }

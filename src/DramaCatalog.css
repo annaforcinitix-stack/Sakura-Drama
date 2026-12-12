@@ -750,3 +750,54 @@
   border: 1px solid #b23a6d; border-radius: 999px; background: #f3cbd9; color: #54213f;
   padding: 6px 12px; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer;
 }
+
+.sk-news-item {
+  border: 1px solid var(--sakura-color-border);
+  border-radius: 14px;
+  background: var(--sakura-color-surface);
+}
+
+.sk-news-list .sk-news-item .sk-news-card {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.sk-news-item .sk-news-card:focus-visible {
+  outline-offset: -3px;
+}
+
+.sk-news-list .sk-news-featured .sk-news-art {
+  aspect-ratio: 2.2;
+  max-height: 176px;
+  border-radius: 13px 13px 0 0;
+}
+
+.sk-news-copy small[data-kind] {
+  width: fit-content;
+}
+
+.sk-news-item .sk-news-actions {
+  gap: 4px 12px;
+  margin-inline: 8px;
+  padding: 0 4px;
+  border-top: 1px solid var(--sakura-color-border);
+}
+
+.sk-news-item .sk-news-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  background: transparent;
+  color: var(--sakura-color-primary);
+}
+
+.sk-news-item .sk-news-actions button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.sk-news-item .sk-news-actions button[aria-pressed="true"] {
+  font-weight: 800;
+}

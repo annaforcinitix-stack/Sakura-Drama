@@ -205,7 +205,7 @@ export function SakuraNews({ loadNews, loadPlatforms, latest, upcoming, airing, 
               </>
             );
             return (
-              <li className={index === 0 && category === "Tutte" && !filtered && (drama.backdrop || drama.image) ? "sk-news-featured" : undefined} key={`${kind}:${drama.movie ? "film" : "serie"}:${drama.id}`}>
+              <li className={index === 0 && category === "Tutte" && !filtered && (drama.backdrop || drama.image) ? "sk-news-item sk-news-featured" : "sk-news-item"} key={`${kind}:${drama.movie ? "film" : "serie"}:${drama.id}`}>
                 {kind === "Trailer" && drama.trailerKey ? (
                   <a className="sk-news-card" aria-label={`Trailer di ${drama.title}`}
                     href={`https://www.youtube.com/watch?v=${encodeURIComponent(drama.trailerKey)}`} target="_blank" rel="noreferrer">{description}</a>
@@ -213,10 +213,11 @@ export function SakuraNews({ loadNews, loadPlatforms, latest, upcoming, airing, 
                   <a className="sk-news-card" href={`https://www.themoviedb.org/movie/${drama.id}`} target="_blank" rel="noreferrer">{description}</a>
                 ) : <button type="button" className="sk-news-card" onClick={() => onOpenDrama(drama)}>{description}</button>}
                 {!drama.movie && <div className="sk-news-actions" role="group" aria-label={`Azioni per ${drama.title}`}>
-                  <button type="button" className="sk-add-pill" disabled={isSaved(drama.id)}
-                    onClick={() => onSave(drama)}>{isSaved(drama.id) ? "Salvato" : "Aggiungi a Da iniziare"}</button>
-                  <button type="button" className="sk-add-pill" aria-pressed={isFollowed(drama.id)}
-                    onClick={() => onFollow(drama)}>Avvisami sugli episodi</button>
+                  <button type="button" className="sk-sec-link" disabled={isSaved(drama.id)}
+                    aria-label={isSaved(drama.id) ? "Salvato in Da iniziare" : "Aggiungi a Da iniziare"}
+                    onClick={() => onSave(drama)}><SakuraIcon name="lists" />{isSaved(drama.id) ? "Salvato" : "Salva"}</button>
+                  <button type="button" className="sk-sec-link" aria-pressed={isFollowed(drama.id)} aria-label="Avvisami sugli episodi"
+                    onClick={() => onFollow(drama)}><SakuraIcon name="bell" />{isFollowed(drama.id) ? "Avviso attivo" : "Avvisami"}</button>
                 </div>}
               </li>
             );
