@@ -7,7 +7,7 @@ import type { TmdbTvItem } from "./catalogData";
 import { SakuraIntro } from "./SakuraIntro";
 import { SakuraNews } from "./SakuraNews";
 import { SakuraOst } from "./SakuraOst";
-import { SakuraMasthead } from "./SakuraHome";
+import { SakuraHome, SakuraMasthead } from "./SakuraHome";
 import { WatchProgress } from "./WatchProgress";
 import { useAppPreferences } from "./appPreferences";
 import { useInstallApp } from "./useInstallApp";
@@ -503,6 +503,16 @@ function App() {
           communityFeedStatus={communityFeedStatus} communityReplies={communityReplies}
           userUid={user.uid} replyReadIds={replyReadIds}
           openCommunityReply={openCommunityReply} navigate={navigate} />
+      )}
+
+      {nav === "Discover" && (
+        <SakuraHome picksOnly dramas={trending} progress={continueWatching}
+          saved={myDramas.filter((drama) => getP(drama.id).watchlist)} actorWorks={[]}
+          excludedIds={new Set(myDramas.filter((drama) => { const p = getP(drama.id); return p.paused || p.abandoned || (drama.episodes > 0 && p.watched >= drama.episodes); }).map(({ id }) => id))}
+          loadEditorial={catalogApi.editorialDrama} loadMood={catalogApi.moodDramas} loadProviders={catalogApi.italianProviders}
+          onSave={(drama) => { saveDrama(drama); setP(drama.id, { watchlist: true }); }}
+          onWatch={() => navigate("Watch")} onMark={(drama, episode) => updateEpisode(drama, episode, true)}
+          loading={loading} onCatalog={() => navigate("Discover")} onOpenDrama={openDrama} />
       )}
 
       <DramaCatalog key={`catalog:${user.uid}`} viewerId={user.uid} preferredPlatforms={preferredPlatforms} titleLanguage={titleLanguage} active={nav === "Discover"} featuredDramas={trending} followedActors={personal.followedActors} api={catalogApi} searchInput={catalogSearchInput} imageUrl={getImg}
