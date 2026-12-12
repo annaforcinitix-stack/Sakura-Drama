@@ -1,5 +1,5 @@
 import { dramaTags, isReleasedAsianDrama, localDateString } from "./catalogData";
-import { dailyIndex, providerDisplayNames, weightedRating } from "./recommendationRules";
+import { dailyIndex, pickReason, providerDisplayNames, weightedRating } from "./recommendationRules";
 import { WatchProgress } from "./WatchProgress";
 import type { ProgressItem } from "./WatchProgress";
 import { DramaPicker } from "./DramaPicker";
@@ -113,7 +113,7 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
       .map((drama) => {
         const tags = dramaTags(drama.genreIds, drama.keywordNames).slice(0, 2);
         const details = [...tags, drama.country, drama.firstAir?.slice(0, 4)].filter(Boolean).join(" · ");
-        return { drama, moods: [], reason: details ? `${details}. Una scelta molto seguita in questo periodo.` : "Una scelta molto seguita in questo periodo." };
+        return { drama, moods: [], reason: pickReason(drama, details) };
       });
   }, [available, selection]);
   const spotlightCandidates = useMemo(() => {

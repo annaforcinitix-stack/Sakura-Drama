@@ -3,6 +3,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { providerModes } from "./appTypes";
 import type { ActorSheet, CastMember, Drama, Prog, Provider } from "./appTypes";
 import { dramaTags, isAsianDrama } from "./catalogData";
+import { providerDisplayName } from "./recommendationRules";
 import type { createCatalogApi, TmdbTvItem } from "./catalogData";
 import type { useCommunityState } from "./useCommunityState";
 
@@ -112,8 +113,15 @@ export function useDramaActorDetail({
         const prov = await provRes.json();
         const it = prov.results?.IT;
         if (it) {
+          const seenProviders = new Set<string>();
           next.providers = (Object.keys(providerModes) as (keyof typeof providerModes)[]).flatMap((mode) =>
-            ((it[mode] || []) as Provider[]).map((provider) => ({ ...provider, mode })));
+            ((it[mode] || []) as Provider[]).flatMap((provider) => {
+              const provider_name = providerDisplayName(provider.provider_name || "");
+              const key = `${provider_name}:${mode}`;
+              if (!provider_name || seenProviders.has(key)) return [];
+              seenProviders.add(key);
+              return [{ ...provider, provider_name, mode }];
+            }));
           next.watchLink = it.link || "";
         }
       }

@@ -43,9 +43,29 @@ const providerAliases: Record<string, string> = {
   "viki": "Viki",
 };
 
+export function providerDisplayName(name: string): string {
+  const trimmed = name.trim();
+  return providerAliases[trimmed.toLocaleLowerCase("it")] || trimmed;
+}
+
 export function providerDisplayNames(names: readonly string[]): string[] {
-  return [...new Set(names.map((name) => {
-    const trimmed = name.trim();
-    return providerAliases[trimmed.toLocaleLowerCase("it")] || trimmed;
-  }).filter(Boolean))];
+  return [...new Set(names.map(providerDisplayName).filter(Boolean))];
+}
+
+export function pickReason(drama: { id: number; score?: string; voteCount?: number; firstAir?: string },
+  details = ""): string {
+  const score = Number(drama.score || 0);
+  const votes = drama.voteCount || 0;
+  const year = Number(drama.firstAir?.slice(0, 4) || 0);
+  const currentYear = new Date().getFullYear();
+  const options = [
+    ...(score >= 8.5 && votes >= 100 ? [`Molto amato dal pubblico: ${drama.score}/10 su TMDb.`] : []),
+    ...(votes >= 500 ? ["Un titolo di cui si parla molto, con tantissimi voti."] : []),
+    ...(year >= currentYear - 1 ? ["Tra le uscite recenti più seguite."] : []),
+    ...(score >= 8 ? [`Voto alto su TMDb: ${drama.score}/10.`] : []),
+    "Una scelta Sakura da scoprire.",
+    "Nel catalogo asiatico più seguito del momento.",
+  ];
+  const reason = options[hashString(`reason:${drama.id}`) % options.length];
+  return details ? `${details}. ${reason}` : reason;
 }
