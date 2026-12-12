@@ -1,0 +1,182 @@
+import type { Drama } from "./appTypes";
+
+type SocialModalsPanelProps = Record<string, any>;
+
+export function SocialModalsPanel(props: SocialModalsPanelProps) {
+  const { activePrivateConversation, bulkText, closePrivateChat, followingUids, handleBulkImport, loading, openDrama, openPrivateChat, privateChatLoading, privateChatTarget, privateMessageText, privateMessages, removePrivateChat, sendPrivateMessage, setBulkText, setPrivateMessageText, setShowImport, setShowPrivacy, setViewingProfile, showImport, showPrivacy, toggleFollowUser, user, viewingProfile } = props;
+  return (
+    <>
+      {viewingProfile && (
+        <div className="sk-overlay">
+          <div className="sk-modal">
+            <button className="sk-back-btn" onClick={() => setViewingProfile(null)} title="Torna indietro">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            </button>
+            <div style={{ paddingTop: "56px", textAlign: "center", marginBottom: "16px" }}>
+              {viewingProfile.avatar && viewingProfile.avatar.startsWith("data:") ? (
+                <img src={viewingProfile.avatar} alt={viewingProfile.nick} style={{ width: "80px", height: "80px", borderRadius: "50%", objectFit: "cover", border: "3px solid #e63973", margin: "0 auto 8px" }} />
+              ) : (
+                <div style={{ width: "80px", height: "80px", borderRadius: "50%", background: "#fce8ef", border: "3px solid #e63973", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 8px", fontSize: "1.6rem", fontWeight: 900, color: "#e63973" }}>
+                  {viewingProfile.nick.slice(0, 1).toUpperCase()}
+                </div>
+              )}
+              <h2 style={{ fontSize: "1.3rem", fontWeight: 900 }}>{viewingProfile.nick}</h2>
+              <p className="sk-muted">@{viewingProfile.nick.toLowerCase().replace(/\s+/g, "")}</p>
+              <button
+                className={`sk-pill ${followingUids.includes(viewingProfile.uid) ? "active" : ""}`}
+                onClick={() => toggleFollowUser(viewingProfile.uid)}
+              >
+                {followingUids.includes(viewingProfile.uid) ? "✓ Seguito" : "+ Segui utente"}
+              </button>
+              <button
+  className="sk-btn-main"
+  style={{ marginTop: "12px", width: "100%" }}
+  onClick={() => openPrivateChat(viewingProfile)}
+  disabled={privateChatLoading}
+>
+  {privateChatLoading ? "Apro la chat..." : "✉️ Invia messaggio"}
+</button>
+            </div>
+
+            {viewingProfile.isPrivate ? (
+              <div className="sk-card" style={{ textAlign: "center", padding: "28px 16px" }}>
+                <h3 style={{ marginBottom: "6px" }}>🔒 Questo profilo è privato</h3>
+                <p className="sk-muted">L'utente ha scelto di mantenere private le proprie liste di visione.</p>
+              </div>
+            ) : (
+              <>
+                <div className="sk-sec-bar">
+                  <div><h2>Serie pubbliche di {viewingProfile.nick}</h2><p>Le cartelle segrete sono nascoste</p></div>
+                </div>
+              <div className="sk-grid3">
+  {(viewingProfile.myDramas || [])
+    .slice(0, 30)
+    .map((d: Drama) => (
+      <div
+        key={d.id}
+        onClick={() => {
+          setViewingProfile(null);
+          openDrama(d);
+        }}
+      >
+        <div className="sk-grid-item">
+          {d.image && <img src={d.image} alt={d.title} />}
+        </div>
+        <div className="sk-grid-title">{d.title}</div>
+      </div>
+    ))}
+</div>  
+                     </>
+          
+            )}
+          </div>
+        </div>
+      )}
+      {activePrivateConversation && privateChatTarget && (
+  <div className="sk-overlay" style={{ zIndex: 10030 }}>
+    <div className="sk-modal sk-private-chat" role="dialog" aria-labelledby="sk-private-chat-title">
+      <button
+        className="sk-back-btn"
+        onClick={closePrivateChat}
+        title="Chiudi chat"
+      >
+        ✕
+      </button>
+
+      <div>
+        <header className="sk-secondary-modal-heading"><h2 id="sk-private-chat-title">Chat con {privateChatTarget.nick}</h2></header>
+        <div className="sk-chat-tools">
+          <p className="sk-muted">Conversazione privata</p>
+          <button type="button" className="sk-catalog-link" onClick={() => void removePrivateChat(activePrivateConversation)}>Elimina chat</button>
+        </div>
+
+        <div className="sk-chat-messages">
+          {privateMessages.length === 0 ? (
+            <p className="sk-muted" style={{ textAlign: "center" }}>
+              Nessun messaggio. Scrivi per iniziare la conversazione!
+            </p>
+          ) : (
+            privateMessages.map((message: any) => (
+              <div
+                key={message.id}
+                style={{
+                  display: "flex",
+                  justifyContent:
+                    message.uid === user?.uid ? "flex-end" : "flex-start",
+                  marginBottom: "10px"
+                }}
+              >
+                <div
+                  className={`sk-chat-bubble${message.uid === user?.uid ? " sk-chat-bubble-own" : ""}`}
+                >
+                  <strong style={{ fontSize: "0.78rem" }}>
+                    {message.user}
+                  </strong>
+                  <p style={{ margin: "4px 0" }}>{message.text}</p>
+                  <span className="sk-muted" style={{ fontSize: "0.68rem" }}>
+                    {new Date(message.time).toLocaleString("it-IT")}
+                  </span>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <textarea
+          className="sk-area"
+          placeholder="Scrivi un messaggio..."
+          value={privateMessageText}
+          onChange={(e) => setPrivateMessageText(e.target.value)}
+          rows={3}
+        />
+
+        <button
+          className="sk-btn-main"
+          style={{ width: "100%", marginTop: "10px" }}
+          onClick={sendPrivateMessage}
+          disabled={privateChatLoading || !privateMessageText.trim()}
+        >
+          {privateChatLoading ? "Invio..." : "Invia messaggio"}
+        </button>
+      </div>
+    </div>
+  </div>
+)}
+            {showImport && (
+        <div className="sk-overlay">
+          <div className="sk-modal">
+            <button className="sk-back-btn" onClick={() => setShowImport(false)} title="Chiudi">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            </button>
+            <div style={{ paddingTop: "56px" }}>
+              <h2 style={{ marginBottom: "6px" }}>Importa Lista con Locandine</h2>
+              <p className="sk-muted">Incolla titoli (uno per riga) o il testo condiviso da Sofa Time: scarico locandina, trama ed episodi.</p>
+              <textarea className="sk-area" placeholder={"Goblin\nVincenzo\nCrash Landing on You"} value={bulkText} onChange={(e) => setBulkText(e.target.value)} />
+              <button className="sk-btn-main" onClick={handleBulkImport}>{loading ? "Scarico catalogo..." : "Importa tutti"}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showPrivacy && (
+        <div className="sk-overlay">
+          <div className="sk-modal">
+            <button className="sk-back-btn" onClick={() => setShowPrivacy(false)} title="Chiudi">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            </button>
+            <div style={{ paddingTop: "56px" }}>
+              <h2 style={{ fontSize: "1.2rem", marginBottom: "12px" }}>Informativa sulla Privacy</h2>
+              <p className="sk-muted" style={{ lineHeight: 1.55 }}>
+                <strong>1. Dati raccolti:</strong> Sakura Universe usa Firebase per l’account e per sincronizzare il profilo e i dati della raccolta, come liste, progressi, voti e note private.<br /><br />
+                <strong>2. Contenuti e Chat:</strong> Post, mini-recensioni pubbliche e commenti sono visibili agli altri utenti della Community. La mini-recensione privata è salvata nel profilo privato. I messaggi delle chat sono salvati per i partecipanti.<br /><br />
+                <strong>3. Cancellazione dati:</strong> L'utente può eliminare in qualsiasi momento il proprio account e tutti i dati associati tramite il pulsante "Elimina definitivamente account e dati" nelle Impostazioni.<br /><br />
+                <strong>4. Fonte Catalogo:</strong> I dati e le locandine dei titoli del catalogo sono forniti tramite API ufficiale TMDb (The Movie Database).
+              </p>
+              <button className="sk-btn-main" onClick={() => setShowPrivacy(false)}>Ho capito</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
