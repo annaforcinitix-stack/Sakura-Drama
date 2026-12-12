@@ -649,3 +649,67 @@
   gap: 8px;
   margin-top: 12px;
 }
+
+/* Armonia Esplora Drama: una sola enfasi scura, chip coerenti */
+.sk-catalog-heading { min-height: 52px; padding: 8px 12px; }
+.sk-catalog-heading h1 { font-size: clamp(1.45rem, 6vw, 1.9rem); }
+.sk-catalog-section-head h2 { font-size: 1.15rem; }
+.sk-catalog-sections { margin-bottom: 8px; }
+.sk-catalog-sections[aria-label="Esplora catalogo"] {
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--catalog-border);
+  border-radius: var(--sakura-radius-pill);
+  background: var(--sakura-color-surface-soft);
+}
+.sk-catalog-sections[aria-label="Esplora catalogo"] button {
+  border: 0;
+  background: transparent;
+}
+.sk-catalog-sections[aria-label="Esplora catalogo"] button[aria-pressed="true"] {
+  background: var(--catalog-ivory);
+  color: var(--sakura-burgundy-800);
+  box-shadow: 0 1px 4px rgb(84 33 63 / .18);
+}
+.sk-catalog-sections button[aria-pressed="true"],
+.sk-catalog-regions button[aria-pressed="true"] {
+  border-color: var(--sakura-color-primary);
+  background: #f3cbd9;
+  color: var(--sakura-burgundy-800);
+}
+.sk-catalog-regions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.sk-catalog-regions button {
+  min-height: 36px;
+  padding: 5px 12px;
+  font-size: .78rem;
+}
+.sk-catalog-regions button:last-child { grid-column: auto; }
+.sk-catalog-search { margin-bottom: 10px; }
+.sk-catalog-search-input { min-height: 44px; }
+.sk-catalog-filter-button {
+  min-height: 44px;
+  border-color: var(--catalog-border);
+  border-radius: var(--sakura-radius-pill);
+  background: var(--catalog-ivory);
+  color: var(--catalog-ink);
+}
+.sk-catalog-filter-button[aria-expanded="true"],
+.sk-catalog-filter-button[data-active="true"] {
+  border-color: var(--sakura-color-primary);
+  background: #f3cbd9;
+  color: var(--sakura-burgundy-800);
+}
+.sk-catalog-filter-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sakura-color-primary);
+}
