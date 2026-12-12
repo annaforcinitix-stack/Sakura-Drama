@@ -373,3 +373,102 @@ body.sk-drama-open {
 .sk-external-review:not([open]) .sk-external-review-close {
   display: none;
 }
+
+.sk-season-episodes .sk-season-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-season-episodes .sk-season-grid li {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+
+.sk-season-grid button {
+  width: 100%;
+  min-height: 44px;
+}
+
+.sk-season-grid button[data-seen="true"] {
+  background: var(--sk-accent, #8a3d57);
+  color: #fff;
+}
+
+.sk-season-grid button[data-next="true"] {
+  border-color: currentColor;
+}
+
+.sk-season-grid button[aria-pressed="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+
+.sk-season-detail {
+  padding: 12px;
+}
+
+.sk-drama-section[hidden] {
+  display: none;
+}
+
+.sk-drama-nav button[aria-pressed="true"] {
+  background: var(--drama-ink, #54213f);
+  color: var(--drama-paper, #fff8f0);
+}
+
+.sk-drama-list-dialog {
+  box-sizing: border-box;
+  position: fixed;
+  inset: auto 0 0;
+  width: min(100%, 560px);
+  max-height: 82dvh;
+  margin: 0 auto;
+  padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+  border: 1px solid var(--sk-border, #e9c6b8);
+  border-radius: 20px 20px 0 0;
+  background: var(--drama-paper, #fff8f0);
+  color: inherit;
+}
+
+.sk-drama-list-dialog::backdrop {
+  background: rgb(25 13 22 / 55%);
+}
+
+.sk-drama-list-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.sk-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 14px;
+  padding-bottom: 12px;
+}
+
+.sk-external-review .sk-review-actions a {
+  margin-bottom: 0;
+}
+
+.sk-drama-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-drama-tags li {
+  padding: 4px 9px;
+  border: 1px solid var(--sk-border, #e9c6b8);
+  border-radius: 999px;
+  font-size: .8rem;
+}

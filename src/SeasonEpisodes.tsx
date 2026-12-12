@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import type { createCatalogApi } from "./catalogData";
 import { localDateString } from "./catalogData";
 
@@ -6,8 +7,9 @@ type Api = ReturnType<typeof createCatalogApi>;
 type Seasons = Awaited<ReturnType<Api["loadSeasons"]>>;
 type Episodes = Awaited<ReturnType<Api["loadSeasonEpisodes"]>>;
 
-export function SeasonEpisodes({ id, watched, watchedSpecials, loadSeasons, loadEpisodes, onToggle, onToggleSpecial, onDiscuss }: {
+export function SeasonEpisodes({ id, fallback, watched, watchedSpecials, loadSeasons, loadEpisodes, onToggle, onToggleSpecial, onDiscuss }: {
   id: number;
+  fallback: ReactNode;
   watched: number[];
   watchedSpecials: number[];
   loadSeasons: Api["loadSeasons"];
@@ -18,6 +20,7 @@ export function SeasonEpisodes({ id, watched, watchedSpecials, loadSeasons, load
 }) {
   const [seasons, setSeasons] = useState<Seasons>();
   const [season, setSeason] = useState<number>();
+  const [selectedEpisode, setSelectedEpisode] = useState<number>();
   const [result, setResult] = useState<{ season: number; episodes: Episodes; error?: boolean }>();
   const [last, setLast] = useState<{ index: number; special: boolean; seen: boolean }>();
   const [error, setError] = useState(false);
@@ -46,7 +49,7 @@ export function SeasonEpisodes({ id, watched, watchedSpecials, loadSeasons, load
     return () => controller.abort();
   }, [id, season, retry, loadEpisodes]);
 
-  if (error || seasons?.length === 0) return <p className="sk-muted">Dettaglio delle stagioni non disponibile. Puoi usare il riepilogo episodi.</p>;
+  if (error || seasons?.length === 0) return <><p className="sk-muted">Dettaglio delle stagioni non disponibile.</p>{fallback}</>;
   if (season === undefined) return <p className="sk-muted" role="status">Caricamento delle stagioni…</p>;
 
   const earlier = seasons?.filter(({ season_number }) => season_number > 0 && season_number < season) || [];
@@ -55,10 +58,14 @@ export function SeasonEpisodes({ id, watched, watchedSpecials, loadSeasons, load
   const offset = earlier.reduce((count, item) => count + (item.episode_count || 0), 0);
   const active = result?.season === season ? result : undefined;
   const today = localDateString(new Date());
+  const isSeen = (number: number) => special ? watchedSpecials.includes(number) : canMap && watched.includes(offset + number);
+  const isFuture = (episode: Episodes[number]) => Boolean(episode.air_date && episode.air_date > today);
+  const next = active?.episodes.find((episode) => !isSeen(episode.episode_number));
+  const detail = active?.episodes.find((episode) => episode.episode_number === selectedEpisode) || next || active?.episodes[0];
 
   return <section className="sk-season-episodes" aria-label="Dettaglio per stagione">
     <label>Stagione
-      <select value={season} onChange={(event) => setSeason(Number(event.target.value))}>
+      <select value={season} onChange={(event) => { setSeason(Number(event.target.value)); setSelectedEpisode(undefined); }}>
         {seasons?.map((item) => <option key={item.season_number} value={item.season_number}>
           {item.season_number === 0 ? "Speciali" : `Stagione ${item.season_number}`}
         </option>)}
@@ -74,25 +81,36 @@ export function SeasonEpisodes({ id, watched, watchedSpecials, loadSeasons, load
     {!active ? <p role="status">Caricamento degli episodi…</p> : active.error ? <p role="alert">
       Impossibile caricare gli episodi. <button type="button" className="sk-sec-link" onClick={() => { setResult(undefined); setRetry((current) => current + 1); }}>Riprova</button>
     </p> : active.episodes.length === 0 ? <p className="sk-muted">Nessun episodio pubblicato per questa stagione.</p> :
-      <ol>{active.episodes.map((episode) => {
-        const index = offset + episode.episode_number;
-        const seen = special ? watchedSpecials.includes(episode.episode_number) : canMap && watched.includes(index);
-        const future = !!episode.air_date && episode.air_date > today;
-        return <li key={episode.episode_number}>
-          <div>
-            <strong>{episode.episode_number}. {episode.name || "Episodio"}</strong>
-            <small>{[episode.air_date?.split("-").reverse().join("/"), episode.runtime ? `${episode.runtime} min` : ""].filter(Boolean).join(" · ")}</small>
-          </div>
+      <>
+        {next && <p className="sk-muted">Prossimo episodio · {next.episode_number}{isFuture(next) ? " · In arrivo" : ""}</p>}
+        <ol className="sk-season-grid" aria-label="Seleziona episodio">
+          {active.episodes.map((episode) => {
+            const number = episode.episode_number;
+            const seen = isSeen(number);
+            return <li key={number}><button type="button" className="sk-pill"
+              aria-label={`Episodio ${number}${seen ? ", visto" : ""}`}
+              aria-pressed={detail?.episode_number === number}
+              data-seen={seen} data-next={next?.episode_number === number}
+              disabled={isFuture(episode)} onClick={() => setSelectedEpisode(number)}>
+              {seen ? "✓ " : ""}{number}
+            </button></li>;
+          })}
+        </ol>
+        {detail && <div className="sk-card sk-season-detail">
+          <h4>{detail.episode_number}. {detail.name || "Episodio"}</h4>
+          <p className="sk-muted">{[detail.air_date?.split("-").reverse().join("/"),
+            detail.runtime ? `${detail.runtime} min` : ""].filter(Boolean).join(" · ") || "Data e durata non disponibili"}</p>
           {(canMap || special) && <div className="sk-season-actions">
-            <button type="button" className="sk-add-pill" aria-pressed={seen} disabled={future} aria-label={`Visto: episodio ${episode.episode_number}`}
-              onClick={() => {
-                const episodeIndex = special ? episode.episode_number : index;
-                (special ? onToggleSpecial : onToggle)(episodeIndex);
-                setLast({ index: episodeIndex, special, seen: !seen });
-              }}>{future ? "In arrivo" : seen ? "Visto" : "Segna visto"}</button>
-            {canMap && <button type="button" className="sk-sec-link" onClick={() => onDiscuss(index)}>Commenti</button>}
+            <button type="button" className="sk-add-pill" aria-pressed={isSeen(detail.episode_number)}
+              disabled={isFuture(detail)} onClick={() => {
+                const index = special ? detail.episode_number : offset + detail.episode_number;
+                setSelectedEpisode(detail.episode_number);
+                (special ? onToggleSpecial : onToggle)(index);
+                setLast({ index, special, seen: !isSeen(detail.episode_number) });
+              }}>{isFuture(detail) ? "In arrivo" : isSeen(detail.episode_number) ? "Segna come non visto" : "Segna visto"}</button>
+            {canMap && <button type="button" className="sk-sec-link" onClick={() => onDiscuss(offset + detail.episode_number)}>Commenti</button>}
           </div>}
-        </li>;
-      })}</ol>}
+        </div>}
+      </>}
   </section>;
 }

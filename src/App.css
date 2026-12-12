@@ -1556,3 +1556,37 @@ html:has(.sk-universe-nav) {
 }
 .sk-community-poll button[aria-pressed="true"] { background: var(--sakura-color-primary); color: var(--sakura-on-primary); }
 .sk-community-poll button small { flex-shrink: 0; }
+
+.sk-list-bulk {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+}
+
+.sk-list-bulk label {
+  overflow-wrap: anywhere;
+}
+
+.sk-list-management summary {
+  cursor: pointer;
+}
+
+.sk-list-merge {
+  flex-wrap: wrap;
+  align-items: end;
+}
+
+.sk-list-merge label,
+.sk-list-merge select {
+  display: block;
+  max-width: 100%;
+}
+
+.sk-list-merge select {
+  min-height: 40px;
+  margin-top: 6px;
+}
+
+.sk-library-link {
+  margin-inline-end: 10px;
+}

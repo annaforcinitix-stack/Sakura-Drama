@@ -453,3 +453,68 @@
 html:has(.sk-picker-panel[open]) { overflow: hidden; }
 
 [data-sakura-theme="night"] .sk-home-header { background: #352436; color: #fffaf4; }
+
+.sk-home-picks-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.sk-home-pick-meta {
+  display: block;
+  padding-inline: 4px;
+  overflow-wrap: anywhere;
+}
+
+.sk-home-pick-dots {
+  display: flex;
+  justify-content: center;
+}
+
+.sk-home-pick-dots button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.sk-home-pick-dots button::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+
+.sk-home-pick-dots button[aria-pressed="true"]::after {
+  background: currentColor;
+}
+
+#sk-home-picks-list .sk-home-poster {
+  height: auto;
+  aspect-ratio: 2 / 3;
+}
+
+.sk-home-picks-grid li {
+  min-width: 0;
+}
+
+.sk-home-install {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 12px var(--home-edge, 16px);
+  padding: 4px 12px;
+}
+
+.sk-home-install button {
+  min-height: 44px;
+}

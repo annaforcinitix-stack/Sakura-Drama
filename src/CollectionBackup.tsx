@@ -40,6 +40,7 @@ function readBackup(text: string): Backup {
     secretFolders: strings(data.secretFolders),
     listStyle: isRecord(data.listStyle) &&
       (data.listStyle.order === undefined || strings(data.listStyle.order)) &&
+      (data.listStyle.pinned === undefined || strings(data.listStyle.pinned)) &&
       [data.listStyle.covers, data.listStyle.seasonReminders].every((field) =>
         field === undefined || (isRecord(field) && Object.values(field).every((item) => typeof item === "string"))),
     watchedFilms: idMap(data.watchedFilms, (item) => typeof item === "string"),
