@@ -77,7 +77,7 @@ export function ProfilePanel({
           <div className="sk-profile-links" role="group" aria-label="Sezioni del profilo">
             <button type="button" onClick={() => { setActiveFolder(""); navigate("Lists"); }}><SakuraIcon name="lists" />Le mie liste<span aria-hidden="true">›</span></button>
             <button type="button" onClick={() => navigate("Watch")}><SakuraIcon name="play" />Da vedere<span aria-hidden="true">›</span></button>
-            <button type="button" onClick={() => navigate("Calendar")}><SakuraIcon name="bell" />Calendario<span aria-hidden="true">›</span></button>
+            <button type="button" onClick={() => navigate("News")}><SakuraIcon name="bell" />Calendario<span aria-hidden="true">›</span></button>
             <button type="button" onClick={() => setShowSettings(true)}><SakuraIcon name="profile" />Impostazioni<span aria-hidden="true">›</span></button>
           </div>
           <ProfileStatistics filmCount={filmCount} loadMetadata={catalogApi.viewingMetadata} history={viewingHistory} />
