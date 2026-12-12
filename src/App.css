@@ -1427,7 +1427,7 @@ html:has(.sk-universe-nav) {
   margin-inline: auto;
   padding: 3px max(4px, env(safe-area-inset-right, 0px)) calc(4px + var(--sakura-nav-bottom)) max(4px, env(safe-area-inset-left, 0px));
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
   border: 1px solid var(--sakura-color-border);
   border-bottom: 0;
@@ -1590,3 +1590,8 @@ html:has(.sk-universe-nav) {
 .sk-library-link {
   margin-inline-end: 10px;
 }
+
+.sk-home-welcome { margin: 4px var(--home-edge, 16px) 12px; }
+.sk-home-welcome h2 { font-family: Georgia, serif; font-style: italic; color: #54213f; margin: 0; }
+.sk-home-welcome p { margin: 4px 0 0; color: #7a4a63; }
+.sk-home-ost-link { margin: 16px var(--home-edge, 16px); text-align: center; }

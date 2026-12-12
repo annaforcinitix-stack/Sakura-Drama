@@ -200,7 +200,7 @@ function App() {
     titleLanguage, apiKey: TMDB_KEY, tmdbUrl: getTmdb(), getImg, mapTmdb, catalogApi, community,
     setMyDramas, getP, saveDrama, setP,
   });
-  const shareablePostDramas = nav === "Community" ? myDramas.filter(({ id }) => {
+  const shareablePostDramas = (nav === "Community" || nav === "Home") ? myDramas.filter(({ id }) => {
     const assigned = getP(id).folders || [];
     return !assigned.length || assigned.some((folder) => !secretFolders.includes(folder));
   }) : [];
@@ -226,11 +226,11 @@ function App() {
     confirmAction, isDeletingAccount, profileSyncInFlight,
   });
   useEffect(() => {
-    if (user?.uid && sharedPost.current) setNav("Community");
+    if (user?.uid && sharedPost.current) setNav("Home");
   }, [user?.uid]);
 
   useEffect(() => {
-    if (nav !== "Community" || communityView !== "feed" || savedFeed || clubFilter || communityFeedStatus !== "ready" || !sharedPost.current) return;
+    if ((nav !== "Community" && nav !== "Home") || communityView !== "feed" || savedFeed || clubFilter || communityFeedStatus !== "ready" || !sharedPost.current) return;
     const post = document.getElementById(`community-post-${sharedPost.current}`);
     sharedPost.current = null;
     if (post) post.scrollIntoView({ block: "start" });
@@ -471,6 +471,13 @@ function App() {
         onReminders={openReminders} unreadReminders={(personal.reminders.seasons ? reminderInbox.unread : 0) + personal.unread + unreadReplies.length} />
 
       {nav === "Home" && (
+        <section className="sk-home-welcome" aria-label="Benvenuta in Sakura Universe">
+          <h2>Ciao {user.nick} 🌸</h2>
+          <p>Benvenuta a casa: qui le appassionate di drama si incontrano, parlano e fanno amicizia.</p>
+        </section>
+      )}
+
+      {nav === "Home" && (
         <SakuraHome dramas={trending} loading={homeLoading} onCatalog={() => navigate("Discover")}
           progress={continueWatching} saved={toStart}
           actorWorks={personal.actorWorks.filter(({ drama }) => drama.firstAir && drama.firstAir <= localDateString(new Date()))}
@@ -569,9 +576,12 @@ function App() {
           calDays={calDays} selectedCalDay={selectedCalDay} dayShows={dayShows}
           scheduleStatus={scheduleStatus} openDrama={openDrama} upcoming={upcoming} />
       )}
-      {nav === "Community" && (
+      {(nav === "Community" || nav === "Home") && (
         <CommunityPanel addCommunityComment={addCommunityComment} avatar={avatar} clubDraft={clubDraft} clubFilter={clubFilter} communityCommentDrafts={communityCommentDrafts} communityFeedStatus={communityFeedStatus} communityHeader={communityHeader} communityNotice={communityNotice} communityPostImage={communityPostImage} communityPostLoading={communityPostLoading} communityPostSpoiler={communityPostSpoiler} communityPostSpoilerEpisode={communityPostSpoilerEpisode} communityPostText={communityPostText} communityPosts={communityPosts} communityUsers={communityUsers} communityView={communityView} composerOpen={composerOpen} confirmAction={confirmAction} dbFetch={dbFetch} deleteCommunityPost={deleteCommunityPost} fanQuery={fanQuery} followBoxTab={followBoxTab} followingUids={followingUids} getP={getP} handleCommunityPostImage={handleCommunityPostImage} handleStoryPhotoUpload={handleStoryPhotoUpload} hasOwnStory={hasOwnStory} loadCommunity={loadCommunity} loadCommunityPosts={loadCommunityPosts} loadPrivateInbox={loadPrivateInbox} myDramas={myDramas} myFollowers={myFollowers} myStory={myStory} openCommunityComments={openCommunityComments} openCommunityReport={openCommunityReport} openPrivateChat={openPrivateChat} openStoryCreator={openStoryCreator} pollDraft={pollDraft} postDramaId={postDramaId} postInput={postInput} postMenu={postMenu} preferenceUid={preferenceUid} preferences={preferences} privateInboxLoading={privateInboxLoading} publishCommunityPost={publishCommunityPost} removePrivateChat={removePrivateChat} revealedCommunityPostIds={revealedCommunityPostIds} reviewDraft={reviewDraft} savedFeed={savedFeed} setClubDraft={setClubDraft} setClubFilter={setClubFilter} setCommunityCommentDrafts={setCommunityCommentDrafts} setCommunityNotice={setCommunityNotice} setCommunityPostImage={setCommunityPostImage} setCommunityPostSpoiler={setCommunityPostSpoiler} setCommunityPostSpoilerEpisode={setCommunityPostSpoilerEpisode} setCommunityPostText={setCommunityPostText} setCommunityPosts={setCommunityPosts} setCommunityPreferences={setCommunityPreferences} setCommunityReplyTarget={setCommunityReplyTarget} setComposerOpen={setComposerOpen} setFanQuery={setFanQuery} setFollowBoxTab={setFollowBoxTab} setMyStory={setMyStory} setOpenCommunityComments={setOpenCommunityComments} setPollDraft={setPollDraft} setPostDramaId={setPostDramaId} setPostMenu={setPostMenu} setRevealedCommunityPostIds={setRevealedCommunityPostIds} setReviewDraft={setReviewDraft} setSavedFeed={setSavedFeed} setShowStoryCreator={setShowStoryCreator} setStoryCaption={setStoryCaption} setStoryCustomImg={setStoryCustomImg} setStoryDramaId={setStoryDramaId} setViewingProfile={setViewingProfile} setViewingStory={setViewingStory} shareApp={shareApp} shareCommunityPost={shareCommunityPost} shareablePostDramas={shareablePostDramas} showCommunityView={showCommunityView} showStoryCreator={showStoryCreator} storyCaption={storyCaption} storyCustomImg={storyCustomImg} storyDramaId={storyDramaId} toggleCommunityLike={toggleCommunityLike} toggleCommunityPreference={toggleCommunityPreference} toggleFollowUser={toggleFollowUser} visibleFans={visibleFans} visibleInbox={visibleInbox} visiblePosts={visiblePosts} user={user} />
       )}
+      {nav === "Home" && <p className="sk-home-ost-link">
+        <button type="button" className="sk-sec-link" onClick={() => navigate("Ost")}>🎵 Ascolta le OST del momento →</button>
+      </p>}
       <StorySettingsPanel authEmail={authEmail} authMode={authMode} authMsg={authMsg} authNick={authNick} authPass={authPass} automaticReviewTranslation={automaticReviewTranslation} canInstallApp={canInstallApp} confirmAction={confirmAction} deleteAccount={deleteAccount} folders={folders} getP={getP} handleAuth={handleAuth} handleResetPassword={handleResetPassword} installApp={installApp} lastProfileSync={lastProfileSync} listStyle={listStyle} logoutUser={logoutUser} myDramas={myDramas} online={online} openDrama={openDrama} personal={personal} preferredPlatforms={preferredPlatforms} profileReady={profileReady} profileSyncState={profileSyncState} reactToStory={reactToStory} reading={reading} restoreCollection={restoreCollection} secretFolders={secretFolders} setAuthEmail={setAuthEmail} setAuthMode={setAuthMode} setAuthNick={setAuthNick} setAuthPass={setAuthPass} setAutomaticReviewTranslation={setAutomaticReviewTranslation} setMyDramas={setMyDramas} setProfileSyncRetry={setProfileSyncRetry} setReading={setReading} setRevealedIds={setRevealedIds} setShowImport={setShowImport} setShowPass={setShowPass} setShowPrivacy={setShowPrivacy} setShowSettings={setShowSettings} setSpoilerPreference={setSpoilerPreference} setTheme={setTheme} setTitleLanguage={setTitleLanguage} setTracker={setTracker} setViewingStory={setViewingStory} showPass={showPass} showSettings={showSettings} spoilerPreferenceKey={spoilerPreferenceKey} strictSpoilers={strictSpoilers} theme={theme} titleLanguage={titleLanguage} toStart={toStart} togglePreferredPlatform={togglePreferredPlatform} tracker={tracker} user={user} viewingStory={viewingStory} watchedFilms={watchedFilms} />
       <ActorPanel actorUpcoming={actorUpcoming} actorWorkFilter={actorWorkFilter} actorWorks={actorWorks} filteredActorWorks={filteredActorWorks} inFolder={inFolder} myDramas={myDramas} openDrama={openDrama} personal={personal} saveDrama={saveDrama} selectedActor={selectedActor} setActorWorkFilter={setActorWorkFilter} setLastActor={setLastActor} setP={setP} setSelectedActor={setSelectedActor} watchedFilms={watchedFilms} />
       <SocialModalsPanel activePrivateConversation={activePrivateConversation} bulkText={bulkText} closePrivateChat={closePrivateChat} followingUids={followingUids} handleBulkImport={handleBulkImport} loading={loading} openDrama={openDrama} openPrivateChat={openPrivateChat} privateChatLoading={privateChatLoading} privateChatTarget={privateChatTarget} privateMessageText={privateMessageText} privateMessages={privateMessages} removePrivateChat={removePrivateChat} sendPrivateMessage={sendPrivateMessage} setBulkText={setBulkText} setPrivateMessageText={setPrivateMessageText} setShowImport={setShowImport} setShowPrivacy={setShowPrivacy} setViewingProfile={setViewingProfile} showImport={showImport} showPrivacy={showPrivacy} toggleFollowUser={toggleFollowUser} user={user} viewingProfile={viewingProfile} />

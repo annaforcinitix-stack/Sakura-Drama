@@ -1,5 +1,5 @@
 import { CommunityReport } from "./CommunityReport";
-import { SakuraFlower, SakuraIcon } from "./SakuraHome";
+import { SakuraIcon } from "./SakuraHome";
 
 type AppOverlaysProps = Record<string, any>;
 
@@ -38,23 +38,21 @@ export function AppOverlays(props: AppOverlaysProps) {
       </dialog>
 
       <nav className="sk-universe-nav" aria-label="Navigazione principale">
-        <button type="button" aria-current={nav === "Home" ? "page" : undefined} onClick={() => navigate("Home")}>
+        <button type="button" aria-current={nav === "Home" || nav === "Community" ? "page" : undefined} onClick={() => navigate("Home")}>
           <SakuraIcon name="home" /><span>Home</span>
+        </button>
+        <button type="button" aria-label="Ricerca Drama"
+          aria-current={nav === "Discover" ? "page" : undefined} onClick={() => navigate("Discover")}>
+          <SakuraIcon name="drama" /><span>Drama</span>
         </button>
         <button type="button" aria-current={nav === "News" ? "page" : undefined} onClick={() => navigate("News")}>
           <SakuraIcon name="news" /><span>News</span>
         </button>
-        <button type="button" className="sk-universe-center" aria-label="Catalogo Drama"
-          aria-current={nav === "Discover" ? "page" : undefined} onClick={() => navigate("Discover")}>
-          <span className="sk-universe-emblem"><SakuraFlower /></span><span>Drama</span>
+        <button type="button" aria-current={nav === "Lists" || nav === "Watch" ? "page" : undefined}
+          onClick={() => { setActiveFolder(""); navigate("Lists"); }}>
+          <SakuraIcon name="lists" /><span>Liste</span>
         </button>
-        <button type="button" aria-current={nav === "Ost" ? "page" : undefined} onClick={() => navigate("Ost")}>
-          <SakuraIcon name="ost" /><span>OST</span>
-        </button>
-        <button type="button" aria-current={nav === "Community" ? "page" : undefined} onClick={() => navigate("Community")}>
-          <SakuraIcon name="community" /><span>Community</span>
-        </button>
-        <button type="button" aria-current={["Profile", "Lists", "Watch", "Calendar"].includes(nav) ? "page" : undefined}
+        <button type="button" aria-current={["Profile", "Calendar"].includes(nav) ? "page" : undefined}
           onClick={() => { setActiveFolder(""); navigate("Profile"); }}>
           <SakuraIcon name="profile" /><span>Profilo</span>
         </button>
