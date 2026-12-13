@@ -1,8 +1,10 @@
+import { useState } from "react";
 import type { Drama } from "./appTypes";
 
 type SocialModalsPanelProps = Record<string, any>;
 
 export function SocialModalsPanel(props: SocialModalsPanelProps) {
+  const [openFolder, setOpenFolder] = useState<string | null>(null);
   const { activePrivateConversation, bulkText, closePrivateChat, followingUids, handleBulkImport, loading, openDrama, openPrivateChat, privateChatLoading, privateChatTarget, privateMessageText, privateMessages, removePrivateChat, sendPrivateMessage, setBulkText, setPrivateMessageText, setShowImport, setShowPrivacy, setViewingProfile, showImport, showPrivacy, toggleFollowUser, user, viewingProfile } = props;
   return (
     <>
@@ -46,11 +48,29 @@ export function SocialModalsPanel(props: SocialModalsPanelProps) {
             ) : (
               <>
                 <div className="sk-sec-bar">
-                  <div><h2>Serie pubbliche di {viewingProfile.nick}</h2><p>Le cartelle segrete sono nascoste</p></div>
+                  <div><h2>{openFolder ? `🌸 ${openFolder}` : `Le liste di ${viewingProfile.nick}`}</h2><p>Le cartelle segrete sono nascoste</p></div>
+                  {openFolder && <button type="button" className="sk-add-pill" onClick={() => setOpenFolder(null)}>← Tutte le liste</button>}
                 </div>
+                {!openFolder && (viewingProfile.publicFolders || []).length > 0 && (
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "16px" }}>
+                    {(viewingProfile.publicFolders || []).map((folder: any) => {
+                      const posters = folder.dramaIds.map((id: number) => (viewingProfile.myDramas || []).find((d: Drama) => d.id === id)).filter(Boolean).slice(0, 3);
+                      return (
+                        <button key={folder.name} type="button" onClick={() => setOpenFolder(folder.name)} style={{ textAlign: "left", border: "1px solid #efd0dc", borderRadius: "18px", background: "#fdf0f4", padding: "10px", cursor: "pointer" }}>
+                          <span style={{ display: "flex", gap: "4px", height: "110px" }}>
+                            {posters.map((d: Drama) => d.image && <img key={d.id} src={d.image} alt="" style={{ flex: 1, minWidth: 0, objectFit: "cover", borderRadius: "10px" }} />)}
+                          </span>
+                          <strong style={{ display: "block", marginTop: "8px", color: "#54213f" }}>🌸 {folder.name}</strong>
+                          <span style={{ color: "#8c5a72", fontSize: "0.82rem" }}>{folder.dramaIds.length} {folder.dramaIds.length === 1 ? "titolo" : "titoli"}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               <div className="sk-grid3">
   {(viewingProfile.myDramas || [])
-    .slice(0, 30)
+    .filter((d: Drama) => !openFolder || (viewingProfile.publicFolders || []).find((f: any) => f.name === openFolder)?.dramaIds.includes(d.id))
+    .slice(0, 60)
     .map((d: Drama) => (
       <div
         key={d.id}
