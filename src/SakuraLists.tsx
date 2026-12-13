@@ -82,6 +82,7 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
     .map((other) => [name, other.name] as const));
   const emptyPersonal = new Set(personal.filter(({ name, count }) => count === 0 && !pinned.has(name)).map(({ name }) => name));
   const displayed = reordering ? ordered : [
+    "Da guardare", "Completati",
     ...ordered.filter((folder) => pinned.has(folder)),
     ...ordered.filter((folder) => !pinned.has(folder) && !emptyPersonal.has(folder)),
     ...(showEmpty ? ordered.filter((folder) => emptyPersonal.has(folder)) : []),
@@ -174,7 +175,7 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
         <section className="sk-list-status" aria-labelledby="sk-list-status-title">
           <h2 id="sk-list-status-title">Stati di visione</h2>
           <div className="sk-status-chips">
-            {["Da guardare", "In visione", "In pausa", "Completati", "Abbandonati"].map((name) => (
+            {["In visione", "In pausa", "Abbandonati"].map((name) => (
               <button type="button" key={name} onClick={() => onOpen(name)}>
                 {listDisplayName(name)} <strong>{tiles.find((tile) => tile.name === name)?.count || 0}</strong>
               </button>
