@@ -222,9 +222,13 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
           return (
             <li className="sk-list-tile" key={folder} data-list-tile={folder} data-dragging={dragging === folder} data-target={over === folder && dragging !== folder}>
               <button type="button" className="sk-list-open" onClick={() => { if (!suppressClick.current) onOpen(folder); }}>
-                <img src={cover} alt="" draggable={false} loading="lazy" decoding="async" onError={(event) => {
-                  if (event.currentTarget.getAttribute("src") !== fallback) event.currentTarget.src = fallback;
-                }} />
+                <span className="sk-list-posters">
+                  {(tile.posters?.length ? tile.posters.slice(0, 3) : [cover]).map((poster, posterIndex) => (
+                    <img key={`${poster}-${posterIndex}`} src={poster} alt="" draggable={false} loading="lazy" decoding="async" onError={(event) => {
+                      if (event.currentTarget.getAttribute("src") !== fallback) event.currentTarget.src = fallback;
+                    }} />
+                  ))}
+                </span>
                 <span className="sk-list-description">
                   <SakuraIcon name={listIcons[folder] || "lists"} />
                   <span>{tile.secret && "🔒 "}{listDisplayName(folder)}{pinned.has(folder) && <small>Fissata</small>}<small>{tile.count} {tile.count === 1 ? "titolo" : "titoli"}</small></span>
