@@ -556,7 +556,7 @@ function App() {
           handleAvatarUpload={handleAvatarUpload} isPrivateProfile={isPrivateProfile}
           setIsPrivateProfile={setIsPrivateProfile} totEp={totEp} doneCount={doneCount}
           filmCount={filmCount} folders={folders} completedRewatches={completedRewatches}
-          setActiveFolder={setActiveFolder} navigate={navigate} setShowSettings={setShowSettings}
+          setActiveFolder={setActiveFolder} navigate={navigate} setShowSettings={setShowSettings} installApp={installApp}
           catalogApi={catalogApi} viewingHistory={viewingHistory} />
       )}
 
