@@ -59,7 +59,7 @@ export type PrivateInboxItem = {
   previewTime?: number;
 };
 
-export type StoryItem = { dramaId: number; dramaTitle: string; dramaImage: string; epText: string; caption: string; createdAt: number; music?: boolean; };
+export type StoryItem = { dramaId: number; dramaTitle: string; dramaImage: string; epText: string; caption: string; createdAt: number; };
 export type CommunityComment = {
   id: string;
   authorUid: string;

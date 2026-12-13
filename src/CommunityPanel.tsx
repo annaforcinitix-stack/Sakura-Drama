@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { CommunityPoll } from "./CommunityPoll";
 import { SakuraFlower, SakuraIcon } from "./SakuraHome";
 import { communityClubs } from "./appTypes";
@@ -7,7 +6,6 @@ import type { StoryItem } from "./appTypes";
 type CommunityPanelProps = Record<string, any>;
 
 export function CommunityPanel(props: CommunityPanelProps) {
-  const [storyMusic, setStoryMusic] = useState(true);
   const { addCommunityComment, avatar, clubDraft, clubFilter, communityCommentDrafts, communityFeedStatus, communityHeader, communityNotice, communityPostImage, communityPostLoading, communityPostSpoiler, communityPostSpoilerEpisode, communityPostText, communityPosts, communityUsers, communityView, composerOpen, confirmAction, dbFetch, deleteCommunityPost, fanQuery, followBoxTab, followingUids, getP, handleCommunityPostImage, handleStoryPhotoUpload, hasOwnStory, loadCommunity, loadCommunityPosts, loadPrivateInbox, myDramas, myFollowers, myStory, openCommunityComments, openCommunityReport, openPrivateChat, openStoryCreator, pollDraft, postDramaId, postInput, postMenu, preferenceUid, preferences, privateInboxLoading, publishCommunityPost, removePrivateChat, revealedCommunityPostIds, reviewDraft, savedFeed, setClubDraft, setClubFilter, setCommunityCommentDrafts, setCommunityNotice, setCommunityPostImage, setCommunityPostSpoiler, setCommunityPostSpoilerEpisode, setCommunityPostText, setCommunityPosts, setCommunityPreferences, setCommunityReplyTarget, setComposerOpen, setFanQuery, setFollowBoxTab, setMyStory, setOpenCommunityComments, setPollDraft, setPostDramaId, setPostMenu, setRevealedCommunityPostIds, setReviewDraft, setSavedFeed, setShowStoryCreator, setStoryCaption, setStoryCustomImg, setStoryDramaId, setViewingProfile, setViewingStory, shareApp, shareCommunityPost, shareablePostDramas, showCommunityView, showStoryCreator, storyCaption, storyCustomImg, storyDramaId, toggleCommunityLike, toggleCommunityPreference, toggleFollowUser, visibleFans, visibleInbox, visiblePosts, user } = props;
   return (
     <>
@@ -680,10 +678,6 @@ export function CommunityPanel(props: CommunityPanelProps) {
                 onChange={(e) => setStoryCaption(e.target.value)}
               />
 
-              <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.85rem", fontWeight: 800, color: "#8c1d40", margin: "10px 0" }}>
-                <input type="checkbox" checked={Boolean(storyMusic)} onChange={(e) => setStoryMusic(e.target.checked)} />
-                🎵 Musica Sakura nella storia
-              </label>
               <button
                 className="sk-btn-main"
                 onClick={() => {
@@ -699,7 +693,6 @@ export function CommunityPanel(props: CommunityPanelProps) {
                     dramaImage: storyCustomImg || chosen?.image || chosen?.backdrop || "",
                     epText: chosen ? `Episodio ${epNow} di ${chosen.episodes}` : "Storia dalla galleria",
                     caption: storyCaption.trim() || "In visione adesso ✨",
-                    music: Boolean(storyMusic),
                     createdAt: Date.now()
                   };
                   setMyStory(item);
