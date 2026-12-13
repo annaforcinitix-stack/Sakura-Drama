@@ -8,7 +8,7 @@ import { MOOD_TAGS, providerModes } from "./appTypes";
 type DramaPanelProps = Record<string, any>;
 
 export function DramaPanel(props: DramaPanelProps) {
-  const { addDramaToFolder, addEp, automaticReviewTranslation, avatar, catalogApi, chatEp, chatMsgs, chatSpoiler, chatText, communityPostImage, communityPostText, confirmAction, dbFetch, detailArtwork, displayedDramaTitle, dramaListsDialog, dramaSection, folders, getImg, getP, lastActor, loadChat, markUpToEpisode, navigate, openActor, openCommunityReport, openDrama, personal, postInput, preferences, revealedIds, saveDrama, selected, selectedDramaTags, sendChat, sendingChat, setChatEp, setChatSpoiler, setChatText, setClubDraft, setClubFilter, setCommunityPostImage, setCommunityPostSpoiler, setCommunityPostSpoilerEpisode, setCommunityPostText, setCommunityView, setComposerOpen, setLastActor, setP, setPollDraft, setRevealedIds, setReviewDraft, setSavedFeed, setSelected, setSelectedActor, showDramaSection, strictSpoilers, toggleDramaWatchlist, toggleEpisode, user, watchedEpisodes } = props;
+  const { addFolder, addDramaToFolder, addEp, automaticReviewTranslation, avatar, catalogApi, chatEp, chatMsgs, chatSpoiler, chatText, communityPostImage, communityPostText, confirmAction, dbFetch, detailArtwork, displayedDramaTitle, dramaListsDialog, dramaSection, folders, getImg, getP, lastActor, loadChat, markUpToEpisode, navigate, openActor, openCommunityReport, openDrama, personal, postInput, preferences, revealedIds, saveDrama, selected, selectedDramaTags, sendChat, sendingChat, setChatEp, setChatSpoiler, setChatText, setClubDraft, setClubFilter, setCommunityPostImage, setCommunityPostSpoiler, setCommunityPostSpoilerEpisode, setCommunityPostText, setCommunityView, setComposerOpen, setLastActor, setP, setPollDraft, setRevealedIds, setReviewDraft, setSavedFeed, setSelected, setSelectedActor, showDramaSection, strictSpoilers, toggleDramaWatchlist, toggleEpisode, user, watchedEpisodes } = props;
   const [expandedSynopsisFor, setExpandedSynopsisFor] = useState<number | null>(null);
   const synopsisExpanded = expandedSynopsisFor === selected?.id;
   return (
@@ -125,6 +125,8 @@ export function DramaPanel(props: DramaPanelProps) {
                     {actor.character && <small className="sk-actor-role">{actor.character}</small>}
                   </button>
                 ))}
+                <button type="button" className="sk-add-pill" style={{ textAlign: "left", padding: "11px 14px", borderRadius: "16px", fontSize: "1rem", background: "#fce8ef", border: "1px dashed #e8b7cb" }}
+                  onClick={() => { const name = window.prompt("Nome della nuova lista"); if (name && addFolder(name)) { addDramaToFolder(selected, name.trim()); dramaListsDialog.current?.close(); } }}>＋ Crea nuova lista</button>
               </div>
             )}
 
@@ -560,15 +562,15 @@ export function DramaPanel(props: DramaPanelProps) {
               <h3 className="sk-drama-section-title">Dove lo metti?</h3>
                 <form method="dialog"><button className="sk-pill">Chiudi</button></form>
               </div>
-              <div style={{ display: "grid", gap: "10px" }}>
-                <button type="button" className="sk-add-pill" style={{ textAlign: "left", padding: "15px 16px", borderRadius: "16px", fontSize: "1rem" }}
+              <div style={{ display: "grid", gap: "8px" }}>
+                <button type="button" className="sk-add-pill" style={{ textAlign: "left", padding: "11px 14px", borderRadius: "16px", fontSize: "1rem" }}
                   onClick={() => { saveDrama(selected); const all = Array.from({ length: selected.episodes }, (_, i) => i + 1); setP(selected.id, { watched: all.length, watchedList: all, watchlist: false, paused: false, abandoned: false }); dramaListsDialog.current?.close(); }}>🌸 Completati</button>
-                <button type="button" className="sk-add-pill" style={{ textAlign: "left", padding: "15px 16px", borderRadius: "16px", fontSize: "1rem" }}
+                <button type="button" className="sk-add-pill" style={{ textAlign: "left", padding: "11px 14px", borderRadius: "16px", fontSize: "1rem" }}
                   onClick={() => { if (!getP(selected.id).watchlist) toggleDramaWatchlist(selected); dramaListsDialog.current?.close(); }}>🌸 Da vedere</button>
-                <button type="button" className="sk-add-pill" style={{ textAlign: "left", padding: "15px 16px", borderRadius: "16px", fontSize: "1rem" }}
+                <button type="button" className="sk-add-pill" style={{ textAlign: "left", padding: "11px 14px", borderRadius: "16px", fontSize: "1rem" }}
                   onClick={() => { saveDrama(selected); setP(selected.id, { watched: Math.max(1, getP(selected.id).watched), watchedList: getP(selected.id).watchedList?.length ? getP(selected.id).watchedList : [1], watchlist: false, paused: false, abandoned: false }); dramaListsDialog.current?.close(); }}>🌸 On Air</button>
                 {folders.map((folder: any) => (
-                  <button type="button" key={folder} className="sk-add-pill" style={{ textAlign: "left", padding: "15px 16px", borderRadius: "16px", fontSize: "1rem", background: "#fff", border: "1px solid #efd0dc" }}
+                  <button type="button" key={folder} className="sk-add-pill" style={{ textAlign: "left", padding: "11px 14px", borderRadius: "16px", fontSize: "1rem", background: "#fff", border: "1px solid #efd0dc" }}
                     onClick={() => { if (!(getP(selected.id).folders || []).includes(folder)) addDramaToFolder(selected, folder); dramaListsDialog.current?.close(); }}>🌸 {folder}</button>
                 ))}
               </div>
