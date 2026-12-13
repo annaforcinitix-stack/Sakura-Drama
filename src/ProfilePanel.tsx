@@ -27,7 +27,7 @@ type ProfilePanelProps = {
 };
 
 export function ProfilePanel({
-  coverPos, setCoverPos, handleCoverUpload, userNick,
+  cover, avatar, coverPos, setCoverPos, handleCoverUpload, userNick,
   handleAvatarUpload, isPrivateProfile, setIsPrivateProfile, totEp, doneCount,
   filmCount, folders, completedRewatches,
   setShowSettings, installApp, catalogApi, viewingHistory,
@@ -36,7 +36,7 @@ export function ProfilePanel({
         <section className="sk-profile-page" aria-labelledby="sk-profile-name">
           <div className="sk-profile-card">
             <div className="sk-profile-cover">
-              <img src="/sakura-community.webp" alt="" style={{ objectPosition: `center ${coverPos}` }} />
+              <img src={cover || "/sakura-community.webp"} alt="" style={{ objectPosition: `center ${coverPos}` }} />
               <div className="sk-profile-cover-actions">
                 <label className="sk-profile-upload">Cambia copertina
                   <input type="file" accept="image/*" aria-label="Cambia copertina" onChange={handleCoverUpload} />
@@ -49,7 +49,7 @@ export function ProfilePanel({
               </div>
             </div>
             <div className="sk-profile-identity">
-              <div className="sk-profile-avatar"><img src="/sakura-su-192.png" alt="" /></div>
+              <div className="sk-profile-avatar"><img src={avatar || "/sakura-su-192.png"} alt="" /></div>
               <h1 id="sk-profile-name">{userNick}</h1>
               <p>@{userNick.toLocaleLowerCase("it").replace(/\s+/g, "")}</p>
               <div className="sk-profile-photo-actions">
