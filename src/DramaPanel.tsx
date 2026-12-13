@@ -8,7 +8,7 @@ import { MOOD_TAGS, providerModes } from "./appTypes";
 type DramaPanelProps = Record<string, any>;
 
 export function DramaPanel(props: DramaPanelProps) {
-  const { addDramaToFolder, addEp, automaticReviewTranslation, avatar, catalogApi, chatEp, chatMsgs, chatSpoiler, chatText, communityPostImage, communityPostText, confirmAction, dbFetch, detailArtwork, displayedDramaTitle, dramaListsDialog, dramaSection, folders, getImg, getP, lastActor, loadChat, markUpToEpisode, myDramas, navigate, openActor, openCommunityReport, openDrama, personal, postInput, preferences, revealedIds, saveDrama, selected, selectedDramaTags, sendChat, sendingChat, setChatEp, setChatSpoiler, setChatText, setClubDraft, setClubFilter, setCommunityPostImage, setCommunityPostSpoiler, setCommunityPostSpoilerEpisode, setCommunityPostText, setCommunityView, setComposerOpen, setLastActor, setMyDramas, setP, setPollDraft, setRevealedIds, setReviewDraft, setSavedFeed, setSelected, setSelectedActor, showDramaSection, strictSpoilers, toggleDramaWatchlist, toggleEpisode, toggleFolder, user, watchedEpisodes } = props;
+  const { addDramaToFolder, addEp, automaticReviewTranslation, avatar, catalogApi, chatEp, chatMsgs, chatSpoiler, chatText, communityPostImage, communityPostText, confirmAction, dbFetch, detailArtwork, displayedDramaTitle, dramaListsDialog, dramaSection, folders, getImg, getP, lastActor, loadChat, markUpToEpisode, navigate, openActor, openCommunityReport, openDrama, personal, postInput, preferences, revealedIds, saveDrama, selected, selectedDramaTags, sendChat, sendingChat, setChatEp, setChatSpoiler, setChatText, setClubDraft, setClubFilter, setCommunityPostImage, setCommunityPostSpoiler, setCommunityPostSpoilerEpisode, setCommunityPostText, setCommunityView, setComposerOpen, setLastActor, setP, setPollDraft, setRevealedIds, setReviewDraft, setSavedFeed, setSelected, setSelectedActor, showDramaSection, strictSpoilers, toggleDramaWatchlist, toggleEpisode, user, watchedEpisodes } = props;
   const [expandedSynopsisFor, setExpandedSynopsisFor] = useState<number | null>(null);
   const synopsisExpanded = expandedSynopsisFor === selected?.id;
   return (
@@ -557,80 +557,21 @@ export function DramaPanel(props: DramaPanelProps) {
             </section>
             <dialog className="sk-drama-list-dialog" ref={dramaListsDialog} aria-labelledby="sk-drama-list-heading">
               <div className="sk-drama-list-heading">
-              <h3 id="sk-drama-list-heading" className="sk-drama-section-title">Le tue liste</h3>
+              <h3 className="sk-drama-section-title">Dove lo metti?</h3>
                 <form method="dialog"><button className="sk-pill">Chiudi</button></form>
               </div>
-              <button type="button" className="sk-add-pill" aria-pressed={getP(selected.id).watchlist}
-                onClick={() => toggleDramaWatchlist(selected)}>
-                {getP(selected.id).watchlist ? "Togli da Da iniziare" : "Salva in Da iniziare"}
-              </button>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }} role="group" aria-label="Stati di visione">
-                <button type="button" className="sk-add-pill" onClick={() => { saveDrama(selected); setP(selected.id, { watched: Math.max(1, getP(selected.id).watched), watchedList: getP(selected.id).watchedList?.length ? getP(selected.id).watchedList : [1], watchlist: false, paused: false, abandoned: false }); }}>In visione</button>
-                <button type="button" className="sk-add-pill" onClick={() => { saveDrama(selected); const all = Array.from({ length: selected.episodes }, (_, i) => i + 1); setP(selected.id, { watched: all.length, watchedList: all, watchlist: false, paused: false, abandoned: false }); }}>Completati</button>
-                <button type="button" className="sk-add-pill" onClick={() => { saveDrama(selected); setP(selected.id, { paused: true, abandoned: false }); }}>In pausa</button>
-                <button type="button" className="sk-add-pill" onClick={() => { saveDrama(selected); setP(selected.id, { abandoned: true, paused: false }); }}>Abbandonati</button>
+              <div style={{ display: "grid", gap: "10px" }}>
+                <button type="button" className="sk-add-pill" style={{ textAlign: "left", padding: "15px 16px", borderRadius: "16px", fontSize: "1rem" }}
+                  onClick={() => { saveDrama(selected); const all = Array.from({ length: selected.episodes }, (_, i) => i + 1); setP(selected.id, { watched: all.length, watchedList: all, watchlist: false, paused: false, abandoned: false }); dramaListsDialog.current?.close(); }}>🌸 Completati</button>
+                <button type="button" className="sk-add-pill" style={{ textAlign: "left", padding: "15px 16px", borderRadius: "16px", fontSize: "1rem" }}
+                  onClick={() => { if (!getP(selected.id).watchlist) toggleDramaWatchlist(selected); dramaListsDialog.current?.close(); }}>🌸 Da vedere</button>
+                <button type="button" className="sk-add-pill" style={{ textAlign: "left", padding: "15px 16px", borderRadius: "16px", fontSize: "1rem" }}
+                  onClick={() => { saveDrama(selected); setP(selected.id, { watched: Math.max(1, getP(selected.id).watched), watchedList: getP(selected.id).watchedList?.length ? getP(selected.id).watchedList : [1], watchlist: false, paused: false, abandoned: false }); dramaListsDialog.current?.close(); }}>🌸 On Air</button>
+                {folders.map((folder: any) => (
+                  <button type="button" key={folder} className="sk-add-pill" style={{ textAlign: "left", padding: "15px 16px", borderRadius: "16px", fontSize: "1rem", background: "#fff", border: "1px solid #efd0dc" }}
+                    onClick={() => { if (!(getP(selected.id).folders || []).includes(folder)) addDramaToFolder(selected, folder); dramaListsDialog.current?.close(); }}>🌸 {folder}</button>
+                ))}
               </div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-                <button type="button" className="sk-drama-link" aria-pressed={getP(selected.id).favorite}
-                  onClick={() => { saveDrama(selected); setP(selected.id, (progress: any) => ({ favorite: !progress.favorite })); }}>Preferiti</button>
-                {(!["Ended", "Canceled"].includes(selected.broadcastStatus || "") || personal.followsEpisode(selected.id)) && <button type="button" className="sk-drama-link" aria-pressed={personal.followsEpisode(selected.id)}
-                  onClick={() => { saveDrama(selected); personal.toggleEpisode(selected.id); }}>Promemoria episodi</button>}
-              </div>
-              <details className="sk-drama-folder-picker" key={selected.id}>
-                <summary>Aggiungi a una lista</summary>
-                <div className="sk-drama-folder-options">
-                  {folders.filter((folder: any) => !myDramas.some((drama: any) => drama.id === selected.id) ||
-                    !(getP(selected.id).folders || []).includes(folder)).map((folder: any) => (
-                    <button type="button" key={folder} onClick={(event) => {
-                      const picker = event.currentTarget.closest("details");
-                      addDramaToFolder(selected, folder);
-                      if (picker) {
-                        picker.open = false;
-                        picker.querySelector("summary")?.focus({ preventScroll: true });
-                      }
-                    }}><SakuraIcon name="lists" />{folder}</button>
-                  ))}
-                  <p className="sk-drama-folder-empty">{folders.length ? "Il titolo è già in tutte le tue liste." : "Crea una lista da Le mie liste."}</p>
-                </div>
-              </details>
-              <div className="sk-drama-actions">
-                <button type="button" className="sk-drama-link" aria-pressed={getP(selected.id).paused}
-                  onClick={() => {
-                    if (!getP(selected.id).paused) saveDrama(selected);
-                    setP(selected.id, (progress: any) => ({ paused: !progress.paused, abandoned: false }));
-                  }}>
-                  {getP(selected.id).paused ? "Riprendi visione" : "Metti in pausa"}
-                </button>
-                <button type="button" className="sk-drama-link" aria-pressed={!!getP(selected.id).abandoned}
-                  onClick={() => {
-                    saveDrama(selected);
-                    setP(selected.id, (progress: any) => ({ abandoned: !progress.abandoned, paused: false }));
-                  }}>
-                  {getP(selected.id).abandoned ? "Togli da Abbandonati" : "Sposta in Abbandonati"}
-                </button>
-                {myDramas.some((drama: any) => drama.id === selected.id) && (
-                  <button type="button" className="sk-drama-link" onClick={async () => {
-                    dramaListsDialog.current?.close();
-                    if (!await confirmAction(`Rimuovere «${selected.title}» dalla raccolta? Il titolo non apparirà più nelle liste o nelle statistiche finché non lo aggiungi di nuovo.`)) return;
-                    setMyDramas((current: any) => current.filter((drama: any) => drama.id !== selected.id));
-                    setP(selected.id, { watchlist: false });
-                  }}>Rimuovi dalla raccolta</button>
-                )}
-              </div>
-
-              {(getP(selected.id).folders || []).length > 0 && (
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-                  {(getP(selected.id).folders || []).map((f: any) => (
-                    <span
-                      key={f}
-                      onClick={() => toggleFolder(selected.id, f)}
-                      style={{ background: "#fce8ef", color: "#8c1d40", border: "1px solid #f0cbd8", padding: "4px 10px", borderRadius: "99px", fontSize: "0.72rem", fontWeight: 800, cursor: "pointer" }}
-                    >
-                      📁 {f} ✕
-                    </span>
-                  ))}
-                </div>
-              )}
             </dialog>
           </div>
         </DramaSheet>
