@@ -31,7 +31,7 @@ type ProfilePanelProps = {
 };
 
 export function ProfilePanel({
-  cover, avatar, coverPos, setCoverPos, setCover, setAvatar, userNick,
+  cover, avatar, coverPos, setCover, setAvatar, userNick,
   isPrivateProfile, setIsPrivateProfile, totEp, doneCount,
   filmCount, folders, completedRewatches,
   setShowSettings, installApp, catalogApi, viewingHistory,
@@ -64,11 +64,6 @@ export function ProfilePanel({
                   <input type="file" accept="image/*" aria-label="Cambia copertina" onChange={pick("cover")} />
                 </label>
                 <button type="button" className="sk-add-pill" onClick={() => setCover("")}>🌸 Sfondo tempio</button>
-                {<button type="button" className="sk-add-pill" aria-label="Sposta copertina" onClick={() => {
-                  const next = coverPos === "50%" ? "15%" : coverPos === "15%" ? "85%" : "50%";
-                  setCoverPos(next);
-                  localStorage.setItem("sakura_cover_pos", next);
-                }}>↕ Sposta</button>}
               </div>
             </div>
             <div className="sk-profile-identity">
