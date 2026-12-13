@@ -1814,3 +1814,12 @@ section.sk-community {
 .sk-home-more { gap: 16px; margin-top: 32px; }
 .sk-home-more .sk-sec-link { min-height: 132px !important; padding: 22px 10px !important; font-size: 1.18rem !important; border-width: 2px !important; box-shadow: 0 14px 30px rgb(93 37 71 / 18%) !important; }
 .sk-home-more .sk-sec-link span { font-size: 2.7rem !important; }
+
+/* Community: ordine giusto, prima testata poi post */
+section.sk-community > * { order: 5; }
+section.sk-community > .sk-community-header { order: 1; }
+section.sk-community > .sk-community-views { order: 2; }
+section.sk-community > .sk-weekly-question { order: 3; }
+section.sk-community > .sk-club-chips { order: 4; }
+section.sk-community > .sk-stories-block { order: 8; }
+section.sk-community > .sk-community-rules { order: 9; }
