@@ -54,10 +54,7 @@ export function SocialModalsPanel(props: SocialModalsPanelProps) {
     .map((d: Drama) => (
       <div
         key={d.id}
-        onClick={() => {
-          setViewingProfile(null);
-          openDrama(d);
-        }}
+        onClick={() => openDrama(d)}
       >
         <div className="sk-grid-item">
           {d.image && <img src={d.image} alt={d.title} />}
