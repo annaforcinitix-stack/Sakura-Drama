@@ -73,9 +73,7 @@ export function ActorPanel(props: ActorPanelProps) {
                     role, work.character !== role ? work.character : "", work.firstAir?.slice(0, 4), watched ? "Completato" : stored ? "In raccolta" : "",
                   ].filter(Boolean).join(" · ")}</small>
                 </>;
-                if (work.format !== "drama") return <a className="sk-actor-work" key={`${work.format}:${work.id}`}
-                  href={`https://www.themoviedb.org/${work.format === "film" ? "movie" : "tv"}/${work.id}`}
-                  target="_blank" rel="noreferrer">{content}</a>;
+                if (work.format !== "drama") return <div className="sk-actor-work" key={`${work.format}:${work.id}`}>{content}</div>;
                 return <div key={`drama:${work.id}`} className="sk-actor-work-tile">
                   <button type="button" className="sk-actor-work"
                     onClick={() => { setLastActor(selectedActor); setSelectedActor(null); void openDrama(work, true); }}>
