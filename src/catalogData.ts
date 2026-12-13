@@ -418,6 +418,17 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
     const visibleResults = results.filter((item): item is CatalogTitle => item !== null &&
       (Boolean(query) || allowFuture || ((item.voteCount || 0) >= (featured ? 25 : 8) &&
         (!item.firstAir || item.firstAir <= today))));
+    if (query) {
+      const rank = (item: CatalogTitle) => {
+        const titles = [item.title, item.originalTitle].filter(Boolean).map((t) => normalizeCatalogSearch(t as string));
+        if (titles.some((t) => t === normalized)) return 0;
+        if (titles.some((t) => t.startsWith(normalized))) return 1;
+        return 2;
+      };
+      visibleResults.sort((a, b) => rank(a) - rank(b) ||
+        (b.popularity || 0) - (a.popularity || 0) ||
+        (b.voteCount || 0) - (a.voteCount || 0));
+    }
     if (!query && filters.sort === "vote_average.desc") {
       visibleResults.sort((a, b) => weightedRating(Number(b.score || 0), b.voteCount || 0) -
         weightedRating(Number(a.score || 0), a.voteCount || 0));

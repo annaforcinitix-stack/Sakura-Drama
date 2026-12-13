@@ -214,7 +214,7 @@ export function DramaCatalog({ active, featuredDramas, followedActors, api, sear
   const loadFeatured = useCallback((_: number, signal: AbortSignal) => api.featuredActors(featuredDramas, signal), [api, featuredDramas]);
   const titles = usePagedResults(active && !actorMode, loadTitles);
   const featured = usePagedResults(active && actorMode && !criteria.query && featuredDramas.length > 0, loadFeatured);
-  const actors = usePagedResults(active && !!criteria.query, loadActors);
+  const actors = usePagedResults(active && actorMode && !!criteria.query, loadActors);
   const visibleTitles = hideWatched ? titles.results.filter((title) =>
     !(title.movie ? Object.hasOwn(watchedFilms, title.id) : isCompleted(title))) : titles.results;
   const actorResults = criteria.query ? actors : featured;
@@ -431,7 +431,7 @@ export function DramaCatalog({ active, featuredDramas, followedActors, api, sear
         </section>
       )}
 
-      {(actorMode || (!!criteria.query && (actors.results.length > 0 || actors.hasMore || actors.error || actors.loading))) && (
+      {actorMode && (
         <section aria-labelledby="sk-catalog-actors" aria-busy={actorResults.loading}>
           <header className="sk-catalog-section-head"><h2 id="sk-catalog-actors">{criteria.query ? "Attori trovati" : "Dal cast dei drama in evidenza"}</h2></header>
           <ul className="sk-catalog-actors">
