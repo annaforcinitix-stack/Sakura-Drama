@@ -303,7 +303,7 @@ export function CommunityPanel(props: CommunityPanelProps) {
                         { ...item, pollVotes: { ...item.pollVotes, [user.uid]: option } } : item));
                     }} />}
                   {post.imageUrl && (
-                    <img src={post.imageUrl} alt="Foto del post" style={{ width: "100%", maxHeight: "420px", objectFit: "contain", borderRadius: "14px", background: "#fce8ef", marginBottom: "10px" }} />
+                    <img src={post.imageUrl} alt="Foto del post" style={{ width: "100%", maxHeight: "340px", objectFit: "cover", borderRadius: "14px", background: "#fce8ef", marginBottom: "10px" }} />
                   )}
                 </>
               )}
