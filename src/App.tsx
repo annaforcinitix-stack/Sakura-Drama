@@ -475,18 +475,16 @@ function App() {
           loadEditorial={catalogApi.editorialDrama} loadMood={catalogApi.moodDramas} loadProviders={catalogApi.italianProviders}
           onSave={(drama) => { saveDrama(drama); setP(drama.id, { watchlist: true }); }}
           onWatch={() => navigate("Watch")} onMark={(drama, episode) => updateEpisode(drama, episode, true)}
-          loading={loading} onCatalog={() => navigate("Discover")} onOpenDrama={openDrama} />
-      )}
-
-      {nav === "Home" && (
-        <div className="sk-home-more" role="group" aria-label="Altre sezioni Sakura">
-          <button type="button" className="sk-sec-link" onClick={() => navigate("Community")}>
-            <span aria-hidden="true">🌸</span> Community
-          </button>
-          <button type="button" className="sk-sec-link" onClick={() => navigate("Ost")}>
-            <span aria-hidden="true">🎧</span> Colonne sonore
-          </button>
-        </div>
+          loading={loading} onCatalog={() => navigate("Discover")} onOpenDrama={openDrama}>
+          <div className="sk-home-more" role="group" aria-label="Altre sezioni Sakura">
+            <button type="button" className="sk-sec-link" onClick={() => navigate("Community")}>
+              <span aria-hidden="true">🌸</span> Community
+            </button>
+            <button type="button" className="sk-sec-link" onClick={() => navigate("Ost")}>
+              <span aria-hidden="true">🎧</span> Colonne sonore
+            </button>
+          </div>
+        </SakuraHome>
       )}
 
       {nav === "Home" && canInstallApp && !dismissInstallCard && (
