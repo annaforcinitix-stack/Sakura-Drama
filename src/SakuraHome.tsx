@@ -5,6 +5,7 @@ import type { ProgressItem } from "./WatchProgress";
 import { DramaPicker } from "./DramaPicker";
 import type { EditorialPick } from "./DramaPicker";
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import type { Drama } from "./appTypes";
 import "./SakuraHome.css";
 
@@ -85,10 +86,11 @@ type SakuraHomeProps = {
   onCatalog: () => void;
   onOpenDrama: (drama: Drama) => void;
   picksOnly?: boolean;
+  children?: ReactNode;
 };
 
 export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, loadEditorial, loadMood, loadProviders,
-  onSave, onWatch, onMark, loading, onCatalog, onOpenDrama, picksOnly }: SakuraHomeProps) {
+  onSave, onWatch, onMark, loading, onCatalog, onOpenDrama, picksOnly, children }: SakuraHomeProps) {
   const [selection, setSelection] = useState<EditorialPick[]>([]);
   const [providerNames, setProviderNames] = useState<Record<number, string[]>>({});
   const [showAll, setShowAll] = useState(false);
@@ -185,12 +187,6 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
         </div>
       </section>}
 
-      {progress.length > 0 && <section className="sk-home-shelf sk-home-personal" aria-labelledby="sk-home-continue">
-        <header className="sk-home-shelf-head"><h2 id="sk-home-continue">Continua a guardare</h2>
-          <button type="button" onClick={onWatch}>Da vedere →</button>
-        </header>
-        <WatchProgress items={progress.slice(0, 3)} onOpen={onOpenDrama} onMark={onMark} />
-      </section>}
 
       <section className="sk-home-shelf" aria-labelledby="sk-home-picks">
         <header className="sk-home-shelf-head">
@@ -238,6 +234,13 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
           {showAll && <button type="button" className="sk-sec-link" onClick={onCatalog}>Esplora Drama →</button>}
         </> : <p className="sk-home-empty">{loading ? "Caricamento dei titoli…" : "Nessun titolo in evidenza al momento."}</p>}
       </section>
+      {children}
+      {progress.length > 0 && <section className="sk-home-shelf sk-home-personal" aria-labelledby="sk-home-continue">
+        <header className="sk-home-shelf-head"><h2 id="sk-home-continue">Continua a guardare</h2>
+          <button type="button" onClick={onWatch}>Da vedere →</button>
+        </header>
+        <WatchProgress items={progress.slice(0, 3)} onOpen={onOpenDrama} onMark={onMark} />
+      </section>}
     </div>
   );
 }
