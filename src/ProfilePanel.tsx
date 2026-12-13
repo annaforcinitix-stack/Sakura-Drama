@@ -52,7 +52,7 @@ export function ProfilePanel({
           title={crop.kind === "avatar" ? "Foto profilo" : "Copertina"}
           aspect={crop.kind === "avatar" ? 1 : 2.4}
           round={crop.kind === "avatar"}
-          outputWidth={crop.kind === "avatar" ? 360 : 960}
+          outputWidth={crop.kind === "avatar" ? 720 : 1200}
           onCancel={() => setCrop(null)}
           onSave={(url) => { if (crop.kind === "avatar") setAvatar(url); else setCover(url); setCrop(null); }}
         />
