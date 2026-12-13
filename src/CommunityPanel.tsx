@@ -290,7 +290,7 @@ export function CommunityPanel(props: CommunityPanelProps) {
                   {typeof post.drama?.title === "string" && Number.isSafeInteger(post.drama.id) && post.drama.id > 0 &&
                     <a className="sk-add-pill sk-community-linked-title" href={`https://www.themoviedb.org/tv/${post.drama.id}`}
                       target="_blank" rel="noreferrer">{post.drama.title}</a>}
-                  {post.text && <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: "0 0 12px", lineHeight: 1.5 }}>{post.text}</p>}
+                  {post.text && <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: "0 0 12px", lineHeight: 1.35, fontFamily: "'Caveat', cursive", fontSize: "1.45rem", fontWeight: 600, color: "#54213f" }}>{post.text}</p>}
                   {post.poll && <CommunityPoll question={post.text} options={post.poll.options} votes={post.pollVotes} uid={user.uid}
                     onVote={async (option) => {
                       const response = await dbFetch(`/communityPosts/${post.id}/pollVotes/${user.uid}.json`, {
