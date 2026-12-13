@@ -1836,3 +1836,5 @@ section.sk-community > .sk-club-chips { order: 5; }
 .sk-story-ring { overflow: visible; }
 .sk-story-ring img { border-radius: 50%; }
 .sk-story-plus { right: -4px; bottom: -4px; z-index: 2; }
+
+.sk-new-badge { background:#e63973; color:#fff; border-radius:99px; padding:2px 10px; font-size:.72rem; font-weight:800; margin-left:8px; }
