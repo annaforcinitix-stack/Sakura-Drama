@@ -467,6 +467,22 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
       tv_credits?: { cast: Credit[] };
       movie_credits?: { cast: FilmCredit[] };
     }>(`/person/${id}`, { append_to_response: "tv_credits,movie_credits", language: "en-US" }, signal);
+    let biography = detail.biography || "";
+    try {
+      const italian = await request<{ biography?: string }>(`/person/${id}`, { language: "it-IT" }, signal);
+      if (italian.biography?.trim()) biography = italian.biography;
+      else if (biography.trim()) {
+        const chunks = biography.match(/[\s\S]{1,900}(?:\s|$)/g) || [biography];
+        const translated = await Promise.all(chunks.map(async (chunk) => {
+          const res = await fetch("https://" + ["translate", "googleapis", "com"].join(".") +
+            "/translate_a/single?client=gtx&sl=auto&tl=it&dt=t&q=" + encodeURIComponent(chunk), { signal });
+          if (!res.ok) return chunk;
+          const data = await res.json();
+          return Array.isArray(data?.[0]) ? data[0].map((part: any) => part[0]).join("") : chunk;
+        }));
+        biography = translated.join(" ");
+      }
+    } catch {}
     const tvCredits = detail.tv_credits?.cast || [];
     const toWorks = (credits: Credit[], format: ActorWork["format"]): ActorWork[] =>
       [...new Map(credits.map((item) => [item.id, item])).values()]
@@ -479,6 +495,7 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
       item.genre_ids?.some((genre) => genre === 10764 || genre === 10767));
     return {
       ...detail,
+      biography,
       place_of_birth: detail.place_of_birth?.replace(/\bSouth Korea\b|\bRepublic of Korea\b/gi, "Corea del Sud"),
       works: toWorks(tvCredits.filter(isAsianDrama), "drama"),
       otherWorks: [...toWorks(films, "film"), ...toWorks(variety, "variety")],
