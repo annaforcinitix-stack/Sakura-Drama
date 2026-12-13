@@ -437,7 +437,7 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
   }
 
   async function searchActors(query: string, page: number, signal: AbortSignal): Promise<CatalogPage<CastMember>> {
-    const people = await request<TmdbPage<PersonItem>>("/search/person", { query, page: String(page) }, signal);
+    const people = await request<TmdbPage<PersonItem>>("/search/person", { query, page: String(page), language: "en-US" }, signal);
     return {
       results: people.results.filter((person) => person.known_for_department === "Acting").map((person) => ({
         id: person.id,
@@ -466,7 +466,7 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
     const detail = await request<Omit<ActorDetails, "works" | "otherWorks"> & {
       tv_credits?: { cast: Credit[] };
       movie_credits?: { cast: FilmCredit[] };
-    }>(`/person/${id}`, { append_to_response: "tv_credits,movie_credits" }, signal);
+    }>(`/person/${id}`, { append_to_response: "tv_credits,movie_credits", language: "en-US" }, signal);
     const tvCredits = detail.tv_credits?.cast || [];
     const toWorks = (credits: Credit[], format: ActorWork["format"]): ActorWork[] =>
       [...new Map(credits.map((item) => [item.id, item])).values()]

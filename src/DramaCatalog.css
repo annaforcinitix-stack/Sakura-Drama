@@ -368,8 +368,8 @@
 .sk-catalog-actors :is(img, svg) {
   display: block;
   margin: 0 auto 5px;
-  width: 45px;
-  height: 45px;
+  width: 88px;
+  height: 88px;
   object-fit: cover;
   border-radius: 50%;
 }

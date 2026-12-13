@@ -56,7 +56,7 @@ export function ActorPanel(props: ActorPanelProps) {
                 const watched = work.format === "film" ? Object.hasOwn(watchedFilms, work.id) : !!stored && inFolder(stored, "Completati");
                 const role = actorRoleLabel(work.character);
                 const content = <>
-                  <span className="sk-grid-item">{work.image && <img src={work.image} alt="" loading="lazy" />}</span>
+                  <span className="sk-grid-item">{work.image ? <img src={work.image} alt="" loading="lazy" /> : <span className="sk-poster-empty">🌸<br />{work.title}</span>}</span>
                   <span className="sk-grid-title">{work.title}</span>
                   <small className="sk-actor-role">{[
                     work.format === "film" ? "Film" : work.format === "variety" ? "Variety / talk show" : "Drama",
