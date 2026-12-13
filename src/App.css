@@ -1831,3 +1831,8 @@ section.sk-community > .sk-club-chips { order: 5; }
 .sk-story-ring { position: relative; cursor: pointer; padding: 0; }
 .sk-story-ring.has-story { border: 3px solid transparent; background: linear-gradient(#fff,#fff) padding-box, linear-gradient(45deg,#e63973,#f59e0b,#ec4899) border-box; }
 .sk-story-plus { position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; border-radius: 50%; background: #e63973; color: #fff; font-weight: 900; display: grid; place-items: center; border: 2px solid #fff; }
+
+/* Il + della storia non deve essere tagliato */
+.sk-story-ring { overflow: visible; }
+.sk-story-ring img { border-radius: 50%; }
+.sk-story-plus { right: -4px; bottom: -4px; z-index: 2; }
