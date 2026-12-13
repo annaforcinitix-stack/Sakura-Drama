@@ -1809,3 +1809,8 @@ section.sk-community {
 .sk-list-open { display: flex; flex-direction: column; width: 100%; }
 .sk-list-posters { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; width: 100% !important; }
 .sk-list-posters img { width: 100% !important; }
+
+/* Community e Colonne sonore più evidenti */
+.sk-home-more { gap: 16px; margin-top: 32px; }
+.sk-home-more .sk-sec-link { min-height: 132px !important; padding: 22px 10px !important; font-size: 1.18rem !important; border-width: 2px !important; box-shadow: 0 14px 30px rgb(93 37 71 / 18%) !important; }
+.sk-home-more .sk-sec-link span { font-size: 2.7rem !important; }
