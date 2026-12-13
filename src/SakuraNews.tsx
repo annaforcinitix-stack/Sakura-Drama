@@ -103,7 +103,9 @@ export function SakuraNews({ loadNews, loadPlatforms, latest, upcoming, airing, 
     .filter(([kind]) => category === "Tutte" || category === kind)
     .flatMap(([kind, dramas]) => dramas.map((drama) => ({ ...drama, category: kind })));
   const seed = new Date().getDate() * 24 + new Date().getHours();
-  const items = [...allItems].sort((a, b) => ((a.id * 31 + seed * 7919) % 997) - ((b.id * 31 + seed * 7919) % 997));
+  const quality = allItems.filter((drama) => (drama.popularity ?? 0) >= 8 || (drama.voteCount ?? 0) >= 20);
+  const pool = quality.length >= 6 ? quality : allItems;
+  const items = [...pool].sort((a, b) => ((a.id * 31 + seed * 7919) % 997) - ((b.id * 31 + seed * 7919) % 997));
   const appliedCount = [filters.regions.length, filters.section, filters.period, filters.genre, filters.providers.length].filter(Boolean).length;
 
   function toggle(field: "regions" | "providers", value: string) {
