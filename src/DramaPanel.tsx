@@ -46,28 +46,10 @@ export function DramaPanel(props: DramaPanelProps) {
           </div>
           <div className="sk-drama-content">
             <div className="sk-drama-actions">
-              {(() => {
-                const progress = getP(selected.id);
-                const watched = watchedEpisodes(progress);
-                const nextEpisode = Array.from({ length: selected.episodes }, (_, i) => i + 1)
-                  .find((episode) => !watched.includes(episode));
-                const completed = selected.episodes > 0 && progress.watched >= selected.episodes;
-                if (completed) return <button type="button" className="sk-drama-primary"
-                  onClick={() => showDramaSection("episodi", true)}>Completato · Rewatch</button>;
-                if (progress.watched > 0 && nextEpisode) return <button type="button" className="sk-drama-primary"
-                  onClick={() => showDramaSection("episodi", true)}>Continua · Ep. {nextEpisode}</button>;
-                if (progress.watchlist) return <button type="button" className="sk-drama-primary"
-                  onClick={() => showDramaSection("episodi", true)}>Inizia · Ep. 1</button>;
-                return null;
-              })()}
               <button type="button" className="sk-drama-primary" aria-haspopup="dialog"
-                onClick={() => dramaListsDialog.current?.showModal()}>Salva nelle liste</button>
-              <button type="button" className="sk-drama-link" aria-pressed={getP(selected.id).favorite}
-                onClick={() => { saveDrama(selected); setP(selected.id, (progress: any) => ({ favorite: !progress.favorite })); }}>Preferiti</button>
-              {(!["Ended", "Canceled"].includes(selected.broadcastStatus || "") || personal.followsEpisode(selected.id)) && <button type="button" className="sk-drama-link" aria-pressed={personal.followsEpisode(selected.id)}
-                onClick={() => { saveDrama(selected); personal.toggleEpisode(selected.id); }}>Promemoria episodi</button>}
+                onClick={() => dramaListsDialog.current?.showModal()}>🌸 Aggiungi alla lista</button>
               {selected.trailerKey && <a className="sk-drama-link" href={`https://www.youtube.com/watch?v=${encodeURIComponent(selected.trailerKey)}`}
-                target="_blank" rel="noreferrer">Guarda il trailer</a>}
+                target="_blank" rel="noreferrer">▶ Guarda il trailer</a>}
             </div>
             {(personal.upcoming(selected)?.air_date || selected.nextAirDate) && <p className="sk-drama-description">
               Prossima uscita · {(personal.upcoming(selected)?.air_date || selected.nextAirDate)?.split("-").reverse().join("/")}
@@ -587,6 +569,12 @@ export function DramaPanel(props: DramaPanelProps) {
                 <button type="button" className="sk-add-pill" onClick={() => { saveDrama(selected); const all = Array.from({ length: selected.episodes }, (_, i) => i + 1); setP(selected.id, { watched: all.length, watchedList: all, watchlist: false, paused: false, abandoned: false }); }}>Completati</button>
                 <button type="button" className="sk-add-pill" onClick={() => { saveDrama(selected); setP(selected.id, { paused: true, abandoned: false }); }}>In pausa</button>
                 <button type="button" className="sk-add-pill" onClick={() => { saveDrama(selected); setP(selected.id, { abandoned: true, paused: false }); }}>Abbandonati</button>
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                <button type="button" className="sk-drama-link" aria-pressed={getP(selected.id).favorite}
+                  onClick={() => { saveDrama(selected); setP(selected.id, (progress: any) => ({ favorite: !progress.favorite })); }}>Preferiti</button>
+                {(!["Ended", "Canceled"].includes(selected.broadcastStatus || "") || personal.followsEpisode(selected.id)) && <button type="button" className="sk-drama-link" aria-pressed={personal.followsEpisode(selected.id)}
+                  onClick={() => { saveDrama(selected); personal.toggleEpisode(selected.id); }}>Promemoria episodi</button>}
               </div>
               <details className="sk-drama-folder-picker" key={selected.id}>
                 <summary>Aggiungi a una lista</summary>
