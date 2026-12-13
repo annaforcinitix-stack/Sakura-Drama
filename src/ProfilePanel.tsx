@@ -63,6 +63,7 @@ export function ProfilePanel({
                 <label className="sk-profile-upload">Cambia copertina
                   <input type="file" accept="image/*" aria-label="Cambia copertina" onChange={pick("cover")} />
                 </label>
+                <button type="button" className="sk-add-pill" onClick={() => setCover("")}>🌸 Sfondo tempio</button>
                 {<button type="button" className="sk-add-pill" aria-label="Sposta copertina" onClick={() => {
                   const next = coverPos === "50%" ? "15%" : coverPos === "15%" ? "85%" : "50%";
                   setCoverPos(next);
