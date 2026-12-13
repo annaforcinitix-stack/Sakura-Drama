@@ -1,14 +1,24 @@
+import { useEffect, useRef } from "react";
 import { actorRoleLabel } from "./catalogData";
 import { SakuraIcon } from "./SakuraHome";
 
 type ActorPanelProps = Record<string, any>;
 
 export function ActorPanel(props: ActorPanelProps) {
+  const overlayRef = useRef<HTMLDivElement>(null);
   const { actorUpcoming, actorWorkFilter, actorWorks, filteredActorWorks, inFolder, myDramas, openDrama, personal, saveDrama, selectedActor, setActorWorkFilter, setLastActor, setP, setSelectedActor, watchedFilms } = props;
+  useEffect(() => {
+    if (!selectedActor) return;
+    const saved = sessionStorage.getItem(`sakura:actor-scroll:${selectedActor.id}`);
+    if (saved && overlayRef.current) {
+      const top = Number(saved);
+      requestAnimationFrame(() => { if (overlayRef.current) overlayRef.current.scrollTop = top; });
+    }
+  }, [selectedActor?.id, filteredActorWorks.length]);
   return (
     <>
             {selectedActor && (
-        <div className="sk-overlay" style={{ zIndex: 10020 }}>
+        <div className="sk-overlay" ref={overlayRef} style={{ zIndex: 10020 }} onScroll={(e) => { if (selectedActor) sessionStorage.setItem(`sakura:actor-scroll:${selectedActor.id}`, String(e.currentTarget.scrollTop)); }}>
           <div className="sk-modal" role="dialog" aria-labelledby="sk-actor-name">
             <button className="sk-back-btn" onClick={() => setSelectedActor(null)} title="Chiudi filmografia">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
