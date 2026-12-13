@@ -557,7 +557,7 @@ function App() {
           setIsPrivateProfile={setIsPrivateProfile} totEp={totEp} doneCount={doneCount}
           filmCount={filmCount} folders={folders} completedRewatches={completedRewatches}
           setActiveFolder={setActiveFolder} navigate={navigate} setShowSettings={setShowSettings} installApp={installApp}
-          catalogApi={catalogApi} viewingHistory={viewingHistory} />
+          catalogApi={catalogApi} viewingHistory={viewingHistory} hasStory={Boolean(hasOwnStory)} onStoryTap={() => { if (hasOwnStory && myStory) setViewingStory({ uid: user.uid, nick: user.nick, avatar, story: myStory }); else openStoryCreator(); }} />
       )}
 
       {nav === "Lists" && (

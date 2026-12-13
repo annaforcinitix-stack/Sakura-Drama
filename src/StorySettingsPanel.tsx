@@ -8,6 +8,8 @@ export function StorySettingsPanel(props: StorySettingsPanelProps) {
   return (
     <>
       {viewingStory && (
+        <>
+        {viewingStory.story.music && <audio src="/intro.mp3" autoPlay loop />}
         <div className="sk-overlay" style={{ zIndex: 10030, background: "rgba(18, 10, 14, 0.94)" }}>
           <div className="sk-modal" style={{ background: "transparent", border: "none", color: "#ffffff", display: "flex", flexDirection: "column", justifyContent: "space-between", height: "100%" }}>
             <div>
@@ -75,6 +77,7 @@ export function StorySettingsPanel(props: StorySettingsPanelProps) {
             </div>
           </div>
         </div>
+        </>
       )}
             {showSettings && (
         <div className="sk-overlay">
