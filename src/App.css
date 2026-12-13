@@ -1804,3 +1804,8 @@ section.sk-community {
 /* Locandine arrotondate, 3 visibili */
 .sk-list-posters { width: 100%; box-sizing: border-box; padding: 8px; }
 .sk-list-posters img { border-radius: 14px; min-width: 0; }
+
+/* 3 locandine davvero affiancate */
+.sk-list-open { display: flex; flex-direction: column; width: 100%; }
+.sk-list-posters { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; width: 100% !important; }
+.sk-list-posters img { width: 100% !important; }
