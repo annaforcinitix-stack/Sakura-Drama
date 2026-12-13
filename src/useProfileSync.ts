@@ -165,6 +165,14 @@ useEffect(() => {
           ? myStory
           : null;
 
+      const publicFolders = isPrivateProfile ? [] : folders
+        .filter((folder) => !secretFolders.includes(folder))
+        .map((folder) => ({
+          name: folder,
+          dramaIds: myDramas.filter((d) => (tracker[d.id]?.folders || []).includes(folder)).map((d) => d.id),
+        }))
+        .filter((folder) => folder.dramaIds.length > 0);
+
       const publicProfile = {
         uid: user.uid,
         nick: user.nick,
@@ -172,7 +180,8 @@ useEffect(() => {
         cover,
         isPrivate: isPrivateProfile,
         myStory: activeStory,
-        myDramas: publicDramas
+        myDramas: publicDramas,
+        publicFolders
       };
 
       const privateProfile = {
