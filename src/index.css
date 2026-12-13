@@ -21,7 +21,7 @@
   --sakura-color-text-muted: #705461;
   --sakura-color-border: var(--sakura-rose-200);
   --sakura-color-focus: var(--sakura-burgundy-700);
-  --sakura-font-body: "DM Sans", system-ui, sans-serif;
+  --sakura-font-body: "Nunito", system-ui, sans-serif;
   --sakura-font-display: "Playfair Display", Georgia, serif;
 
   /* Shape, spacing, and elevation */

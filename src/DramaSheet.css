@@ -484,3 +484,9 @@ body.sk-drama-open {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+.sk-drama-actions { justify-content: center; gap: 10px; }
+.sk-drama-actions .sk-drama-primary,
+.sk-drama-actions .sk-drama-link { min-height: 50px; padding: 12px 22px; border-radius: 16px; font-size: .95rem; }
+
+.sk-drama-synopsis, .sk-drama-synopsis-clamp { font-family: 'Caveat', cursive; font-size: 1.45rem; font-weight: 600; line-height: 1.35; color: #54213f; }
