@@ -440,3 +440,11 @@
 a.sk-actor-work { text-decoration: none; }
 .sk-actor-work-tile { min-width: 0; display: grid; align-content: start; gap: 5px; }
 .sk-actor-work-tile .sk-add-pill { min-height: 36px; }
+
+/* Scheda attore compatta */
+.sk-actor-heading { padding: 10px 12px !important; margin-top: 34px !important; }
+.sk-actor-heading .sk-actor-portrait { width: 92px; margin-bottom: 4px; }
+.sk-actor-heading h2 { font-size: 1.35rem; margin: 2px 0; }
+.sk-actor-heading p { margin: 3px 0; font-size: .86rem; }
+.sk-grid-item { display:grid; place-items:center; }
+.sk-grid-item .sk-poster-empty { padding:10px; text-align:center; color:var(--sakura-burgundy-800); font-weight:700; font-size:.8rem; line-height:1.35; }
