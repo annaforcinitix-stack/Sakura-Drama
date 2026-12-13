@@ -99,10 +99,14 @@ export function SakuraNews({ loadNews, loadPlatforms, upcoming, airing, onOpenDr
   const allItems: NewsTitle[] = useRemote ? filteredItems : sources
     .filter(([kind]) => category === "Tutte" || category === kind)
     .flatMap(([kind, dramas]) => dramas.map((drama) => ({ ...drama, category: kind })));
-  const seed = new Date().getDate() * 24 + new Date().getHours();
-  const quality = allItems.filter((drama) => (drama.popularity ?? 0) >= 8 || (drama.voteCount ?? 0) >= 20);
-  const pool = quality.length >= 6 ? quality : allItems;
-  const items = [...pool].sort((a, b) => ((a.id * 31 + seed * 7919) % 997) - ((b.id * 31 + seed * 7919) % 997));
+  const readable = allItems.filter((drama) =>
+    /[A-Za-z]/.test(drama.title) &&
+    !(drama.genreIds || []).some((id) => [10764, 10767, 10763].includes(id)));
+  const quality = readable.filter((drama) => (drama.popularity ?? 0) >= 5 || (drama.voteCount ?? 0) >= 10);
+  const pool = quality.length >= 6 ? quality : readable;
+  const items = [...pool].sort((a, b) =>
+    (a.firstAir || a.nextAirDate || "9999").localeCompare(b.firstAir || b.nextAirDate || "9999") ||
+    (b.popularity ?? 0) - (a.popularity ?? 0));
   const appliedCount = [filters.regions.length, filters.section, filters.period, filters.genre, filters.providers.length].filter(Boolean).length;
 
   function toggle(field: "regions" | "providers", value: string) {
