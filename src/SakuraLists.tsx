@@ -38,7 +38,7 @@ function defaultCovers(tiles: ListTile[]) {
 const listIcons: Record<string, "heart" | "lists" | "play" | "done" | "drama"> = {
   "Preferiti": "heart", "Watchlist": "drama", "In visione": "play", "Completati": "done",
 };
-type ListTile = { name: string; count: number; custom: boolean; secret: boolean };
+type ListTile = { name: string; count: number; custom: boolean; secret: boolean; posters?: string[] };
 type Props = {
   tiles: ListTile[];
   style: ListStyle;
@@ -218,7 +218,7 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
           const index = ordered.indexOf(folder);
           const tile = tiles.find((item) => item.name === folder)!;
           const fallback = fallbacks.get(folder) ?? coverPath("petals");
-          const cover = style.covers?.[folder] || fallback;
+          const cover = tile.posters?.[0] || style.covers?.[folder] || fallback;
           return (
             <li className="sk-list-tile" key={folder} data-list-tile={folder} data-dragging={dragging === folder} data-target={over === folder && dragging !== folder}>
               <button type="button" className="sk-list-open" onClick={() => { if (!suppressClick.current) onOpen(folder); }}>

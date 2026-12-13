@@ -110,7 +110,7 @@ export function localDateString(date: Date) {
 
 const primaryAsianRegions = ["KR", "CN", "JP", "TH", "TW"];
 const otherAsianRegions = ["HK", "MO", "PH", "IN", "ID", "VN", "MY", "SG", "KH", "LA", "MM", "PK", "BD", "NP", "LK", "MN", "BT", "BN", "TL"];
-export const asianRegions = [...primaryAsianRegions, ...otherAsianRegions];
+export const asianRegions = [...primaryAsianRegions];
 export const initialCountries = asianRegions.map((value) => ({ value, label: regionName(value) }))
   .sort((a, b) => a.label.localeCompare(b.label, "it"));
 

@@ -242,7 +242,6 @@ function App() {
     canInstallApp,
     dismissInstallCard, setDismissInstallCard,
     installApp,
-    returningVisitor,
     showInstallHelp, setShowInstallHelp,
   } = useInstallApp(nav, user?.uid);
    const { navigate, openCatalogSearch } = useAppNavigation({
@@ -490,7 +489,7 @@ function App() {
         </div>
       )}
 
-      {nav === "Home" && returningVisitor && canInstallApp && !dismissInstallCard && (
+      {nav === "Home" && canInstallApp && !dismissInstallCard && (
         <aside className="sk-card sk-home-install" aria-label="Installa Sakura Universe">
           <button type="button" className="sk-sec-link" onClick={() => void installApp()}>Installa app</button>
           <button type="button" className="sk-sec-link" aria-label="Nascondi invito all’installazione"
