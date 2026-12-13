@@ -582,6 +582,12 @@ export function DramaPanel(props: DramaPanelProps) {
                 onClick={() => toggleDramaWatchlist(selected)}>
                 {getP(selected.id).watchlist ? "Togli da Da iniziare" : "Salva in Da iniziare"}
               </button>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }} role="group" aria-label="Stati di visione">
+                <button type="button" className="sk-add-pill" onClick={() => { saveDrama(selected); setP(selected.id, { watched: Math.max(1, getP(selected.id).watched), watchedList: getP(selected.id).watchedList?.length ? getP(selected.id).watchedList : [1], watchlist: false, paused: false, abandoned: false }); }}>In visione</button>
+                <button type="button" className="sk-add-pill" onClick={() => { saveDrama(selected); const all = Array.from({ length: selected.episodes }, (_, i) => i + 1); setP(selected.id, { watched: all.length, watchedList: all, watchlist: false, paused: false, abandoned: false }); }}>Completati</button>
+                <button type="button" className="sk-add-pill" onClick={() => { saveDrama(selected); setP(selected.id, { paused: true, abandoned: false }); }}>In pausa</button>
+                <button type="button" className="sk-add-pill" onClick={() => { saveDrama(selected); setP(selected.id, { abandoned: true, paused: false }); }}>Abbandonati</button>
+              </div>
               <details className="sk-drama-folder-picker" key={selected.id}>
                 <summary>Aggiungi a una lista</summary>
                 <div className="sk-drama-folder-options">
