@@ -1,4 +1,6 @@
+import { useState } from "react";
 import type { ChangeEvent, Dispatch, SetStateAction } from "react";
+import { ImageCropper } from "./ImageCropper";
 import type { createCatalogApi } from "./catalogData";
 import { ProfileStatistics } from "./ProfileStatistics";
 import { SakuraIcon } from "./SakuraHome";
@@ -8,6 +10,8 @@ type ProfilePanelProps = {
   coverPos: string;
   setCoverPos: Dispatch<SetStateAction<string>>;
   handleCoverUpload: (event: ChangeEvent<HTMLInputElement>) => void;
+  setCover: Dispatch<SetStateAction<string>>;
+  setAvatar: Dispatch<SetStateAction<string>>;
   avatar: string;
   userNick: string;
   handleAvatarUpload: (event: ChangeEvent<HTMLInputElement>) => void;
@@ -27,19 +31,37 @@ type ProfilePanelProps = {
 };
 
 export function ProfilePanel({
-  cover, avatar, coverPos, setCoverPos, handleCoverUpload, userNick,
-  handleAvatarUpload, isPrivateProfile, setIsPrivateProfile, totEp, doneCount,
+  cover, avatar, coverPos, setCoverPos, setCover, setAvatar, userNick,
+  isPrivateProfile, setIsPrivateProfile, totEp, doneCount,
   filmCount, folders, completedRewatches,
   setShowSettings, installApp, catalogApi, viewingHistory,
 }: ProfilePanelProps) {
+  const [crop, setCrop] = useState<{ kind: "avatar" | "cover"; file: File } | null>(null);
+  const pick = (kind: "avatar" | "cover") => (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (f) setCrop({ kind, file: f });
+  };
   return (
+    <>
+      {crop && (
+        <ImageCropper
+          file={crop.file}
+          title={crop.kind === "avatar" ? "Foto profilo" : "Copertina"}
+          aspect={crop.kind === "avatar" ? 1 : 2.4}
+          round={crop.kind === "avatar"}
+          outputWidth={crop.kind === "avatar" ? 360 : 960}
+          onCancel={() => setCrop(null)}
+          onSave={(url) => { if (crop.kind === "avatar") setAvatar(url); else setCover(url); setCrop(null); }}
+        />
+      )}
         <section className="sk-profile-page" aria-labelledby="sk-profile-name">
           <div className="sk-profile-card">
             <div className="sk-profile-cover">
               <img src={cover || "/sakura-community.webp"} alt="" style={{ objectPosition: `center ${coverPos}` }} />
               <div className="sk-profile-cover-actions">
                 <label className="sk-profile-upload">Cambia copertina
-                  <input type="file" accept="image/*" aria-label="Cambia copertina" onChange={handleCoverUpload} />
+                  <input type="file" accept="image/*" aria-label="Cambia copertina" onChange={pick("cover")} />
                 </label>
                 {<button type="button" className="sk-add-pill" aria-label="Sposta copertina" onClick={() => {
                   const next = coverPos === "50%" ? "15%" : coverPos === "15%" ? "85%" : "50%";
@@ -54,7 +76,7 @@ export function ProfilePanel({
               <p>@{userNick.toLocaleLowerCase("it").replace(/\s+/g, "")}</p>
               <div className="sk-profile-photo-actions">
                 <label className="sk-profile-upload">Cambia foto
-                  <input type="file" accept="image/*" aria-label="Cambia foto" onChange={handleAvatarUpload} />
+                  <input type="file" accept="image/*" aria-label="Cambia foto" onChange={pick("avatar")} />
                 </label>
                 <button type="button" className="sk-add-pill" aria-pressed={isPrivateProfile}
                   onClick={() => setIsPrivateProfile(!isPrivateProfile)}>{isPrivateProfile ? "Profilo privato" : "Profilo pubblico"}</button>
@@ -91,5 +113,6 @@ export function ProfilePanel({
             </ul>
           </section>
         </section>
+    </>
   );
 }
