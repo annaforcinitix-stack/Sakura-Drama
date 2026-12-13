@@ -28,13 +28,15 @@ type ProfilePanelProps = {
   installApp: () => Promise<void>;
   catalogApi: ReturnType<typeof createCatalogApi>;
   viewingHistory: { id: number; hasSavedGenres: boolean; completed: boolean; episodes: number[] }[];
+  hasStory: boolean;
+  onStoryTap: () => void;
 };
 
 export function ProfilePanel({
   cover, avatar, coverPos, setCover, setAvatar, userNick,
   isPrivateProfile, setIsPrivateProfile, totEp, doneCount,
   filmCount, folders, completedRewatches,
-  setShowSettings, installApp, catalogApi, viewingHistory,
+  setShowSettings, installApp, catalogApi, viewingHistory, hasStory, onStoryTap,
 }: ProfilePanelProps) {
   const [crop, setCrop] = useState<{ kind: "avatar" | "cover"; file: File } | null>(null);
   const pick = (kind: "avatar" | "cover") => (e: ChangeEvent<HTMLInputElement>) => {
@@ -67,7 +69,7 @@ export function ProfilePanel({
               </div>
             </div>
             <div className="sk-profile-identity">
-              <div className="sk-profile-avatar"><img src={avatar || "/sakura-su-192.png"} alt="" /></div>
+              <button type="button" className={`sk-profile-avatar sk-story-ring${hasStory ? " has-story" : ""}`} onClick={onStoryTap} aria-label={hasStory ? "Guarda la tua storia" : "Aggiungi una storia"}><img src={avatar || "/sakura-su-192.png"} alt="" />{!hasStory && <span className="sk-story-plus">+</span>}</button>
               <h1 id="sk-profile-name">{userNick}</h1>
               <p>@{userNick.toLocaleLowerCase("it").replace(/\s+/g, "")}</p>
               <div className="sk-profile-photo-actions">
