@@ -101,8 +101,8 @@ export function SakuraNews({ loadNews, loadPlatforms, upcoming, airing, onOpenDr
     .flatMap(([kind, dramas]) => dramas.map((drama) => ({ ...drama, category: kind })));
   const readable = allItems.filter((drama) =>
     /[A-Za-z]/.test(drama.title) &&
-    !(drama.genreIds || []).some((id) => [10764, 10767, 10763].includes(id)));
-  const quality = readable.filter((drama) => (drama.popularity ?? 0) >= 5 || (drama.voteCount ?? 0) >= 10);
+    !(drama.genreIds || []).some((id) => [10764, 10767, 10763, 10762, 16, 99, 10765].includes(id)));
+  const quality = readable.filter((drama) => !(drama.genreIds || []).length || (drama.genreIds || []).some((id) => [18, 35, 9648, 10749, 10751, 10759].includes(id))).filter((drama) => (drama.popularity ?? 0) >= 12 || (drama.voteCount ?? 0) >= 30);
   const pool = quality.length >= 6 ? quality : readable;
   const items = [...pool].sort((a, b) =>
     (a.firstAir || a.nextAirDate || "9999").localeCompare(b.firstAir || b.nextAirDate || "9999") ||
