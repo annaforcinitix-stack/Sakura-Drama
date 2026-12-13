@@ -278,8 +278,8 @@ export function DramaCatalog({ active, featuredDramas, followedActors, api, sear
         <h1 id="sk-catalog-title">Esplora Drama</h1>
       </header>
       <div className="sk-catalog-sections" role="group" aria-label="Esplora catalogo">
-        <button type="button" aria-pressed={!actorMode} onClick={() => setActorMode(false)}>Titoli</button>
-        <button type="button" aria-pressed={actorMode} onClick={() => setActorMode(true)}>Attori</button>
+        <button type="button" aria-pressed={!actorMode} onClick={() => { setActorMode(false); clearSearch(); }}>Titoli</button>
+        <button type="button" aria-pressed={actorMode} onClick={() => { setActorMode(true); clearSearch(); }}>Attori</button>
       </div>
       <form className="sk-catalog-search" onSubmit={(event) => { event.preventDefault();
         runSearch(draftQuery); }}>
