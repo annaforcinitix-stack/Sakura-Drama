@@ -323,6 +323,15 @@ function App() {
     sharedPost, setSavedFeed, setClubFilter, setCommunityView,
     setOpenCommunityComments, navigate,
   });
+  const [postsSeenAt, setPostsSeenAt] = useState(() => Number(localStorage.getItem("sakura:posts-seen") || 0));
+  const newPosts = communityPosts.filter((post) => post.authorUid !== user?.uid && post.createdAt > postsSeenAt).length;
+  useEffect(() => {
+    if (nav === "Community" && communityPosts.length) {
+      const latest = Math.max(...communityPosts.map((post) => post.createdAt));
+      setPostsSeenAt(latest);
+      try { localStorage.setItem("sakura:posts-seen", String(latest)); } catch { /* ignore */ }
+    }
+  }, [nav, communityPosts]);
   if (!user) {
     return (
       <main className="sk-app" style={{
@@ -466,7 +475,7 @@ function App() {
         onToggleMusic={() => setIntroMusicEnabled((enabled) => !enabled)} />
 
       <SakuraMasthead home={nav === "Home"} onSearch={openCatalogSearch}
-        onReminders={openReminders} unreadReminders={(personal.reminders.seasons ? reminderInbox.unread : 0) + personal.unread + unreadReplies.length} />
+        onReminders={openReminders} unreadReminders={(personal.reminders.seasons ? reminderInbox.unread : 0) + personal.unread + unreadReplies.length + newPosts} />
 
       {nav === "Home" && (
         <SakuraHome picksOnly dramas={trending} progress={continueWatching}
@@ -478,7 +487,7 @@ function App() {
           loading={loading} onCatalog={() => navigate("Discover")} onOpenDrama={openDrama}>
           <div className="sk-home-more" role="group" aria-label="Altre sezioni Sakura">
             <button type="button" className="sk-sec-link" onClick={() => navigate("Community")}>
-              <span aria-hidden="true">🌸</span> Community
+              <span aria-hidden="true">🌸</span> Community{newPosts > 0 && <span className="sk-new-badge">{newPosts} {newPosts === 1 ? "nuovo post" : "nuovi post"}</span>}
             </button>
             <button type="button" className="sk-sec-link" onClick={() => navigate("Ost")}>
               <span aria-hidden="true">🎧</span> Colonne sonore
