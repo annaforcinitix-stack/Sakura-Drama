@@ -21,6 +21,7 @@ type ProfilePanelProps = {
   setActiveFolder: Dispatch<SetStateAction<string>>;
   navigate: (page: any) => void;
   setShowSettings: Dispatch<SetStateAction<boolean>>;
+  installApp: () => Promise<void>;
   catalogApi: ReturnType<typeof createCatalogApi>;
   viewingHistory: { id: number; hasSavedGenres: boolean; completed: boolean; episodes: number[] }[];
 };
@@ -29,7 +30,7 @@ export function ProfilePanel({
   coverPos, setCoverPos, handleCoverUpload, userNick,
   handleAvatarUpload, isPrivateProfile, setIsPrivateProfile, totEp, doneCount,
   filmCount, folders, completedRewatches,
-  setShowSettings, catalogApi, viewingHistory,
+  setShowSettings, installApp, catalogApi, viewingHistory,
 }: ProfilePanelProps) {
   return (
         <section className="sk-profile-page" aria-labelledby="sk-profile-name">
@@ -75,7 +76,7 @@ export function ProfilePanel({
             {completedRewatches > 0 && <p className="sk-muted">Rewatch completati · {completedRewatches}</p>}
           </section>
           <div className="sk-profile-links" role="group" aria-label="Sezioni del profilo">
-            <button type="button" onClick={() => setShowSettings(true)}><span aria-hidden="true">📲</span>Installa app<span aria-hidden="true">›</span></button>
+            <button type="button" onClick={() => void installApp()}><span aria-hidden="true">📲</span>Installa app<span aria-hidden="true">›</span></button>
             
             
             <button type="button" onClick={() => setShowSettings(true)}><SakuraIcon name="profile" />Impostazioni<span aria-hidden="true">›</span></button>

@@ -43,7 +43,7 @@ export function useInstallApp(nav: string, userUid?: string) {
 
   const installApp = async () => {
     if (!installPrompt) {
-      if (appleMobile) setShowInstallHelp(true);
+      setShowInstallHelp(true);
       return;
     }
     const prompt = installPrompt;
