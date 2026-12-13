@@ -4,7 +4,7 @@ import { genres, localDateString, quickCountries } from "./catalogData";
 import type { CatalogOption, CatalogPage, NewsCategory, NewsFilters, NewsTitle } from "./catalogData";
 import { SakuraIcon } from "./SakuraHome";
 
-const categories = ["Tutte", "Uscite", "Annunci", "Cast", "On Air", "Trailer"] as const;
+const categories = ["Tutte", "Annunci", "On Air"] as const;
 type Category = NewsCategory;
 const defaults: NewsFilters = { regions: [], section: "", period: "", genre: "", providers: [] };
 const sections = [
@@ -30,7 +30,7 @@ type NewsProps = {
   onFollow: (drama: Drama) => void;
 };
 
-export function SakuraNews({ loadNews, loadPlatforms, latest, upcoming, airing, trailers, onOpenDrama, onOpenCalendar, onOpenCatalog, isSaved, isFollowed, onSave, onFollow }: NewsProps) {
+export function SakuraNews({ loadNews, loadPlatforms, upcoming, airing, onOpenDrama, onOpenCalendar, onOpenCatalog, isSaved, isFollowed, onSave, onFollow }: NewsProps) {
   const [category, setCategory] = useState<Category>("Tutte");
   const [filters, setFilters] = useState(defaults);
   const [draft, setDraft] = useState(defaults);
@@ -93,11 +93,8 @@ export function SakuraNews({ loadNews, loadPlatforms, latest, upcoming, airing, 
   const today = localDateString(new Date());
   const todayShows = airing.filter((drama) => drama.nextAirDate === today);
   const sources = [
-    ["Uscite", latest.filter((drama) => drama.firstAir && drama.firstAir <= today)
-      .sort((a, b) => (b.firstAir ?? "").localeCompare(a.firstAir ?? "")).slice(0, 12)],
     ["Annunci", upcoming.filter((drama) => drama.firstAir && drama.firstAir > today)],
     ["On Air", todayShows],
-    ["Trailer", trailers],
   ] as const;
   const allItems: NewsTitle[] = useRemote ? filteredItems : sources
     .filter(([kind]) => category === "Tutte" || category === kind)
@@ -117,7 +114,7 @@ export function SakuraNews({ loadNews, loadPlatforms, latest, upcoming, airing, 
     <section className="sk-news sk-catalog" aria-labelledby="sk-news-title">
       <header className="sk-catalog-heading">
         <SakuraIcon name="news" />
-        <div><h1 id="sk-news-title">Sakura News</h1><p>Uscite, programmazione e trailer da TMDb</p></div>
+        <div><h1 id="sk-news-title">Sakura News</h1><p>Uscite future e nuovi episodi da TMDb</p></div>
         <button type="button" className="sk-news-filter-trigger" aria-haspopup="dialog" onClick={() => {
           setDraft(filters);
           setFiltersOpen(true);
