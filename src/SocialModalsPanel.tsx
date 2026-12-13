@@ -5,9 +5,15 @@ type SocialModalsPanelProps = Record<string, any>;
 
 export function SocialModalsPanel(props: SocialModalsPanelProps) {
   const [openFolder, setOpenFolder] = useState<string | null>(null);
+  const [bigPhoto, setBigPhoto] = useState(false);
   const { activePrivateConversation, bulkText, closePrivateChat, followingUids, handleBulkImport, loading, openDrama, openPrivateChat, privateChatLoading, privateChatTarget, privateMessageText, privateMessages, removePrivateChat, sendPrivateMessage, setBulkText, setPrivateMessageText, setShowImport, setShowPrivacy, setViewingProfile, showImport, showPrivacy, toggleFollowUser, user, viewingProfile } = props;
   return (
     <>
+      {bigPhoto && viewingProfile?.avatar && (
+        <div className="sk-overlay" style={{ zIndex: 10040, background: "rgba(18,10,14,.94)", display: "grid", placeItems: "center" }} onClick={() => setBigPhoto(false)}>
+          <img src={viewingProfile.avatar} alt={viewingProfile.nick} style={{ width: "min(88vw, 420px)", aspectRatio: "1", objectFit: "cover", borderRadius: "50%", border: "4px solid #e63973" }} />
+        </div>
+      )}
       {viewingProfile && (
         <div className="sk-overlay">
           <div className="sk-modal">
@@ -16,7 +22,7 @@ export function SocialModalsPanel(props: SocialModalsPanelProps) {
             </button>
             <div style={{ paddingTop: "56px", textAlign: "center", marginBottom: "16px" }}>
               {viewingProfile.avatar && viewingProfile.avatar.startsWith("data:") ? (
-                <img src={viewingProfile.avatar} alt={viewingProfile.nick} style={{ width: "80px", height: "80px", borderRadius: "50%", objectFit: "cover", border: "3px solid #e63973", margin: "0 auto 8px" }} />
+                <img src={viewingProfile.avatar} alt={viewingProfile.nick} onClick={() => setBigPhoto(true)} style={{ width: "80px", height: "80px", borderRadius: "50%", objectFit: "cover", border: "3px solid #e63973", margin: "0 auto 8px", cursor: "pointer" }} />
               ) : (
                 <div style={{ width: "80px", height: "80px", borderRadius: "50%", background: "#fce8ef", border: "3px solid #e63973", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 8px", fontSize: "1.6rem", fontWeight: 900, color: "#e63973" }}>
                   {viewingProfile.nick.slice(0, 1).toUpperCase()}
@@ -67,7 +73,7 @@ export function SocialModalsPanel(props: SocialModalsPanelProps) {
                     })}
                   </div>
                 )}
-              <div className="sk-grid3">
+              {(openFolder || !(viewingProfile.publicFolders || []).length) && <div className="sk-grid3">
   {(viewingProfile.myDramas || [])
     .filter((d: Drama) => !openFolder || (viewingProfile.publicFolders || []).find((f: any) => f.name === openFolder)?.dramaIds.includes(d.id))
     .slice(0, 60)
@@ -82,7 +88,7 @@ export function SocialModalsPanel(props: SocialModalsPanelProps) {
         <div className="sk-grid-title">{d.title}</div>
       </div>
     ))}
-</div>  
+</div>}
                      </>
           
             )}
