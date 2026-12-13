@@ -7,7 +7,7 @@ import type { TmdbTvItem } from "./catalogData";
 import { SakuraIntro } from "./SakuraIntro";
 import { SakuraNews } from "./SakuraNews";
 import { SakuraOst } from "./SakuraOst";
-import { SakuraHome, SakuraIcon, SakuraMasthead } from "./SakuraHome";
+import { SakuraHome, SakuraMasthead } from "./SakuraHome";
 import { useAppPreferences } from "./appPreferences";
 import { useInstallApp } from "./useInstallApp";
 import { createDbFetch } from "./firebaseClient";
@@ -242,7 +242,6 @@ function App() {
     canInstallApp,
     dismissInstallCard, setDismissInstallCard,
     installApp,
-    returningVisitor,
     showInstallHelp, setShowInstallHelp,
   } = useInstallApp(nav, user?.uid);
    const { navigate, openCatalogSearch } = useAppNavigation({
@@ -480,17 +479,17 @@ function App() {
       )}
 
       {nav === "Home" && (
-        <div className="sk-home-destinations" role="group" aria-label="Altre sezioni Sakura">
+        <div className="sk-home-more" role="group" aria-label="Altre sezioni Sakura">
           <button type="button" className="sk-sec-link" onClick={() => navigate("Community")}>
-            <SakuraIcon name="community" /> Community
+            <span aria-hidden="true">🌸</span> Community
           </button>
           <button type="button" className="sk-sec-link" onClick={() => navigate("Ost")}>
-            <SakuraIcon name="ost" /> Colonne sonore
+            <span aria-hidden="true">🎧</span> Colonne sonore
           </button>
         </div>
       )}
 
-      {nav === "Home" && returningVisitor && canInstallApp && !dismissInstallCard && (
+      {nav === "Home" && canInstallApp && !dismissInstallCard && (
         <aside className="sk-card sk-home-install" aria-label="Installa Sakura Universe">
           <button type="button" className="sk-sec-link" onClick={() => void installApp()}>Installa app</button>
           <button type="button" className="sk-sec-link" aria-label="Nascondi invito all’installazione"

@@ -99,9 +99,11 @@ export function SakuraNews({ loadNews, loadPlatforms, latest, upcoming, airing, 
     ["On Air", todayShows],
     ["Trailer", trailers],
   ] as const;
-  const items: NewsTitle[] = useRemote ? filteredItems : sources
+  const allItems: NewsTitle[] = useRemote ? filteredItems : sources
     .filter(([kind]) => category === "Tutte" || category === kind)
     .flatMap(([kind, dramas]) => dramas.map((drama) => ({ ...drama, category: kind })));
+  const rotateBy = allItems.length ? (new Date().getDate() * 24 + new Date().getHours()) % allItems.length : 0;
+  const items = [...allItems.slice(rotateBy), ...allItems.slice(0, rotateBy)];
   const appliedCount = [filters.regions.length, filters.section, filters.period, filters.genre, filters.providers.length].filter(Boolean).length;
 
   function toggle(field: "regions" | "providers", value: string) {

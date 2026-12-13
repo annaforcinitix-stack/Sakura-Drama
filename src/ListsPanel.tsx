@@ -57,7 +57,7 @@ export function ListsPanel({
       {!activeFolder && (
             <SakuraLists tiles={[...new Set([...builtInLists.filter((name) => name !== "In pausa"), ...folders, "In pausa"])].map((name) => ({
               name, count: myDramas.filter((drama) => inFolder(drama, name)).length,
-              custom: folders.includes(name), secret: secretFolders.includes(name),
+              custom: folders.includes(name), secret: secretFolders.includes(name), posters: myDramas.filter((drama) => inFolder(drama, name)).map((drama) => drama.image).filter(Boolean).slice(0, 4),
             }))} style={listStyle} onStyle={setListStyle}
               onOpen={(name, edit = false) => { setActiveFolder(name); setListSearch(""); setEditLists(edit); navigate("Lists"); }}
               onCreate={addFolder} onRename={renameFolder} onDelete={deleteFolder} onMerge={(source, target) => void mergeFolders(source, target)} onEmpty={(name) => void emptyPersonalLists(name)} onToggleReminders={toggleSeasonReminders} />

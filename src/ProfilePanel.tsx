@@ -1,7 +1,7 @@
 import type { ChangeEvent, Dispatch, SetStateAction } from "react";
 import type { createCatalogApi } from "./catalogData";
 import { ProfileStatistics } from "./ProfileStatistics";
-import { SakuraFlower, SakuraIcon } from "./SakuraHome";
+import { SakuraIcon } from "./SakuraHome";
 
 type ProfilePanelProps = {
   cover: string;
@@ -26,21 +26,21 @@ type ProfilePanelProps = {
 };
 
 export function ProfilePanel({
-  cover, coverPos, setCoverPos, handleCoverUpload, avatar, userNick,
+  coverPos, setCoverPos, handleCoverUpload, userNick,
   handleAvatarUpload, isPrivateProfile, setIsPrivateProfile, totEp, doneCount,
-  filmCount, folders, completedRewatches, setActiveFolder, navigate,
+  filmCount, folders, completedRewatches,
   setShowSettings, catalogApi, viewingHistory,
 }: ProfilePanelProps) {
   return (
         <section className="sk-profile-page" aria-labelledby="sk-profile-name">
           <div className="sk-profile-card">
             <div className="sk-profile-cover">
-              {cover && <img src={cover} alt="" style={{ objectPosition: `center ${coverPos}` }} />}
+              <img src="/sakura-community.webp" alt="" style={{ objectPosition: `center ${coverPos}` }} />
               <div className="sk-profile-cover-actions">
                 <label className="sk-profile-upload">Cambia copertina
                   <input type="file" accept="image/*" aria-label="Cambia copertina" onChange={handleCoverUpload} />
                 </label>
-                {cover && <button type="button" className="sk-add-pill" aria-label="Sposta copertina" onClick={() => {
+                {<button type="button" className="sk-add-pill" aria-label="Sposta copertina" onClick={() => {
                   const next = coverPos === "50%" ? "15%" : coverPos === "15%" ? "85%" : "50%";
                   setCoverPos(next);
                   localStorage.setItem("sakura_cover_pos", next);
@@ -48,7 +48,7 @@ export function ProfilePanel({
               </div>
             </div>
             <div className="sk-profile-identity">
-              <div className="sk-profile-avatar">{avatar ? <img src={avatar} alt="" /> : <SakuraFlower />}</div>
+              <div className="sk-profile-avatar"><img src="/sakura-su-192.png" alt="" /></div>
               <h1 id="sk-profile-name">{userNick}</h1>
               <p>@{userNick.toLocaleLowerCase("it").replace(/\s+/g, "")}</p>
               <div className="sk-profile-photo-actions">
@@ -75,9 +75,9 @@ export function ProfilePanel({
             {completedRewatches > 0 && <p className="sk-muted">Rewatch completati · {completedRewatches}</p>}
           </section>
           <div className="sk-profile-links" role="group" aria-label="Sezioni del profilo">
-            <button type="button" onClick={() => { setActiveFolder(""); navigate("Lists"); }}><SakuraIcon name="lists" />Le mie liste<span aria-hidden="true">›</span></button>
-            <button type="button" onClick={() => navigate("Watch")}><SakuraIcon name="play" />Da vedere<span aria-hidden="true">›</span></button>
-            <button type="button" onClick={() => navigate("News")}><SakuraIcon name="bell" />Calendario<span aria-hidden="true">›</span></button>
+            <button type="button" onClick={() => setShowSettings(true)}><span aria-hidden="true">📲</span>Installa app<span aria-hidden="true">›</span></button>
+            
+            
             <button type="button" onClick={() => setShowSettings(true)}><SakuraIcon name="profile" />Impostazioni<span aria-hidden="true">›</span></button>
           </div>
           <ProfileStatistics filmCount={filmCount} loadMetadata={catalogApi.viewingMetadata} history={viewingHistory} />
