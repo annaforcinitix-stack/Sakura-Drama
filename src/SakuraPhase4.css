@@ -463,3 +463,5 @@ a.sk-actor-work { text-decoration: none; }
 .sk-profile-avatar { overflow: visible !important; }
 .sk-profile-avatar img { border-radius: 50%; }
 .sk-profile-photo-actions .sk-add-pill { padding: 12px 22px; font-size: 1rem; border-radius: 99px; }
+
+.sk-profile-photo-actions > * { display:inline-flex; align-items:center; justify-content:center; padding:12px 22px !important; font:800 1rem/1.2 var(--sakura-font-body) !important; border-radius:99px !important; background:#fce8ef !important; color:#6d1f45 !important; border:1px solid #efd0dc !important; cursor:pointer; }
