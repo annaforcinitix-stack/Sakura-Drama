@@ -125,8 +125,6 @@ export function DramaPanel(props: DramaPanelProps) {
                     {actor.character && <small className="sk-actor-role">{actor.character}</small>}
                   </button>
                 ))}
-                <button type="button" className="sk-add-pill" style={{ textAlign: "left", padding: "11px 14px", borderRadius: "16px", fontSize: "1rem", background: "#fce8ef", border: "1px dashed #e8b7cb" }}
-                  onClick={() => { const name = window.prompt("Nome della nuova lista"); if (name && addFolder(name)) { addDramaToFolder(selected, name.trim()); dramaListsDialog.current?.close(); } }}>＋ Crea nuova lista</button>
               </div>
             )}
 
@@ -573,6 +571,8 @@ export function DramaPanel(props: DramaPanelProps) {
                   <button type="button" key={folder} className="sk-add-pill" style={{ textAlign: "left", padding: "11px 14px", borderRadius: "16px", fontSize: "1rem", background: "#fff", border: "1px solid #efd0dc" }}
                     onClick={() => { if (!(getP(selected.id).folders || []).includes(folder)) addDramaToFolder(selected, folder); dramaListsDialog.current?.close(); }}>🌸 {folder}</button>
                 ))}
+              <button type="button" className="sk-add-pill" style={{ textAlign: "left", padding: "11px 14px", borderRadius: "16px", fontSize: "1rem", background: "#fce8ef", border: "1px dashed #e8b7cb" }}
+                  onClick={() => { const name = window.prompt("Nome della nuova lista"); if (name && addFolder(name)) { addDramaToFolder(selected, name.trim()); dramaListsDialog.current?.close(); } }}>＋ Crea nuova lista</button>
               </div>
             </dialog>
           </div>
