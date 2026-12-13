@@ -552,7 +552,7 @@ function App() {
       )}
       {nav === "Profile" && (
         <ProfilePanel cover={cover} coverPos={coverPos} setCoverPos={setCoverPos}
-          handleCoverUpload={handleCoverUpload} avatar={avatar} userNick={user.nick}
+          handleCoverUpload={handleCoverUpload} setCover={setCover} setAvatar={setAvatar} avatar={avatar} userNick={user.nick}
           handleAvatarUpload={handleAvatarUpload} isPrivateProfile={isPrivateProfile}
           setIsPrivateProfile={setIsPrivateProfile} totEp={totEp} doneCount={doneCount}
           filmCount={filmCount} folders={folders} completedRewatches={completedRewatches}
