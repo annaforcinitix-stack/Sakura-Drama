@@ -1793,3 +1793,6 @@ section.sk-community {
 /* Tutti i 6 punti */
 .sk-home-install { margin-top: 18px; padding: 16px; text-align: center; }
 .sk-home-install .sk-sec-link { font-size: 1.1rem; font-weight: 800; }
+
+/* Teste intere nelle immagini */
+.sk-list-open > img, .sk-news-item img { object-position: center top !important; }
