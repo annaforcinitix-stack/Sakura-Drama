@@ -456,3 +456,6 @@ a.sk-actor-work { text-decoration: none; }
   background: linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--sakura-ivory) 35%, transparent) 45%, color-mix(in srgb, var(--sakura-ivory) 78%, transparent) 72%, var(--sakura-ivory) 100%);
 }
 .sk-profile-avatar { margin-top: -92px; }
+
+.sk-profile-cover { height: clamp(150px, 40vw, 200px) !important; }
+.sk-profile-identity h1 { font-size: clamp(1.3rem, 6vw, 1.7rem); }

@@ -25,7 +25,7 @@ type ProfilePanelProps = {
   setActiveFolder: Dispatch<SetStateAction<string>>;
   navigate: (page: any) => void;
   setShowSettings: Dispatch<SetStateAction<boolean>>;
-  installApp: () => Promise<void>;
+  shareApp: () => void;
   catalogApi: ReturnType<typeof createCatalogApi>;
   viewingHistory: { id: number; hasSavedGenres: boolean; completed: boolean; episodes: number[] }[];
   hasStory: boolean;
@@ -36,7 +36,7 @@ export function ProfilePanel({
   cover, avatar, coverPos, setCover, setAvatar, userNick,
   isPrivateProfile, setIsPrivateProfile, totEp, doneCount,
   filmCount, folders, completedRewatches,
-  setShowSettings, installApp, catalogApi, viewingHistory, hasStory, onStoryTap,
+  setShowSettings, shareApp, catalogApi, viewingHistory, hasStory, onStoryTap,
 }: ProfilePanelProps) {
   const [crop, setCrop] = useState<{ kind: "avatar" | "cover"; file: File } | null>(null);
   const pick = (kind: "avatar" | "cover") => (e: ChangeEvent<HTMLInputElement>) => {
@@ -96,7 +96,7 @@ export function ProfilePanel({
             {completedRewatches > 0 && <p className="sk-muted">Rewatch completati · {completedRewatches}</p>}
           </section>
           <div className="sk-profile-links" role="group" aria-label="Sezioni del profilo">
-            <button type="button" onClick={() => void installApp()}><span aria-hidden="true">📲</span>Installa app<span aria-hidden="true">›</span></button>
+            <button type="button" onClick={() => shareApp()}><span aria-hidden="true">💌</span>Condividi con le amiche<span aria-hidden="true">›</span></button>
             
             
             <button type="button" onClick={() => setShowSettings(true)}><SakuraIcon name="profile" />Impostazioni<span aria-hidden="true">›</span></button>
