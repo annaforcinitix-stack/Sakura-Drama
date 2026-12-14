@@ -10,6 +10,12 @@ export function CommunityPanel(props: CommunityPanelProps) {
   return (
     <>
         <section className="sk-community" aria-labelledby="community-title">
+          <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", zIndex: 0 }}>
+            {[4,13,24,38,52,66,79,90].map((x, i) => (
+              <span key={x} className="sk-community-petal" style={{ left: `${x}%`, width: 12 + (i % 3) * 4, height: 9 + (i % 3) * 3, animationDelay: `${-i * 1.7}s`, animationDuration: `${9 + i}s` }} />
+            ))}
+          </div>
+          
           <header className="sk-community-header">
             <SakuraIcon name="community" />
             <div>
