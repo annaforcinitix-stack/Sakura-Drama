@@ -510,6 +510,25 @@ const shareCommunityPost = async (post: CommunityPost) => {
   }
 };
 
+
+const toggleCommentLike = async (post: CommunityPost, comment: any) => {
+  if (!user) return;
+  const liked = !!comment.likes?.[user.uid];
+  try {
+    const response = await dbFetch("/communityPosts/" + post.id + "/comments/" + comment.id + "/likes/" + user.uid + ".json", liked ? { method: "DELETE" } : { method: "PUT", headers: { "Content-Type": "application/json" }, body: "true" });
+    if (!response.ok) throw new Error("Aggiornamento non riuscito.");
+    setCommunityPosts((old) => old.map((item) => {
+      if (item.id !== post.id) return item;
+      const comments = { ...item.comments };
+      const current: any = { ...comments[comment.id] };
+      const likes = { ...(current.likes || {}) };
+      if (liked) delete likes[user.uid]; else likes[user.uid] = true;
+      current.likes = likes; comments[comment.id] = current;
+      return { ...item, comments };
+    }));
+  } catch (error) { console.error(error); }
+};
+
 const toggleCommunityLike = async (post: CommunityPost) => {
   if (!user) return;
 
@@ -884,7 +903,7 @@ const sendChat = async () => {
   return {
     openPrivateChat, closePrivateChat, removePrivateChat, loadPrivateInbox, sendPrivateMessage,
     loadCommunity, loadCommunityPosts, handleCommunityPostImage, publishCommunityPost,
-    shareCommunityPost, toggleCommunityLike, addCommunityComment, deleteCommunityPost,
+    shareCommunityPost, toggleCommunityLike, toggleCommentLike, addCommunityComment, deleteCommunityPost,
     reactToStory, toggleFollowUser, loadChat, sendChat,
     openCommunityReport, sendCommunityReport, openStoryCreator,
     visibleInbox, visiblePosts, visibleFans, hasOwnStory, showCommunityView,
