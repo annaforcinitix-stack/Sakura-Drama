@@ -490,9 +490,9 @@ function App() {
         onReminders={openReminders} unreadReminders={(personal.reminders.seasons ? reminderInbox.unread : 0) + personal.unread + unreadReplies.length + newPosts + newFans.length} />
 
       {nav === "Home" && (
-        <SakuraHome picksOnly dramas={trending} progress={continueWatching}
+        <SakuraHome picksOnly dramas={myDramas.filter((drama) => drama.episodes > 0 && getP(drama.id).watched >= drama.episodes)} progress={continueWatching}
           saved={myDramas.filter((drama) => getP(drama.id).watchlist)} actorWorks={personal.actorWorks}
-          excludedIds={new Set(myDramas.filter((drama) => { const p = getP(drama.id); return p.paused || p.abandoned || (drama.episodes > 0 && p.watched >= drama.episodes); }).map(({ id }) => id))}
+          excludedIds={new Set<number>()}
           loadEditorial={catalogApi.editorialDrama} loadMood={catalogApi.moodDramas} loadProviders={catalogApi.italianProviders}
           onSave={(drama) => { saveDrama(drama); setP(drama.id, { watchlist: true }); }}
           onWatch={() => navigate("Watch")} onMark={(drama, episode) => updateEpisode(drama, episode, true)}

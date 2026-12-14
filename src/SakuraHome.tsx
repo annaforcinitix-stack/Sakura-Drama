@@ -2,7 +2,6 @@ import { dramaTags, isReleasedAsianDrama, localDateString } from "./catalogData"
 import { dailyIndex, providerDisplayNames, weightedRating } from "./recommendationRules";
 import { WatchProgress } from "./WatchProgress";
 import type { ProgressItem } from "./WatchProgress";
-import { DramaPicker } from "./DramaPicker";
 import type { EditorialPick } from "./DramaPicker";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -89,8 +88,8 @@ type SakuraHomeProps = {
   children?: ReactNode;
 };
 
-export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, loadEditorial, loadMood, loadProviders,
-  onSave, onWatch, onMark, loading, onCatalog, onOpenDrama, picksOnly, children }: SakuraHomeProps) {
+export function SakuraHome({ dramas, progress, excludedIds, loadEditorial, loadProviders,
+  onWatch, onMark, loading, onCatalog, onOpenDrama, picksOnly, children }: SakuraHomeProps) {
   const [selection, setSelection] = useState<EditorialPick[]>([]);
   const [providerNames, setProviderNames] = useState<Record<number, string[]>>({});
   const [showAll, setShowAll] = useState(false);
@@ -155,15 +154,8 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
   const spotlight = spotlightCandidates.find(({ drama }) => drama.id === spotlightId) ||
     spotlightCandidates[dailyIndex(today, spotlightCandidates.length, "sakura-spotlight")];
   const picks = useMemo(() => {
-    const recentFrom = new Date(today + "T00:00:00");
-    recentFrom.setDate(recentFrom.getDate() - 45);
-    const recentKey = recentFrom.toISOString().slice(0, 10);
-    const all = [...selection, ...cataloguePicks]
-      .filter(({ drama }) => (picksOnly || drama.id !== spotlight?.drama.id) && !excludedIds.has(drama.id) && !progressIds.has(drama.id));
-    const recent = all.filter(({ drama }) => drama.firstAir && drama.firstAir >= recentKey)
-      .sort((a, b) => (b.drama.firstAir || "").localeCompare(a.drama.firstAir || ""));
-    const pool = recent.length >= 6 ? recent : [...recent, ...all.filter((item) => !recent.includes(item))];
-    if (pool.length <= 6) return pool;
+    const pool = cataloguePicks.filter(({ drama }) => !progressIds.has(drama.id));
+    if (pool.length <= 3) return pool;
     const start = dailyIndex(today, Math.min(pool.length, 12), "sakura-picks");
     const rotated = Array.from({ length: pool.length }, (_, offset) => pool[(start + offset) % pool.length]);
     const isKorean = (item: EditorialPick) => /corea|KR/i.test(item.drama.country);
@@ -171,15 +163,15 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
     const chosen: EditorialPick[] = [];
     const take = (list: EditorialPick[], count: number) => {
       for (const item of list) {
-        if (chosen.length >= 6 || count <= 0) break;
+        if (chosen.length >= 3 || count <= 0) break;
         if (!chosen.includes(item)) { chosen.push(item); count -= 1; }
       }
     };
-    take(rotated.filter(isKorean), 4);
-    take(rotated.filter(isChinese), 2);
-    take(rotated.filter((item) => !isChinese(item)), 6);
-    take(rotated, 6);
-    return chosen.slice(0, 6);
+    take(rotated.filter(isKorean), 2);
+    take(rotated.filter(isChinese), 1);
+    take(rotated.filter((item) => !isChinese(item)), 3);
+    take(rotated, 3);
+    return chosen.slice(0, 3);
   }, [cataloguePicks, excludedIds, picksOnly, progressIds, selection, spotlight?.drama.id, today]);
 
   useEffect(() => {
@@ -207,18 +199,14 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
       </section>}
 
 
-      <section className="sk-home-shelf" aria-labelledby="sk-home-picks">
+      <section className="sk-home-shelf" aria-labelledby="sk-home-picks" style={{ backgroundImage: "linear-gradient(rgba(255,250,244,.88), rgba(255,240,246,.92)), url(/sakura-community.webp)", backgroundSize: "cover", backgroundPosition: "center", borderRadius: 24, padding: 16 }}>
         <header className="sk-home-shelf-head">
-          <h2 id="sk-home-picks">Appena sbocciati 🌸</h2>
+          <h2 id="sk-home-picks" style={{ fontSize: "1.7rem" }}>Consigliati da Sakura 🌸</h2>
           {!!picks.length && <button type="button" aria-expanded={showAll} aria-controls="sk-home-picks-list"
             onClick={() => { setShowAll(!showAll); }}>
             {showAll ? "Mostra carosello" : "Vedi tutte"}
           </button>}
         </header>
-        <div className="sk-home-picker-row">
-          <DramaPicker saved={saved} progress={progress} selection={selection} actorWorks={actorWorks} excludedIds={excludedIds} spotlightId={picksOnly ? undefined : spotlight?.drama.id}
-            loadMood={loadMood} loadProviders={loadProviders} onOpen={onOpenDrama} onSave={onSave} />
-        </div>
         {picks.length ? <>
           <ul id="sk-home-picks-list" ref={rail}
             className="sk-home-picks-grid"
