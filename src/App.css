@@ -1877,3 +1877,7 @@ section.sk-community { position: relative; }
 .sk-home-banner-title { color: #923653; animation: sakuraGlow2 2.6s ease-in-out infinite; }
 @keyframes sakuraGlow2 { 0%,100% { text-shadow: 0 0 6px rgba(146,54,83,.55), 0 1px 0 #fff; } 50% { text-shadow: 0 0 20px rgba(146,54,83,.95), 0 0 34px rgba(255,182,213,.9); } }
 body { background-image: linear-gradient(rgba(247,201,218,.72), rgba(232,160,191,.78)), url(/sakura-community.webp); background-size: cover; background-attachment: fixed; background-position: center; }
+
+.sk-home-app.sk-app { background: linear-gradient(rgba(247,201,218,.72), rgba(232,160,191,.78)), url(/sakura-community.webp) center / cover fixed !important; }
+.sk-home-shelf { background: transparent !important; }
+.sk-home-more .sk-home-banner { background: transparent !important; background-image: none !important; box-shadow: none !important; border: 0 !important; }
