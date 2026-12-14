@@ -48,6 +48,7 @@ const getAuthApi = () => "https://" + ["identitytoolkit", "googleapis", "com"].j
 const mapTmdb = (items: TmdbTvItem[]) => items.map(catalogApi.mapDrama);
 
 function App() {
+  const [newsCategory, setNewsCategory] = useState("Drama");
   const [nav, setNavState] = useState<"Home" | "Discover" | "Reminders" | "News" | "Ost" | "Watch" | "Lists" | "Calendar" | "Community" | "Profile">(() => {
     try { return (sessionStorage.getItem("sakura:nav") as any) || "Home"; } catch { return "Home"; }
   });
@@ -549,8 +550,8 @@ function App() {
           onOpenDrama={openDrama} onOpenCalendar={() => document.getElementById("sk-news-calendar")?.scrollIntoView({ behavior: "smooth" })} onOpenCatalog={() => navigate("Discover")}
           isSaved={(id) => getP(id).watchlist} isFollowed={personal.followsEpisode}
           onSave={(drama) => { saveDrama(drama); setP(drama.id, { watchlist: true }); }}
-          onFollow={(drama) => { saveDrama(drama); personal.toggleEpisode(drama.id); }} />
-        {personal.actorReleases.length > 0 && <section className="sk-card sk-personal-panel" aria-labelledby="sk-actor-releases">
+          onFollow={(drama) => { saveDrama(drama); personal.toggleEpisode(drama.id); }} onCategory={setNewsCategory} />
+        {newsCategory === "Prossimamente" && personal.actorReleases.length > 0 && <section className="sk-card sk-personal-panel" aria-labelledby="sk-actor-releases">
           <h2 id="sk-actor-releases">In arrivo con gli attori che segui</h2>
           <ul className="sk-personal-events">
             {personal.actorReleases.slice(0, 5).map(({ drama, actor }) => <li key={drama.id}>
@@ -560,12 +561,12 @@ function App() {
             </li>)}
           </ul>
         </section>}
-        <div id="sk-news-calendar">
+        {newsCategory === "On Air" && <div id="sk-news-calendar">
           <CalendarPanel activeCalObj={activeCalObj} setSelectedCalDay={setSelectedCalDay}
             calendarFollowedOnly={calendarFollowedOnly} setCalendarFollowedOnly={setCalendarFollowedOnly}
             calDays={calDays} selectedCalDay={selectedCalDay} dayShows={dayShows}
             scheduleStatus={scheduleStatus} openDrama={openDrama} upcoming={upcoming} />
-        </div>
+        </div>}
         </>
       )}
       {nav === "Watch" && (
