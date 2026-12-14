@@ -499,11 +499,11 @@ function App() {
           onWatch={() => navigate("Watch")} onMark={(drama, episode) => updateEpisode(drama, episode, true)}
           loading={loading} onCatalog={() => navigate("Discover")} onOpenDrama={openDrama}>
           <div className="sk-home-more" role="group" aria-label="Altre sezioni Sakura">
-            <button type="button" className="sk-sec-link sk-home-banner" style={{ backgroundImage: "linear-gradient(rgba(255,240,246,.12), rgba(84,33,63,.28)), url(/community-banner.jpg)" }} onClick={() => navigate("Community")}>
+            <button type="button" className="sk-sec-link sk-home-banner" style={{ backgroundImage: "url(/community-banner.jpg)" }} onClick={() => navigate("Community")}>
               <span className="sk-home-banner-title">Community 🌸</span>
               {newPosts > 0 && <span className="sk-new-badge">{newPosts} {newPosts === 1 ? "nuovo post" : "nuovi post"}</span>}
             </button>
-            <button type="button" className="sk-sec-link sk-home-banner" style={{ backgroundImage: "linear-gradient(rgba(255,240,246,.12), rgba(43,21,48,.3)), url(/ost-banner.jpg)" }} onClick={() => navigate("Ost")}>
+            <button type="button" className="sk-sec-link sk-home-banner" style={{ backgroundImage: "url(/ost-banner.jpg)" }} onClick={() => navigate("Ost")}>
               <span className="sk-home-banner-title">Colonne sonore 🎧</span>
             </button>
           </div>
