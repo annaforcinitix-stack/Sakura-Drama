@@ -1859,3 +1859,6 @@ section.sk-community { position: relative; }
 .sk-home-more { grid-template-columns: 1fr !important; }
 .sk-home-more .sk-home-banner { min-height: 150px !important; background-size: cover !important; background-position: center !important; color: #fff !important; align-items: end !important; justify-content: start !important; padding: 18px !important; border: 0 !important; }
 .sk-home-banner-title { font-family: "Playfair Display", serif; font-style: italic; font-size: 1.7rem; font-weight: 700; text-shadow: 0 2px 10px rgba(0,0,0,.45); }
+
+.sk-home-more .sk-home-banner { min-height: 185px !important; align-items: center !important; justify-content: center !important; text-align: center !important; }
+.sk-home-banner-title { font-size: 2rem; }
