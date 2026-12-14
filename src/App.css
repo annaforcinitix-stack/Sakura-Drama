@@ -1850,3 +1850,8 @@ section.sk-community > .sk-club-chips { order: 5; }
 
 .sk-community-views { display:flex !important; }
 .sk-community-views button { flex:1 !important; font-weight:900 !important; font-size:.95rem !important; }
+
+section.sk-community { position: relative; }
+.sk-community-petal { position:absolute; top:-20px; border-radius:78% 12% 72% 45%; background:linear-gradient(145deg,#fffbf6,#efa8c5 55%,#bf6d90); opacity:.75; animation: sakuraCommunityPetal 10s linear infinite; }
+@keyframes sakuraCommunityPetal { 0%{transform:translate3d(0,-20px,0) rotate(0)} 100%{transform:translate3d(40px,110vh,0) rotate(320deg)} }
+@media (prefers-reduced-motion: reduce) { .sk-community-petal { display:none; } }
