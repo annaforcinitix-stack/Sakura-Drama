@@ -41,8 +41,8 @@ export function CommunityPanel(props: CommunityPanelProps) {
 
           {communityView === "feed" && communityUsers.length > 0 && (
             <section aria-label="Le nostre amiche" style={{ order: 4 }}>
-              <h2 style={{ margin: "4px 2px 8px", fontSize: "1.05rem" }}>💗 Le nostre amiche</h2>
-              <div style={{ display: "flex", gap: 14, overflowX: "auto", padding: "2px 2px 8px" }}>
+              <h2 style={{ margin: "4px 2px 8px", fontSize: "1.05rem", textAlign: "center" }}>💗 Le nostre amiche</h2>
+              <div style={{ display: "flex", gap: 18, justifyContent: "center", padding: "2px 2px 8px" }}>
                 {[...communityUsers].filter((fan: any) => fan.uid !== user.uid).sort((a: any, b: any) => {
                   const rank = (nick: string) => nick.toLowerCase().startsWith("meli") ? 0 : nick.toLowerCase().startsWith("yuri") ? 1 : 2;
                   return rank(a.nick) - rank(b.nick) || a.nick.localeCompare(b.nick);

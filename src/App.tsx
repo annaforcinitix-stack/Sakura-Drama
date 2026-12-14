@@ -48,7 +48,13 @@ const getAuthApi = () => "https://" + ["identitytoolkit", "googleapis", "com"].j
 const mapTmdb = (items: TmdbTvItem[]) => items.map(catalogApi.mapDrama);
 
 function App() {
-  const [nav, setNav] = useState<"Home" | "Discover" | "Reminders" | "News" | "Ost" | "Watch" | "Lists" | "Calendar" | "Community" | "Profile">("Home");
+  const [nav, setNavState] = useState<"Home" | "Discover" | "Reminders" | "News" | "Ost" | "Watch" | "Lists" | "Calendar" | "Community" | "Profile">(() => {
+    try { return (sessionStorage.getItem("sakura:nav") as any) || "Home"; } catch { return "Home"; }
+  });
+  const setNav = (page: any) => {
+    try { sessionStorage.setItem("sakura:nav", typeof page === "function" ? page(nav) : page); } catch { /* ignore */ }
+    setNavState(page);
+  };
   const catalogSearchInput = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false);
   const confirmation = useRef<HTMLDialogElement>(null);
