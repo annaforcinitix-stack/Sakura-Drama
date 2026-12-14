@@ -108,6 +108,13 @@ export function ProfilePanel({
               <li data-earned={totEp > 0}><SakuraIcon name="play" />Primo episodio <span>{totEp > 0 ? "Raggiunto" : "Da raggiungere"}</span></li>
               <li data-earned={doneCount + filmCount > 0}><SakuraIcon name="drama" />Primo titolo completato <span>{doneCount + filmCount > 0 ? "Raggiunto" : "Da raggiungere"}</span></li>
               <li data-earned={totEp >= 16}><SakuraIcon name="heart" />16 episodi completati <span>{totEp >= 16 ? "Raggiunto" : `${totEp}/16`}</span></li>
+              <li data-earned={doneCount + filmCount >= 10}>🌸 Sakura in fiore · 10 titoli <span>{doneCount + filmCount >= 10 ? "Sbloccato" : `${doneCount + filmCount}/10`}</span></li>
+              <li data-earned={doneCount + filmCount >= 50}>💎 Cuore prezioso · 50 titoli <span>{doneCount + filmCount >= 50 ? "Sbloccato" : `${doneCount + filmCount}/50`}</span></li>
+              <li data-earned={doneCount + filmCount >= 100}>👑 Regina dei drama · 100 titoli <span>{doneCount + filmCount >= 100 ? "Sbloccato" : `${doneCount + filmCount}/100`}</span></li>
+              <li data-earned={doneCount + filmCount >= 250}>🔒 Leggenda Sakura · 250 titoli <span>{doneCount + filmCount >= 250 ? "Sbloccato" : `${doneCount + filmCount}/250`}</span></li>
+              <li data-earned={totEp >= 1000}>🌙 Mille emozioni · 1.000 episodi <span>{totEp >= 1000 ? "Sbloccato" : `${totEp}/1000`}</span></li>
+              <li data-earned={totEp >= 2500}>🦋 Anima romantica · 2.500 episodi <span>{totEp >= 2500 ? "Sbloccato" : `${totEp}/2500`}</span></li>
+              <li data-earned={totEp >= 5000}>🔒 Sakura eterna · 5.000 episodi <span>{totEp >= 5000 ? "Sbloccato" : `${totEp}/5000`}</span></li>
             </ul>
           </section>
         </section>

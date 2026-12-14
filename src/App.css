@@ -1855,3 +1855,8 @@ section.sk-community { position: relative; }
 .sk-community-petal { position:absolute; top:-20px; border-radius:78% 12% 72% 45%; background:linear-gradient(145deg,#fffbf6,#efa8c5 55%,#bf6d90); opacity:.75; animation: sakuraCommunityPetal 10s linear infinite; }
 @keyframes sakuraCommunityPetal { 0%{transform:translate3d(0,-20px,0) rotate(0)} 100%{transform:translate3d(40px,110vh,0) rotate(320deg)} }
 @media (prefers-reduced-motion: reduce) { .sk-community-petal { display:none; } }
+
+.sk-list-posters { padding: 0 !important; gap: 0 !important; height: 170px !important; background: transparent !important; border-radius: 20px 20px 0 0; overflow: hidden; }
+.sk-list-posters img { height: 170px !important; object-fit: cover !important; object-position: center top !important; border-radius: 0 !important; background: transparent !important; }
+.sk-progress-bar { display:block; height:8px; border-radius:99px; background:#f3d3df; overflow:hidden; margin:6px 0 2px; }
+.sk-progress-bar > span { display:block; height:100%; border-radius:99px; background:#923653; }
