@@ -199,7 +199,7 @@ export function SakuraHome({ dramas, progress, excludedIds, loadEditorial, loadP
       </section>}
 
 
-      <section className="sk-home-shelf" aria-labelledby="sk-home-picks" style={{ backgroundImage: "linear-gradient(rgba(255,250,244,.88), rgba(255,240,246,.92)), url(/sakura-community.webp)", backgroundSize: "cover", backgroundPosition: "center", borderRadius: 24, padding: 16 }}>
+      <section className="sk-home-shelf" aria-labelledby="sk-home-picks" style={{ backgroundImage: "linear-gradient(rgba(247,201,218,.72), rgba(232,160,191,.78)), url(/sakura-community.webp)", backgroundSize: "cover", backgroundPosition: "center", borderRadius: 24, padding: 16 }}>
         <header className="sk-home-shelf-head">
           <h2 id="sk-home-picks" style={{ fontSize: "1.7rem" }}>Consigliati da Sakura 🌸</h2>
           {!!picks.length && <button type="button" aria-expanded={showAll} aria-controls="sk-home-picks-list"

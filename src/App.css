@@ -1871,3 +1871,9 @@ section.sk-community { position: relative; }
 .sk-home-banner-title { color: #6d1f45; text-shadow: 0 1px 12px rgba(255,250,244,.9); animation: sakuraGlow 2.6s ease-in-out infinite; }
 @keyframes sakuraGlow { 0%,100% { text-shadow: 0 1px 12px rgba(255,250,244,.9); } 50% { text-shadow: 0 0 22px rgba(255,182,213,1), 0 0 8px rgba(255,255,255,.95); } }
 @media (prefers-reduced-motion: reduce) { .sk-home-banner-title { animation: none; } }
+
+.sk-home-more { gap: 34px !important; margin-top: 8px !important; border-radius: 0 !important; overflow: visible !important; background: transparent !important; padding: 26px 0 34px; }
+.sk-home-more .sk-home-banner { min-height: 64px !important; background: transparent !important; }
+.sk-home-banner-title { color: #923653; animation: sakuraGlow2 2.6s ease-in-out infinite; }
+@keyframes sakuraGlow2 { 0%,100% { text-shadow: 0 0 6px rgba(146,54,83,.55), 0 1px 0 #fff; } 50% { text-shadow: 0 0 20px rgba(146,54,83,.95), 0 0 34px rgba(255,182,213,.9); } }
+body { background-image: linear-gradient(rgba(247,201,218,.72), rgba(232,160,191,.78)), url(/sakura-community.webp); background-size: cover; background-attachment: fixed; background-position: center; }
