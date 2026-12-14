@@ -4,8 +4,8 @@ import { genres, localDateString, quickCountries } from "./catalogData";
 import type { CatalogOption, CatalogPage, NewsCategory, NewsFilters, NewsTitle } from "./catalogData";
 import { SakuraIcon } from "./SakuraHome";
 
-const categories = ["Tutte", "Annunci", "On Air"] as const;
-type Category = NewsCategory;
+const categories = ["Drama", "Annunci", "On Air"] as const;
+type Category = NewsCategory | "Drama";
 const defaults: NewsFilters = { regions: [], section: "", period: "", genre: "", providers: [] };
 const sections = [
   ["", "Tutte"], ["drama", "Drama"], ["bl", "BL – Boys Love"], ["gl", "GL – Girls Love"],
@@ -30,8 +30,8 @@ type NewsProps = {
   onFollow: (drama: Drama) => void;
 };
 
-export function SakuraNews({ loadNews, loadPlatforms, upcoming, airing, onOpenDrama, onOpenCalendar, onOpenCatalog, isSaved, isFollowed, onSave, onFollow }: NewsProps) {
-  const [category, setCategory] = useState<Category>("Tutte");
+export function SakuraNews({ loadNews, loadPlatforms, latest, upcoming, airing, onOpenDrama, onOpenCatalog, isSaved, isFollowed, onSave, onFollow }: NewsProps) {
+  const [category, setCategory] = useState<Category>("Drama" as Category);
   const [filters, setFilters] = useState(defaults);
   const [draft, setDraft] = useState(defaults);
   const [services, setServices] = useState<CatalogOption[]>([]);
@@ -72,7 +72,7 @@ export function SakuraNews({ loadNews, loadPlatforms, upcoming, airing, onOpenDr
       setHasMore(false);
     }
     try {
-      const data = await loadNews(filters, category, page, controller.signal);
+      const data = await loadNews(filters, category as NewsCategory, page, controller.signal);
       if (controller.signal.aborted) return;
       setFilteredItems((current) => [...new Map([...current, ...data.results].map((item) => [`${item.category || category}:${item.movie ? "film" : "serie"}:${item.id}`, item])).values()]);
       setHasMore(data.hasMore);
@@ -91,20 +91,24 @@ export function SakuraNews({ loadNews, loadPlatforms, upcoming, airing, onOpenDr
   }, [filters, category, useRemote]);
 
   const today = localDateString(new Date());
-  const todayShows = airing.filter((drama) => drama.nextAirDate === today);
+  const isKorean = (drama: Drama) => /corea|KR/i.test(drama.country || "");
+  const isChinese = (drama: Drama) => /cina|taiwan|CN|TW/i.test(drama.country || "");
+  const recent = [...latest].sort((a, b) => (b.firstAir || "").localeCompare(a.firstAir || ""));
+  const dramaItems = [...recent.filter(isKorean).slice(0, 9), ...recent.filter(isChinese).slice(0, 1)];
   const sources = [
+    ["Drama", dramaItems],
     ["Annunci", upcoming.filter((drama) => drama.firstAir && drama.firstAir > today)],
-    ["On Air", todayShows],
+    ["On Air", airing.filter((drama) => drama.nextAirDate && drama.nextAirDate >= today)],
   ] as const;
   const allItems: NewsTitle[] = useRemote ? filteredItems : sources
-    .filter(([kind]) => category === "Tutte" || category === kind)
-    .flatMap(([kind, dramas]) => dramas.map((drama) => ({ ...drama, category: kind })));
+    .filter(([kind]) => category === kind)
+    .flatMap(([kind, dramas]) => dramas.map((drama) => ({ ...drama, category: kind as NewsTitle["category"] })));
   const readable = allItems.filter((drama) =>
     /[A-Za-z]/.test(drama.title) &&
     !(drama.genreIds || []).some((id) => [10764, 10767, 10763, 10762, 16, 99, 10765].includes(id)));
   const quality = readable.filter((drama) => !(drama.genreIds || []).length || (drama.genreIds || []).some((id) => [18, 35, 9648, 10749, 10751, 10759].includes(id))).filter((drama) => (drama.popularity ?? 0) >= 12 || (drama.voteCount ?? 0) >= 30);
-  const pool = quality;
-  const items = [...pool].sort((a, b) =>
+  const pool = category === "Drama" ? readable : quality.length ? quality : readable;
+  const items = category === "Drama" ? pool : [...pool].sort((a, b) =>
     (a.firstAir || a.nextAirDate || "9999").localeCompare(b.firstAir || b.nextAirDate || "9999") ||
     (b.popularity ?? 0) - (a.popularity ?? 0));
   const appliedCount = [filters.regions.length, filters.section, filters.period, filters.genre, filters.providers.length].filter(Boolean).length;
@@ -210,7 +214,7 @@ export function SakuraNews({ loadNews, loadPlatforms, upcoming, airing, onOpenDr
               </>
             );
             return (
-              <li className={index === 0 && category === "Tutte" && !filtered && (drama.backdrop || drama.image) ? "sk-news-item sk-news-featured" : "sk-news-item"} key={`${kind}:${drama.movie ? "film" : "serie"}:${drama.id}`}>
+              <li className={index === 0 && category === "Drama" && !filtered && (drama.backdrop || drama.image) ? "sk-news-item sk-news-featured" : "sk-news-item"} key={`${kind}:${drama.movie ? "film" : "serie"}:${drama.id}`}>
                 {kind === "Trailer" && drama.trailerKey ? (
                   <a className="sk-news-card" aria-label={`Trailer di ${drama.title}`}
                     href={`https://www.youtube.com/watch?v=${encodeURIComponent(drama.trailerKey)}`} target="_blank" rel="noreferrer">{description}</a>
@@ -230,9 +234,6 @@ export function SakuraNews({ loadNews, loadPlatforms, upcoming, airing, onOpenDr
         </ul>
       ) : !loading && !error && <p className="sk-catalog-muted" role="status">{useRemote ? "Nessun risultato nelle pagine caricate." : "Nessun aggiornamento disponibile."}</p>}
       {useRemote && (hasMore || error) && <button type="button" className="sk-catalog-button sk-catalog-more" disabled={loading} onClick={() => void load(nextPage)}>{error ? "Riprova" : "Carica altre notizie"}</button>}
-      <button type="button" className="sk-news-calendar sk-add-pill" onClick={onOpenCalendar}>
-        <SakuraIcon name="bell" /> Calendario delle uscite <span aria-hidden="true">›</span>
-      </button>
       {category === "Uscite" && <button type="button" className="sk-catalog-link" onClick={onOpenCatalog}>Apri il catalogo →</button>}
     </section>
   );
