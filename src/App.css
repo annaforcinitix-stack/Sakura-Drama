@@ -1857,31 +1857,31 @@ section.sk-community { position: relative; }
 @media (prefers-reduced-motion: reduce) { .sk-community-petal { display:none; } }
 
 .sk-home-more { grid-template-columns: 1fr !important; }
-.sk-home-more .sk-home-banner { min-height: 150px !important; background-size: cover !important; background-position: center !important; color: #fff !important; align-items: end !important; justify-content: start !important; padding: 18px !important; border: 0 !important; }
-.sk-home-banner-title { font-family: "Playfair Display", serif; font-style: italic; font-size: 1.7rem; font-weight: 700; text-shadow: 0 2px 10px rgba(0,0,0,.45); }
+.sk-home-more .sk-home-link { min-height: 150px !important; background-size: cover !important; background-position: center !important; color: #fff !important; align-items: end !important; justify-content: start !important; padding: 18px !important; border: 0 !important; }
+.sk-home-link-title { font-family: "Playfair Display", serif; font-style: italic; font-size: 1.7rem; font-weight: 700; text-shadow: 0 2px 10px rgba(0,0,0,.45); }
 
-.sk-home-more .sk-home-banner { min-height: 185px !important; align-items: center !important; justify-content: center !important; text-align: center !important; }
-.sk-home-banner-title { font-size: 2rem; }
+.sk-home-more .sk-home-link { min-height: 185px !important; align-items: center !important; justify-content: center !important; text-align: center !important; }
+.sk-home-link-title { font-size: 2rem; }
 
-.sk-home-more .sk-home-banner { border-radius: 0 !important; box-shadow: none !important; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent); }
-.sk-home-banner-title { font-weight: 500; letter-spacing: .02em; }
+.sk-home-more .sk-home-link { border-radius: 0 !important; box-shadow: none !important; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent); }
+.sk-home-link-title { font-weight: 500; letter-spacing: .02em; }
 
 .sk-home-more { gap: 0 !important; margin-top: 18px !important; border-radius: 24px; overflow: hidden; background-image: linear-gradient(rgba(255,240,246,.62), rgba(247,201,218,.68)), url(/sakura-community.webp); background-size: cover; background-position: center; }
-.sk-home-more .sk-home-banner { -webkit-mask-image: none !important; mask-image: none !important; border-radius: 0 !important; min-height: 150px !important; background: transparent !important; }
-.sk-home-banner-title { color: #6d1f45; text-shadow: 0 1px 12px rgba(255,250,244,.9); animation: sakuraGlow 2.6s ease-in-out infinite; }
+.sk-home-more .sk-home-link { -webkit-mask-image: none !important; mask-image: none !important; border-radius: 0 !important; min-height: 150px !important; background: transparent !important; }
+.sk-home-link-title { color: #6d1f45; text-shadow: 0 1px 12px rgba(255,250,244,.9); animation: sakuraGlow 2.6s ease-in-out infinite; }
 @keyframes sakuraGlow { 0%,100% { text-shadow: 0 1px 12px rgba(255,250,244,.9); } 50% { text-shadow: 0 0 22px rgba(255,182,213,1), 0 0 8px rgba(255,255,255,.95); } }
-@media (prefers-reduced-motion: reduce) { .sk-home-banner-title { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sk-home-link-title { animation: none; } }
 
 .sk-home-more { gap: 34px !important; margin-top: 8px !important; border-radius: 0 !important; overflow: visible !important; background: transparent !important; padding: 26px 0 34px; }
-.sk-home-more .sk-home-banner { min-height: 64px !important; background: transparent !important; }
-.sk-home-banner-title { color: #923653; animation: sakuraGlow2 2.6s ease-in-out infinite; }
+.sk-home-more .sk-home-link { min-height: 64px !important; background: transparent !important; }
+.sk-home-link-title { color: #923653; animation: sakuraGlow2 2.6s ease-in-out infinite; }
 @keyframes sakuraGlow2 { 0%,100% { text-shadow: 0 0 6px rgba(146,54,83,.55), 0 1px 0 #fff; } 50% { text-shadow: 0 0 20px rgba(146,54,83,.95), 0 0 34px rgba(255,182,213,.9); } }
 body { background-image: linear-gradient(rgba(247,201,218,.72), rgba(232,160,191,.78)), url(/sakura-community.webp); background-size: cover; background-attachment: fixed; background-position: center; }
 
 .sk-home-app.sk-app { background: linear-gradient(rgba(247,201,218,.72), rgba(232,160,191,.78)), url(/sakura-community.webp) center / cover fixed !important; }
 .sk-home-shelf { background: transparent !important; }
-.sk-home-more .sk-home-banner { background: transparent !important; background-image: none !important; box-shadow: none !important; border: 0 !important; }
+.sk-home-more .sk-home-link { background: transparent !important; background-image: none !important; box-shadow: none !important; border: 0 !important; }
 
 .sk-home-app.sk-app { background: linear-gradient(rgba(255,240,246,.78), rgba(247,201,218,.82)), url(/sakura-community.webp) center / cover fixed !important; }
 .sk-home-shelf { background: transparent !important; }
-.sk-home-more .sk-home-banner { background: transparent !important; background-image: none !important; }
+.sk-home-more .sk-home-link { background: transparent !important; background-image: none !important; }
