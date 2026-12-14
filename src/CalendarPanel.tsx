@@ -1,6 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { Drama } from "./appTypes";
-import { localDateString } from "./catalogData";
 import { SakuraIcon } from "./SakuraHome";
 
 type CalendarDay = { idx: number; iso: string; dayName: string; dayLabel: string };
@@ -21,14 +20,13 @@ type CalendarPanelProps = {
 export function CalendarPanel({
   activeCalObj, setSelectedCalDay, calendarFollowedOnly,
   setCalendarFollowedOnly, calDays, selectedCalDay, dayShows, scheduleStatus,
-  openDrama, upcoming,
+  openDrama,
 }: CalendarPanelProps) {
   return (
     <>
           <header className="sk-catalog-heading sk-secondary-heading">
             <SakuraIcon name="bell" />
             <div><h1>Calendario delle uscite</h1><p>Programmazione e debutti · {activeCalObj.dayLabel}</p></div>
-            <button className="sk-pill active" onClick={() => setSelectedCalDay(0)}>Oggi</button>
           </header>
 
           <button type="button" className="sk-add-pill" aria-pressed={calendarFollowedOnly}
@@ -84,16 +82,6 @@ export function CalendarPanel({
             )}
           </div>
 
-          {!calendarFollowedOnly && upcoming.length > 0 && <section aria-label="Prossimi debutti">
-          <div className="sk-sec-bar"><h2>Prossimi debutti</h2></div>
-          <div className="sk-carousel">
-            {upcoming.filter((drama) => drama.firstAir && drama.firstAir > localDateString(new Date())).map((d) => (
-              <button type="button" className="sk-poster" key={d.id} onClick={() => openDrama(d)}>
-                <img src={d.image} alt={d.title} loading="lazy" />
-              </button>
-            ))}
-          </div>
-          </section>}
     </>
   );
 }

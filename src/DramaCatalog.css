@@ -801,3 +801,13 @@
 .sk-news-item .sk-news-actions button[aria-pressed="true"] {
   font-weight: 800;
 }
+
+.sk-news-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.sk-news-list .sk-news-item { border: 0; background: transparent; min-width: 0; }
+.sk-news-list .sk-news-card { display: grid; gap: 6px; padding: 0; }
+.sk-news-list .sk-news-art { flex: none; width: 100%; aspect-ratio: 2 / 3; border-radius: 14px; }
+.sk-news-list .sk-news-art img { aspect-ratio: 2 / 3; }
+.sk-news-list .sk-news-card > span:last-child { display: none; }
+.sk-news-list .sk-news-featured .sk-news-art { aspect-ratio: 2 / 3; max-height: none; border-radius: 14px; }
+.sk-news-list .sk-news-featured .sk-news-copy { padding: 0; }
+.sk-news-actions { display: grid; }
