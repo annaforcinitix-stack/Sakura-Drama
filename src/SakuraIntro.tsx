@@ -28,7 +28,13 @@ export function SakuraIntro({ musicEnabled, onToggleMusic, onPlayMusic }: {
   onToggleMusic: () => void;
   onPlayMusic: () => void;
 }) {
-  const [visible, setVisible] = useState(true);
+  const [visible, setVisible] = useState(() => {
+    try {
+      if (sessionStorage.getItem("sakura:intro-seen")) return false;
+      sessionStorage.setItem("sakura:intro-seen", "1");
+    } catch { /* ignore */ }
+    return true;
+  });
   if (!visible) return null;
 
   return (
