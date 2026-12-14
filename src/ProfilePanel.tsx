@@ -32,12 +32,33 @@ type ProfilePanelProps = {
   onStoryTap: () => void;
 };
 
+const goals = [
+  { title: "Primo episodio", target: 1, unit: "episodi", icon: "play" },
+  { title: "Primo titolo completato", target: 1, unit: "titoli", icon: "drama" },
+  { title: "16 episodi completati", target: 16, unit: "episodi", icon: "heart" },
+  { title: "Sakura in fiore", target: 10, unit: "titoli", symbol: "🌸" },
+  { title: "Cuore prezioso", target: 50, unit: "titoli", symbol: "💎" },
+  { title: "Regina dei drama", target: 100, unit: "titoli", symbol: "👑" },
+  { title: "Leggenda Sakura", target: 250, unit: "titoli", symbol: "🏆" },
+  { title: "Mille emozioni", target: 1000, unit: "episodi", symbol: "🌙" },
+  { title: "Anima romantica", target: 2500, unit: "episodi", symbol: "🦋" },
+  { title: "Sakura eterna", target: 5000, unit: "episodi", symbol: "✨" },
+] as const;
+
+const goalNumber = new Intl.NumberFormat("it-IT");
+
 export function ProfilePanel({
   cover, avatar, coverPos, setCover, setAvatar, userNick,
   isPrivateProfile, setIsPrivateProfile, totEp, doneCount,
   filmCount, folders, completedRewatches,
   setShowSettings, shareApp, catalogApi, viewingHistory, hasStory, onStoryTap,
 }: ProfilePanelProps) {
+  const progress = goals.map((goal) => ({
+    ...goal,
+    value: goal.unit === "titoli" ? doneCount + filmCount : totEp,
+  }));
+  const unlocked = progress.filter(({ value, target }) => value >= target);
+  const upcoming = progress.filter(({ value, target }) => value < target);
   const [crop, setCrop] = useState<{ kind: "avatar" | "cover"; file: File } | null>(null);
   const pick = (kind: "avatar" | "cover") => (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -103,19 +124,35 @@ export function ProfilePanel({
           </div>
           <ProfileStatistics filmCount={filmCount} loadMetadata={catalogApi.viewingMetadata} history={viewingHistory} />
           <section className="sk-profile-goals" aria-labelledby="sk-profile-goals">
-            <h2 id="sk-profile-goals">I miei traguardi</h2>
-            <ul>
-              <li data-earned={totEp > 0}><SakuraIcon name="play" />Primo episodio <span>{totEp > 0 ? "Raggiunto" : "Da raggiungere"}</span></li>
-              <li data-earned={doneCount + filmCount > 0}><SakuraIcon name="drama" />Primo titolo completato <span>{doneCount + filmCount > 0 ? "Raggiunto" : "Da raggiungere"}</span></li>
-              <li data-earned={totEp >= 16}><SakuraIcon name="heart" />16 episodi completati <span>{totEp >= 16 ? "Raggiunto" : `${totEp}/16`}</span></li>
-              <li data-earned={doneCount + filmCount >= 10}>🌸 Sakura in fiore · 10 titoli <span>{doneCount + filmCount >= 10 ? "Sbloccato" : `${doneCount + filmCount}/10`}</span></li>
-              <li data-earned={doneCount + filmCount >= 50}>💎 Cuore prezioso · 50 titoli <span>{doneCount + filmCount >= 50 ? "Sbloccato" : `${doneCount + filmCount}/50`}</span></li>
-              <li data-earned={doneCount + filmCount >= 100}>👑 Regina dei drama · 100 titoli <span>{doneCount + filmCount >= 100 ? "Sbloccato" : `${doneCount + filmCount}/100`}</span></li>
-              <li data-earned={doneCount + filmCount >= 250}>🔒 Leggenda Sakura · 250 titoli <span>{doneCount + filmCount >= 250 ? "Sbloccato" : `${doneCount + filmCount}/250`}</span></li>
-              <li data-earned={totEp >= 1000}>🌙 Mille emozioni · 1.000 episodi <span>{totEp >= 1000 ? "Sbloccato" : `${totEp}/1000`}</span></li>
-              <li data-earned={totEp >= 2500}>🦋 Anima romantica · 2.500 episodi <span>{totEp >= 2500 ? "Sbloccato" : `${totEp}/2500`}</span></li>
-              <li data-earned={totEp >= 5000}>🔒 Sakura eterna · 5.000 episodi <span>{totEp >= 5000 ? "Sbloccato" : `${totEp}/5000`}</span></li>
-            </ul>
+            <header>
+              <h2 id="sk-profile-goals">I miei traguardi</h2>
+              <span>{unlocked.length} su {goals.length} sbloccati</span>
+            </header>
+            {upcoming.length > 0 && <>
+              <h3>Da sbloccare</h3>
+              <ul className="sk-goal-progress">
+                {upcoming.map(({ title, value, target, unit }) => (
+                  <li key={title}>
+                    <strong>{title}</strong>
+                    <span>{goalNumber.format(value)} / {goalNumber.format(target)} {unit}</span>
+                    <progress value={value} max={target} aria-label={title} />
+                  </li>
+                ))}
+              </ul>
+            </>}
+            {unlocked.length > 0 && <details className="sk-goal-album" open={upcoming.length === 0 || undefined}>
+              <summary>Medaglie sbloccate ({unlocked.length})</summary>
+              <ul>
+                {unlocked.map((goal) => (
+                  <li key={goal.title}>
+                    <span className="sk-goal-medal" aria-hidden="true">
+                      {"icon" in goal ? <SakuraIcon name={goal.icon} /> : goal.symbol}
+                    </span>
+                    <strong>{goal.title}</strong>
+                  </li>
+                ))}
+              </ul>
+            </details>}
           </section>
         </section>
     </>

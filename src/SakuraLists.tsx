@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import { SakuraIcon } from "./SakuraHome";
 
@@ -149,6 +149,16 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
     }
   }
 
+  const collectionHeading = (
+    <li className="sk-list-collection-heading">
+      <h2>Collezioni personali</h2>
+      {emptyCount > 0 && <button type="button" className="sk-sec-link" aria-expanded={showEmpty}
+        onClick={() => setShowEmpty(!showEmpty)}>
+        {showEmpty ? "Nascondi liste vuote" : `Liste vuote · ${emptyCount}`}
+      </button>}
+    </li>
+  );
+
   return (
     <section className="sk-list-page" aria-labelledby="sk-list-title">
       <header className="sk-list-header">
@@ -156,21 +166,8 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
         <button type="button" className="sk-add-pill" aria-pressed={reordering} disabled={personal.length < 2 && !reordering} onClick={() => setReordering(!reordering)}>
           {reordering ? "Fine" : "⠿ Riordina"}
         </button>
-        <button type="button" className="sk-add-pill" aria-expanded={creating} onClick={() => setCreating(!creating)}>
-          {creating ? "Chiudi" : "+ Nuova lista"}
-        </button>
       </header>
       {reordering && <p className="sk-list-subtitle" role="status">Trascina le collezioni dal simbolo ⠿ per cambiare l’ordine.</p>}
-      {creating && (
-        <form className="sk-list-create" onSubmit={(event) => {
-          event.preventDefault();
-          if (onCreate(name)) { setName(""); setCreating(false); }
-          else setNotice("Inserisci un nome diverso da quelli già in uso.");
-        }}>
-          <input aria-label="Nome della lista" value={name} onChange={(event) => setName(event.target.value)} />
-          <button type="submit" className="sk-add-pill">Crea</button>
-        </form>
-      )}
       {!reordering && <>
         <section className="sk-list-status" aria-labelledby="sk-list-status-title">
           <h2 id="sk-list-status-title">Stati di visione</h2>
@@ -189,13 +186,6 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
             </button>
           ))}
         </div>
-        <div className="sk-list-collection-heading">
-          <h2>Collezioni personali</h2>
-          {emptyCount > 0 && <button type="button" className="sk-sec-link" aria-expanded={showEmpty}
-            onClick={() => setShowEmpty(!showEmpty)}>
-            {showEmpty ? "Nascondi liste vuote" : `Liste vuote · ${emptyCount}`}
-          </button>}
-        </div>
       </>}
       {mergeSource && <form className="sk-list-create sk-list-merge" onSubmit={(event) => {
         event.preventDefault();
@@ -213,18 +203,21 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
         <button type="submit" className="sk-add-pill" disabled={!mergeTarget}>Continua</button>
         <button type="button" className="sk-sec-link" onClick={() => setMergeSource("")}>Annulla</button>
       </form>}
-      {!displayed.length && <p className="sk-muted">{emptyCount ? "Le tue collezioni sono vuote." : "Nessuna collezione personale."}</p>}
       <ul className="sk-list-grid">
-        {displayed.map((folder) => {
+        {displayed.map((folder, position) => {
           const index = ordered.indexOf(folder);
           const tile = tiles.find((item) => item.name === folder)!;
           const fallback = fallbacks.get(folder) ?? coverPath("petals");
-          const cover = tile.posters?.[0] || style.covers?.[folder] || fallback;
+          const customCover = style.covers?.[folder];
+          const posters = customCover ? [customCover] : tile.posters?.slice(0, 3) || [];
+          const covers = posters.length ? posters : [fallback];
           return (
-            <li className="sk-list-tile" key={folder} data-list-tile={folder} data-dragging={dragging === folder} data-target={over === folder && dragging !== folder}>
+            <Fragment key={folder}>
+              {!reordering && position === 2 && collectionHeading}
+            <li className="sk-list-tile" data-list-tile={folder} data-dragging={dragging === folder} data-target={over === folder && dragging !== folder}>
               <button type="button" className="sk-list-open" onClick={() => { if (!suppressClick.current) onOpen(folder); }}>
-                <span className="sk-list-posters">
-                  {(tile.posters?.length ? tile.posters.slice(0, 3) : [cover]).map((poster, posterIndex) => (
+                <span className="sk-list-posters" data-count={covers.length}>
+                  {covers.map((poster, posterIndex) => (
                     <img key={`${poster}-${posterIndex}`} src={poster} alt="" draggable={false} loading="lazy" decoding="async" onError={(event) => {
                       if (event.currentTarget.getAttribute("src") !== fallback) event.currentTarget.src = fallback;
                     }} />
@@ -298,8 +291,28 @@ export function SakuraLists({ tiles, style, onStyle, onOpen, onRename, onDelete,
                 </div>
               )}
             </li>
+            </Fragment>
           );
         })}
+        {!reordering && <>
+          {displayed.length === 2 && collectionHeading}
+          <li className="sk-list-tile sk-list-new">
+            {creating ? <form className="sk-list-create" onSubmit={(event) => {
+              event.preventDefault();
+              if (onCreate(name)) { setName(""); setCreating(false); }
+              else setNotice("Inserisci un nome diverso da quelli già in uso.");
+            }}>
+              <label>Nome della collezione
+                <input autoFocus value={name} onChange={(event) => setName(event.target.value)} />
+              </label>
+              <button type="submit" className="sk-add-pill">Crea</button>
+              <button type="button" className="sk-sec-link" onClick={() => setCreating(false)}>Annulla</button>
+            </form> : <button type="button" className="sk-list-open" onClick={() => setCreating(true)}>
+              <span aria-hidden="true">+</span>
+              <strong>Nuova collezione</strong>
+            </button>}
+          </li>
+        </>}
       </ul>
       <dialog ref={coverDialog} className="sk-list-cover-dialog" aria-labelledby="sk-list-cover-title"
         onClose={() => {

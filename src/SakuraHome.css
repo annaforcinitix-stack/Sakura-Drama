@@ -227,7 +227,7 @@
   flex: 0 0 clamp(4px, 0.55vw, 7px);
   height: 0.8em;
   border-radius: 2px;
-  background: #e93874;
+  background: var(--sakura-sakura);
 }
 
 .sk-home-shelf-head button {
@@ -571,3 +571,13 @@ html:has(.sk-picker-panel[open]) { overflow: hidden; }
   width: 18px;
   height: 18px;
 }
+
+.sk-home-recommendations {
+  margin-inline: var(--home-edge);
+  padding: clamp(10px, 2.5vw, 18px);
+  border: 1px solid var(--sakura-color-border);
+  border-radius: var(--sakura-radius-lg);
+  background: var(--sakura-color-surface);
+}
+.sk-home-recommendations .sk-home-shelf-head { margin-inline: 0; }
+.sk-home-recommendations .sk-home-picks-grid { gap: clamp(6px, 2vw, 12px); }

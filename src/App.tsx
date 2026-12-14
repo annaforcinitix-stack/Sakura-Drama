@@ -7,7 +7,7 @@ import type { TmdbTvItem } from "./catalogData";
 import { SakuraIntro } from "./SakuraIntro";
 import { SakuraNews } from "./SakuraNews";
 import { SakuraOst } from "./SakuraOst";
-import { SakuraHome, SakuraMasthead } from "./SakuraHome";
+import { SakuraIcon, SakuraHome, SakuraMasthead } from "./SakuraHome";
 import { useAppPreferences } from "./appPreferences";
 import { useInstallApp } from "./useInstallApp";
 import { createDbFetch } from "./firebaseClient";
@@ -500,12 +500,12 @@ function App() {
           loading={loading} onCatalog={() => navigate("Discover")} onOpenDrama={openDrama}>
           <div className="sk-home-more" role="group" aria-label="Altre sezioni Sakura">
             <button type="button" className="sk-sec-link" onClick={() => navigate("Community")}>
-              <span className="sk-home-more-icon" aria-hidden="true">🌸</span>
+              <span className="sk-home-more-icon"><SakuraIcon name="community" /></span>
               <span>Community</span>
               {newPosts > 0 && <span className="sk-new-badge">{newPosts} {newPosts === 1 ? "nuovo post" : "nuovi post"}</span>}
             </button>
             <button type="button" className="sk-sec-link" onClick={() => navigate("Ost")}>
-              <span className="sk-home-more-icon" aria-hidden="true">🎧</span>
+              <span className="sk-home-more-icon"><SakuraIcon name="ost" /></span>
               <span>Colonne sonore</span>
             </button>
           </div>
