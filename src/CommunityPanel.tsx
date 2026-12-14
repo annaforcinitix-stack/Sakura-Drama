@@ -25,7 +25,6 @@ export function CommunityPanel(props: CommunityPanelProps) {
             {([
               ["feed", "Bacheca", "news"],
               ["stories", "Storie", "play"],
-              ["fans", "Fan", "heart"],
               ["messages", "Messaggi", "mail"],
             ] as const).map(([view, label, icon]) => {
               const unread = view === "messages" && visibleInbox.some((item: any) => (item.unreadCount ?? 0) > 0);
@@ -158,11 +157,16 @@ export function CommunityPanel(props: CommunityPanelProps) {
                   </div>
                 </details>
               </aside>
-              <div className="sk-club-chips" role="group" aria-label="Club tematici">
-                <button type="button" aria-pressed={!clubFilter} onClick={() => setClubFilter("")}>Tutti i club</button>
-                {communityClubs.map(([id, label]) => <button key={id} type="button"
-                  aria-pressed={clubFilter === id} onClick={() => setClubFilter(id)}>{label}</button>)}
-              </div>
+              <details className="sk-club-chips" style={{ display: "block" }}>
+                <summary style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer", listStyle: "none", background: "#fff", borderRadius: 99, padding: "12px 16px", fontWeight: 900 }}>
+                  <span>🌸 I petali di Sakura{clubFilter ? ` · ${communityClubs.find(([id]) => id === clubFilter)?.[1] || ""}` : ""}</span><span aria-hidden="true">›</span>
+                </summary>
+                <div role="group" aria-label="Sezioni dei petali" style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 10 }}>
+                  <button type="button" aria-pressed={!clubFilter} onClick={() => setClubFilter("")}>Tutti i petali</button>
+                  {communityClubs.map(([id, label]) => <button key={id} type="button"
+                    aria-pressed={clubFilter === id} onClick={() => setClubFilter(id)}>{label}</button>)}
+                </div>
+              </details>
               {!composerOpen && reviewDraft && <button type="button" className="sk-community-compose-trigger" onClick={() => {
                 if (!communityPostText.trim() && !reviewDraft) setClubDraft(clubFilter);
                 setComposerOpen(true);
