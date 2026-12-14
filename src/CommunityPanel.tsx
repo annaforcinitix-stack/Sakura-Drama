@@ -40,6 +40,31 @@ export function CommunityPanel(props: CommunityPanelProps) {
             })}
           </div>
 
+          {communityView === "feed" && communityUsers.length > 0 && (
+            <section aria-label="Le nostre amiche" style={{ order: 4 }}>
+              <h2 style={{ margin: "4px 2px 8px", fontSize: "1.05rem" }}>💗 Le nostre amiche</h2>
+              <div style={{ display: "flex", gap: 14, overflowX: "auto", padding: "2px 2px 8px" }}>
+                {[...communityUsers].filter((fan: any) => fan.uid !== user.uid).sort((a: any, b: any) => {
+                  const rank = (nick: string) => nick.toLowerCase().startsWith("meli") ? 0 : nick.toLowerCase().startsWith("yuri") ? 1 : 2;
+                  return rank(a.nick) - rank(b.nick) || a.nick.localeCompare(b.nick);
+                }).filter((fan: any, index: number, list: any[]) => index < 2 || fan === list[list.length - 1]).slice(0, 3).map((fan: any) => (
+                  <button key={fan.uid} type="button" onClick={() => setViewingProfile(fan)}
+                    style={{ background: "none", border: 0, display: "grid", justifyItems: "center", gap: 5, minWidth: 64, cursor: "pointer", color: "inherit", font: "inherit" }}>
+                    <span style={{ width: 60, height: 60, borderRadius: "50%", overflow: "hidden", display: "grid", placeItems: "center", background: "#fce8ef", border: "3px solid #f3a8c3", fontWeight: 900, color: "#923653", fontSize: "1.2rem" }}>
+                      {fan.avatar ? <img src={fan.avatar} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : fan.nick.slice(0, 1).toUpperCase()}
+                    </span>
+                    <span style={{ fontWeight: 800, fontSize: ".82rem", maxWidth: 72, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{fan.nick}</span>
+                  </button>
+                ))}
+                <button type="button" onClick={() => showCommunityView("fans")}
+                  style={{ background: "none", border: 0, display: "grid", justifyItems: "center", gap: 5, minWidth: 64, cursor: "pointer", color: "inherit", font: "inherit" }}>
+                  <span style={{ width: 60, height: 60, borderRadius: "50%", display: "grid", placeItems: "center", background: "#923653", color: "#fff", fontWeight: 900, fontSize: ".8rem" }}>Tutte</span>
+                  <span style={{ fontWeight: 800, fontSize: ".82rem" }}>Fan 💗</span>
+                </button>
+              </div>
+            </section>
+          )}
+
           {communityView === "stories" && (
             <section className="sk-stories-block" aria-labelledby="community-stories">
               <h2 id="community-stories">Storie</h2>
@@ -101,21 +126,44 @@ export function CommunityPanel(props: CommunityPanelProps) {
           {communityNotice && <p className="sk-community-notice" role="status">{communityNotice}</p>}
           {communityView === "feed" && (
             <>
-              <aside className="sk-weekly-question" aria-label="Domanda della settimana">
-                <strong>Domanda della settimana</strong>
-                <p>{[
-                  "Quale drama consiglieresti a chi non ne ha mai visto uno?",
-                  "Quale personaggio secondario meritava una storia tutta sua?",
-                  "Quale colonna sonora ti ha ricordato un drama dopo il finale?",
-                  "Quale drama vorresti poter rivedere per la prima volta?",
-                ][Math.floor(Date.now() / 604800000) % 4]}</p>
+              <aside className="sk-weekly-question" aria-label="Domanda della settimana" style={{ order: 3 }}>
+                <details>
+                  <summary style={{ display: "flex", alignItems: "center", gap: 12, cursor: "pointer", listStyle: "none" }}>
+                    <span style={{ flex: 1 }}>
+                      <strong>Domanda della settimana</strong>
+                      <p>{[
+                        "Quale drama consiglieresti a chi non ne ha mai visto uno?",
+                        "Quale personaggio secondario meritava una storia tutta sua?",
+                        "Quale colonna sonora ti ha ricordato un drama dopo il finale?",
+                        "Quale drama vorresti poter rivedere per la prima volta?",
+                      ][Math.floor(Date.now() / 604800000) % 4]}</p>
+                    </span>
+                    <span aria-hidden="true" style={{ width: 46, height: 46, borderRadius: "50%", background: "#fce8ef", color: "#923653", display: "grid", placeItems: "center", fontSize: 28, fontWeight: 900, flex: "none" }}>›</span>
+                  </summary>
+                  <div style={{ display: "grid", gap: 8, marginTop: 12 }}>
+                    <button type="button" className="sk-btn-main" onClick={() => {
+                      const question = [
+                        "Quale drama consiglieresti a chi non ne ha mai visto uno?",
+                        "Quale personaggio secondario meritava una storia tutta sua?",
+                        "Quale colonna sonora ti ha ricordato un drama dopo il finale?",
+                        "Quale drama vorresti poter rivedere per la prima volta?",
+                      ][Math.floor(Date.now() / 604800000) % 4];
+                      setCommunityPostText(`🌸 Domanda della settimana: ${question}\n\n`);
+                      setComposerOpen(true);
+                    }}>✍️ Rispondi con un post</button>
+                    <button type="button" className="sk-add-pill" style={{ padding: 12, fontSize: "1rem" }} onClick={() => {
+                      setCommunityPostText("");
+                      setComposerOpen(true);
+                    }}>🌸 Scrivi un post tuo</button>
+                  </div>
+                </details>
               </aside>
               <div className="sk-club-chips" role="group" aria-label="Club tematici">
                 <button type="button" aria-pressed={!clubFilter} onClick={() => setClubFilter("")}>Tutti i club</button>
                 {communityClubs.map(([id, label]) => <button key={id} type="button"
                   aria-pressed={clubFilter === id} onClick={() => setClubFilter(id)}>{label}</button>)}
               </div>
-              {!composerOpen && <button type="button" className="sk-community-compose-trigger" onClick={() => {
+              {!composerOpen && reviewDraft && <button type="button" className="sk-community-compose-trigger" onClick={() => {
                 if (!communityPostText.trim() && !reviewDraft) setClubDraft(clubFilter);
                 setComposerOpen(true);
               }}>
