@@ -3,7 +3,7 @@
   max-width: 1200px;
   min-height: 100dvh;
   padding-inline: 0;
-  background: linear-gradient(rgba(255,240,246,.72), rgba(247,201,218,.78)), url("/sakura-community.webp") center / cover fixed !important;
+  background: var(--sakura-ivory) !important;
 }
 
 .sk-home {
