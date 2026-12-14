@@ -216,7 +216,6 @@ export function SakuraHome({ dramas, progress, excludedIds, loadEditorial, loadP
                 <button type="button" className="sk-home-poster" onClick={() => onOpenDrama(drama)}>
                   {(drama.image || drama.backdrop) && <img src={drama.image || drama.backdrop} alt="" loading="lazy"
                     decoding="async" onError={(event) => { event.currentTarget.hidden = true; }} />}
-                  <span className="sk-home-card-caption"><span className="sk-home-card-title">{drama.title}</span></span>
                 </button>
                 <small className="sk-home-pick-meta">{[
                   drama.firstAir?.slice(0, 4),
