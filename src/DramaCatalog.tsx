@@ -178,7 +178,7 @@ type CatalogProps = {
   titleLanguage: TitleLanguage;
 };
 
-export function DramaCatalog({ active, featuredDramas, followedActors, api, searchInput, imageUrl, onOpenDrama, onOpenActor, watchedFilms, onToggleFilm, canTrackFilms, viewerId, preferredPlatforms, titleLanguage, isSaved, isCompleted, onToggleSave }: CatalogProps) {
+export function DramaCatalog({ active, featuredDramas, followedActors, api, searchInput, imageUrl, onOpenDrama, onOpenActor, watchedFilms, onToggleFilm, canTrackFilms, preferredPlatforms, titleLanguage, isSaved, isCompleted, onToggleSave }: CatalogProps) {
   const [actorMode, setActorMode] = useState(false);
   const [hideWatched, setHideWatched] = useState(false);
   const [draftQuery, setDraftQuery] = useState("");
@@ -186,24 +186,11 @@ export function DramaCatalog({ active, featuredDramas, followedActors, api, sear
   const [criteria, setCriteria] = useState({ query: "", filters: catalogDefaults });
   const [showFilters, setShowFilters] = useState(false);
   const [showAllGenres, setShowAllGenres] = useState(false);
-  const [historyChange, setHistoryChange] = useState<{ key: string; entries: string[] }>();
-  const historyKey = `sakura:catalog-search:${viewerId}:${actorMode ? "actors" : "titles"}`;
-  function readHistory(): string[] {
-    try {
-      const entries: unknown = JSON.parse(localStorage.getItem(historyKey) || "[]");
-      return Array.isArray(entries) ? entries.filter((entry): entry is string => typeof entry === "string").slice(0, 6) : [];
-    } catch { return []; }
-  }
-  const history = historyChange?.key === historyKey ? historyChange.entries : readHistory();
   const searchTerm = normalizeCatalogSearch(draftQuery);
   const suggestions = searchTerm.length >= 2 && !actorMode ? [...new Set(featuredDramas
     .filter((drama) => [drama.title, drama.originalTitle].some((title) => title && normalizeCatalogSearch(title).includes(searchTerm)))
     .map(({ title }) => title))].filter((title) => title !== criteria.query).slice(0, 4) : [];
 
-  function saveHistory(entries: string[]) {
-    setHistoryChange({ key: historyKey, entries });
-    try { localStorage.setItem(historyKey, JSON.stringify(entries)); } catch {}
-  }
 
   const filterPanel = useRef<HTMLDivElement>(null);
 
@@ -244,7 +231,7 @@ export function DramaCatalog({ active, featuredDramas, followedActors, api, sear
     if (actorMode) setCriteria((current) => ({ ...current, query }));
     else if (!applyFilters(draft, query)) return;
     setDraftQuery(query);
-    if (query) saveHistory([query, ...history.filter((entry) => entry.toLocaleLowerCase("it") !== query.toLocaleLowerCase("it"))].slice(0, 6));
+    
   };
 
   useEffect(() => {
@@ -253,11 +240,9 @@ export function DramaCatalog({ active, featuredDramas, followedActors, api, sear
     if (query === criteria.query || query.length < 2) return;
     const timeout = window.setTimeout(() => {
       setCriteria((current) => ({ ...current, query }));
-      const recent = readHistory();
-      saveHistory([query, ...recent.filter((entry) => normalizeCatalogSearch(entry) !== normalizeCatalogSearch(query))].slice(0, 6));
     }, 350);
     return () => window.clearTimeout(timeout);
-  }, [active, showFilters, draftQuery, criteria.query, historyKey]);
+  }, [active, showFilters, draftQuery, criteria.query]);
 
   const clearSearch = () => {
     setDraftQuery("");
@@ -304,11 +289,7 @@ export function DramaCatalog({ active, featuredDramas, followedActors, api, sear
         </button>}
       </form>
 
-      {!draftQuery && history.length > 0 && <div className="sk-catalog-sections" role="group" aria-label="Ricerche recenti">
-        {history.map((entry) => <button type="button" key={entry} onClick={() => runSearch(entry)}>{entry}</button>)}
-        <button type="button" onClick={() => saveHistory([])}>Cancella cronologia</button>
-      </div>}
-      {suggestions.length > 0 && <div className="sk-catalog-sections" role="group" aria-label="Titoli suggeriti">
+            {suggestions.length > 0 && <div className="sk-catalog-sections" role="group" aria-label="Titoli suggeriti">
         {suggestions.map((entry) => <button type="button" key={entry} onClick={() => runSearch(entry)}>{entry}</button>)}
       </div>}
 
