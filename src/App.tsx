@@ -518,7 +518,7 @@ function App() {
       {nav === "Reminders" && (
         <RemindersPanel personal={personal} reminderInbox={reminderInbox} subscriptions={subscriptions}
           myDramas={myDramas} openDrama={openDrama} openActor={openActor}
-          communityFeedStatus={communityFeedStatus} communityReplies={communityReplies}
+          communityFeedStatus={communityFeedStatus} communityReplies={communityReplies} communityPosts={communityPosts} communityUsers={communityUsers}
           userUid={user.uid} replyReadIds={replyReadIds}
           openCommunityReply={openCommunityReply} navigate={navigate} />
       )}
