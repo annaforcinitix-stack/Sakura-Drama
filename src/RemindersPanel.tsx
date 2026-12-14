@@ -12,6 +12,8 @@ type RemindersPanelProps = {
   openActor: (actor: CastMember) => Promise<void>;
   communityFeedStatus: string;
   communityReplies: { post: any; comment: any; key: string }[];
+  communityPosts: any[];
+  communityUsers: any[];
   userUid: string;
   replyReadIds: string[];
   openCommunityReply: (postId: string) => void;
@@ -20,7 +22,7 @@ type RemindersPanelProps = {
 
 export function RemindersPanel({
   personal, reminderInbox, subscriptions, myDramas, openDrama, openActor,
-  communityFeedStatus, communityReplies, userUid, replyReadIds,
+  communityFeedStatus, communityReplies, communityPosts, communityUsers, userUid, replyReadIds,
   openCommunityReply, navigate,
 }: RemindersPanelProps) {
   return (
@@ -60,10 +62,19 @@ export function RemindersPanel({
           </ul> : <p className="sk-muted">Nessun compleanno disponibile nei prossimi sette giorni.</p>}
         </section>}
         {personal.reminders.community && <section className="sk-card sk-personal-panel" aria-label="Risposte Community">
-          <h2>Risposte Community</h2>
+          <h2>Notifiche Community</h2>
+          {communityFeedStatus === "ready" && (() => {
+            const nickOf = (uid: string) => communityUsers.find((fan: any) => fan.uid === uid)?.nick || communityPosts.find((post: any) => post.authorUid === uid)?.authorNick || "Una fan";
+            const events = [
+              ...communityPosts.filter((post: any) => post.authorUid !== userUid).map((post: any) => ({ key: `post:${post.id}`, at: post.createdAt, postId: post.id, text: `🌸 ${post.authorNick || nickOf(post.authorUid)} ha scritto un post` })),
+              ...communityPosts.filter((post: any) => post.authorUid === userUid).flatMap((post: any) => Object.keys(post.likes || {}).filter((uid) => uid !== userUid && post.likes[uid]).map((uid) => ({ key: `like:${post.id}:${uid}`, at: post.createdAt, postId: post.id, text: `♥ ${nickOf(uid)} ha messo Mi piace al tuo post` }))),
+              ...communityReplies.map(({ post, comment, key }) => ({ key, at: comment.createdAt, postId: post.id, text: `💬 ${comment.nick || "Una fan"} ha commentato ${post.authorUid === userUid ? "il tuo post" : "la tua risposta"}` })),
+            ].sort((a, b) => b.at - a.at).slice(0, 30);
+            return events.length ? <ul className="sk-reminder-list">{events.map((event) => <li key={event.key}><button type="button" className="sk-sec-link" onClick={() => openCommunityReply(event.postId)}>{event.text}</button><time>{new Date(event.at).toLocaleDateString("it-IT")}</time></li>)}</ul> : <p className="sk-muted">Nessuna notifica Community.</p>;
+          })()}
           {communityFeedStatus === "loading" && <p role="status">Caricamento delle risposte…</p>}
           {communityFeedStatus === "error" && <p role="alert">Risposte non disponibili.</p>}
-          {communityFeedStatus === "ready" && (communityReplies.length ? <ul className="sk-personal-events">
+          {false && communityFeedStatus === "ready" && (communityReplies.length ? <ul className="sk-personal-events">
             {communityReplies.map(({ post, comment, key }) => <li key={key}>
               <button type="button" className="sk-sec-link" onClick={() => openCommunityReply(post.id)}>
                 {comment.nick || "Un fan"} · {post.authorUid === userUid ? "Commento al tuo post" : "Risposta al tuo commento"}
