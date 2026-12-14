@@ -48,6 +48,8 @@ export function DramaPanel(props: DramaPanelProps) {
             <div className="sk-drama-actions">
               <button type="button" className="sk-drama-primary" aria-haspopup="dialog"
                 onClick={() => dramaListsDialog.current?.showModal()}>🌸 Aggiungi alla lista</button>
+              <button type="button" className="sk-drama-link" aria-pressed={personal.followsEpisode(selected.id)}
+                onClick={() => { saveDrama(selected); personal.toggleEpisode(selected.id); }}>🔔 {personal.followsEpisode(selected.id) ? "Avviso attivo" : "Avvisami"}</button>
               {selected.trailerKey && <a className="sk-drama-link" href={`https://www.youtube.com/watch?v=${encodeURIComponent(selected.trailerKey)}`}
                 target="_blank" rel="noreferrer">▶ Guarda il trailer</a>}
             </div>
