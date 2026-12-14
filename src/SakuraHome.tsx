@@ -160,7 +160,21 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
       .filter(({ drama }) => (picksOnly || drama.id !== spotlight?.drama.id) && !excludedIds.has(drama.id) && !progressIds.has(drama.id));
     if (pool.length <= 6) return pool;
     const start = dailyIndex(today, Math.min(pool.length, 12), "sakura-picks");
-    return Array.from({ length: 6 }, (_, offset) => pool[(start + offset) % pool.length]);
+    const rotated = Array.from({ length: pool.length }, (_, offset) => pool[(start + offset) % pool.length]);
+    const isKorean = (item: EditorialPick) => /corea|KR/i.test(item.drama.country);
+    const isChinese = (item: EditorialPick) => /cina|CN/i.test(item.drama.country);
+    const chosen: EditorialPick[] = [];
+    const take = (list: EditorialPick[], count: number) => {
+      for (const item of list) {
+        if (chosen.length >= 6 || count <= 0) break;
+        if (!chosen.includes(item)) { chosen.push(item); count -= 1; }
+      }
+    };
+    take(rotated.filter(isKorean), 4);
+    take(rotated.filter(isChinese), 2);
+    take(rotated.filter((item) => !isChinese(item)), 6);
+    take(rotated, 6);
+    return chosen.slice(0, 6);
   }, [cataloguePicks, excludedIds, picksOnly, progressIds, selection, spotlight?.drama.id, today]);
 
   useEffect(() => {
