@@ -861,7 +861,13 @@ const sendChat = async () => {
   const visiblePosts = communityPosts.filter((post) => !preferences.hidden.includes(post.authorUid) &&
     (!savedFeed || preferences.saved.includes(post.id)) && (!clubFilter || post.club === clubFilter));
   const fanSearch = normalizeFanSearch(fanQuery.trim().replace(/^@/, ""));
-  const visibleFans = communityUsers.filter((fan) => !preferences.hidden.includes(fan.uid) &&
+  const allFans = [...communityUsers];
+  communityPosts.forEach((post: any) => {
+    if (post.authorUid && post.authorUid !== user?.uid && !allFans.some((fan) => fan.uid === post.authorUid)) {
+      allFans.push({ uid: post.authorUid, nick: post.authorNick || post.nick || "Nuova amica", username: "", avatar: post.authorAvatar || "" } as any);
+    }
+  });
+  const visibleFans = allFans.filter((fan) => !preferences.hidden.includes(fan.uid) &&
     [fan.nick, fan.username, typeof fan.nick === "string" ? fan.nick.replace(/\s+/g, "") : ""]
       .some((value) => typeof value === "string" && normalizeFanSearch(value).includes(fanSearch)));
 
