@@ -498,6 +498,8 @@ html:has(.sk-picker-panel[open]) { overflow: hidden; }
 }
 
 #sk-home-picks-list .sk-home-poster {
+  width: min(80%, 126px);
+  margin-inline: auto;
   height: auto;
   aspect-ratio: 2 / 3;
 }
@@ -579,7 +581,7 @@ html:has(.sk-picker-panel[open]) { overflow: hidden; }
   border-radius: var(--sakura-radius-lg);
   background: var(--sakura-color-surface);
 }
-.sk-home-recommendations .sk-home-shelf-head { margin-inline: 0; }
+.sk-home-recommendations .sk-home-shelf-head { margin: 0 0 7px; }
 .sk-home-recommendations .sk-home-picks-grid { gap: clamp(6px, 2vw, 12px); }
 
 .sk-home-more {
@@ -612,7 +614,8 @@ html:has(.sk-picker-panel[open]) { overflow: hidden; }
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 2.75;
+  aspect-ratio: 2.3;
+  max-height: 220px;
   object-fit: cover;
 }
 .sk-home-destination-copy {
@@ -620,7 +623,7 @@ html:has(.sk-picker-panel[open]) { overflow: hidden; }
   align-content: start;
   flex: 1;
   gap: 4px;
-  padding: 6px clamp(8px, 2vw, 16px) 9px;
+  padding: 9px clamp(8px, 2vw, 16px) 12px;
   font-size: clamp(.72rem, 2.4vw, 1rem);
   line-height: 1.24;
   overflow-wrap: anywhere;
