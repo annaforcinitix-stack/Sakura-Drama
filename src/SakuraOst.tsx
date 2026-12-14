@@ -144,6 +144,11 @@ export function SakuraOst({ userId, loadPoster }: {
 
   return (
     <section className="sk-ost-page" aria-labelledby="sk-ost-title">
+      <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
+        {["♪","♫","♩","♪","♬","♫","♪","♩"].map((note, i) => (
+          <span key={i} className="sk-ost-note" style={{ left: `${4 + i * 13}%`, animationDelay: `${i * 1.3}s`, fontSize: `${18 + (i % 3) * 8}px` }}>{note}</span>
+        ))}
+      </div>
       <header className="sk-catalog-heading">
         <SakuraIcon name="ost" />
         <div><h1 id="sk-ost-title">Colonne sonore</h1><p>OST di Sakura Universe</p></div>

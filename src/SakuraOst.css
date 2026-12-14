@@ -88,3 +88,8 @@
 .sk-ost-list-heading { margin-top: 12px; }
 .sk-ost-title-link { color: inherit; font-size: .76rem; }
 .sk-ost-search { margin-block: 12px 0; }
+
+.sk-ost-page { position: relative; }
+.sk-ost-note { position: absolute; top: -30px; color: #c76b98; opacity: .7; animation: sakuraOstNote 11s linear infinite; }
+@keyframes sakuraOstNote { to { transform: translate(30px, 110vh) rotate(40deg); } }
+@media (prefers-reduced-motion: reduce) { .sk-ost-note { display: none; } }
