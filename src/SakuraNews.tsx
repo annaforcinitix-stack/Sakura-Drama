@@ -31,7 +31,7 @@ type NewsProps = {
   onCategory?: (category: string) => void;
 };
 
-export function SakuraNews({ loadNews, loadPlatforms, latest, upcoming, airing, onOpenDrama, onOpenCatalog, isSaved, isFollowed, onSave, onFollow, onCategory }: NewsProps) {
+export function SakuraNews({ loadNews, loadPlatforms, latest, upcoming, airing, onOpenDrama, onOpenCatalog, onCategory }: NewsProps) {
   const [category, setCategory] = useState<Category>("Drama" as Category);
   const [filters, setFilters] = useState(defaults);
   const [draft, setDraft] = useState(defaults);
@@ -222,13 +222,6 @@ export function SakuraNews({ loadNews, loadPlatforms, latest, upcoming, airing, 
                 ) : drama.movie ? (
                   <a className="sk-news-card" href={`https://www.themoviedb.org/movie/${drama.id}`} target="_blank" rel="noreferrer">{description}</a>
                 ) : <button type="button" className="sk-news-card" onClick={() => onOpenDrama(drama)}>{description}</button>}
-                {!drama.movie && <div className="sk-news-actions" role="group" aria-label={`Azioni per ${drama.title}`}>
-                  <button type="button" className="sk-sec-link" disabled={isSaved(drama.id)}
-                    aria-label={isSaved(drama.id) ? "Salvato in Da iniziare" : "Aggiungi a Da iniziare"}
-                    onClick={() => onSave(drama)}><SakuraIcon name="lists" />{isSaved(drama.id) ? "Salvato" : "Salva"}</button>
-                  <button type="button" className="sk-sec-link" aria-pressed={isFollowed(drama.id)} aria-label="Avvisami sugli episodi"
-                    onClick={() => onFollow(drama)}><SakuraIcon name="bell" />{isFollowed(drama.id) ? "Avviso attivo" : "Avvisami"}</button>
-                </div>}
               </li>
             );
           })}
