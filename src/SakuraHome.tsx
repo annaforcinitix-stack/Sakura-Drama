@@ -199,9 +199,9 @@ export function SakuraHome({ dramas, progress, excludedIds, loadEditorial, loadP
       </section>}
 
 
-      <section className="sk-home-shelf" aria-labelledby="sk-home-picks" style={{ backgroundImage: "linear-gradient(rgba(247,201,218,.72), rgba(232,160,191,.78)), url(/sakura-community.webp)", backgroundSize: "cover", backgroundPosition: "center", borderRadius: 24, padding: 16 }}>
+      <section className="sk-home-shelf sk-home-recommendations" aria-labelledby="sk-home-picks">
         <header className="sk-home-shelf-head">
-          <h2 id="sk-home-picks" style={{ fontSize: "1.7rem" }}>Consigliati da Sakura 🌸</h2>
+          <h2 id="sk-home-picks">Consigliati da Sakura</h2>
           {!!picks.length && <button type="button" aria-expanded={showAll} aria-controls="sk-home-picks-list"
             onClick={() => { setShowAll(!showAll); }}>
             {showAll ? "Mostra carosello" : "Vedi tutte"}
@@ -213,7 +213,7 @@ export function SakuraHome({ dramas, progress, excludedIds, loadEditorial, loadP
 >
             {picks.map(({ drama, reason }) => (
               <li key={drama.id}>
-                <button type="button" className="sk-home-poster" onClick={() => onOpenDrama(drama)}>
+                <button type="button" className="sk-home-poster" aria-label={drama.title} onClick={() => onOpenDrama(drama)}>
                   {(drama.image || drama.backdrop) && <img src={drama.image || drama.backdrop} alt="" loading="lazy"
                     decoding="async" onError={(event) => { event.currentTarget.hidden = true; }} />}
                 </button>

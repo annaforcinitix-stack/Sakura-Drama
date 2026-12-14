@@ -290,21 +290,68 @@
 }
 .sk-profile-stats dt { font-size: .72rem; color: var(--sakura-color-text-muted); }
 .sk-profile-stats dd { font-size: 1.18rem; font-weight: 800; }
-.sk-profile-goals ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; list-style: none; }
-.sk-profile-goals li {
-  display: grid;
-  min-width: 0;
-  justify-items: center;
-  align-content: start;
-  gap: 6px;
-  padding-block: 6px;
-  font-size: .8rem;
-  text-align: center;
+.sk-profile-goals { color: var(--sakura-color-text); }
+.sk-profile-goals header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.sk-profile-goals header span,
+.sk-goal-progress li span { color: var(--sakura-color-text-muted); font-size: .82rem; }
+.sk-profile-goals h3 { margin: 8px 0; font-size: .95rem; }
+.sk-goal-progress, .sk-goal-album ul { list-style: none; padding: 0; }
+.sk-goal-progress { display: grid; gap: 8px; }
+.sk-goal-progress li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 10px 12px;
+  background: var(--sakura-color-surface-soft);
+  border-radius: var(--sakura-radius-sm);
   overflow-wrap: anywhere;
 }
-.sk-profile-goals li svg { box-sizing: content-box; padding: 9px; border-radius: 50%; background: var(--sakura-color-surface-soft); }
-.sk-profile-goals li[data-earned="true"] svg { background: var(--sakura-color-primary); color: var(--sakura-on-primary); }
-.sk-profile-goals li span { color: var(--sakura-color-text-muted); }
+.sk-goal-progress progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  accent-color: var(--sakura-color-primary);
+}
+.sk-goal-album { margin-top: 12px; }
+.sk-goal-album summary {
+  padding-block: 10px;
+  color: var(--sakura-color-primary);
+  font-weight: 800;
+  cursor: pointer;
+}
+.sk-goal-album ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
+  gap: 8px;
+}
+.sk-goal-album li {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 6px;
+  padding: 8px;
+  text-align: center;
+  font-size: .8rem;
+  overflow-wrap: anywhere;
+}
+.sk-goal-medal {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--sakura-on-primary);
+  background: var(--sakura-color-primary);
+  font-size: 1.15rem;
+}
 
 .sk-list-grid { gap: 8px; }
 .sk-list-tile {
@@ -313,7 +360,26 @@
   box-shadow: var(--sakura-shadow-soft);
 }
 .sk-list-open { color: var(--sakura-burgundy-800); }
-.sk-list-open img { aspect-ratio: 2 / 1; background: var(--sakura-color-surface-soft); }
+.sk-list-open .sk-list-posters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  padding: 0;
+  overflow: hidden;
+  background: var(--sakura-color-surface-soft);
+}
+.sk-list-open .sk-list-posters[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sk-list-open .sk-list-posters[data-count="1"] { grid-template-columns: minmax(0, 1fr); }
+.sk-list-open .sk-list-posters img {
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  object-fit: cover;
+  object-position: center 30%;
+}
 .sk-list-open .sk-list-description { padding: 6px 7px; }
 .sk-list-drag, .sk-list-menu-toggle, .sk-list-menu, .sk-list-instruction { border-color: var(--sakura-color-border); }
 .sk-list-instruction { background: var(--sakura-color-surface-soft); }
@@ -465,3 +531,24 @@ a.sk-actor-work { text-decoration: none; }
 .sk-profile-photo-actions .sk-add-pill { padding: 12px 22px; font-size: 1rem; border-radius: 99px; }
 
 .sk-profile-photo-actions > * { display:inline-flex; align-items:center; justify-content:center; padding:12px 22px !important; font:800 1rem/1.2 var(--sakura-font-body) !important; border-radius:99px !important; background:#fce8ef !important; color:#6d1f45 !important; border:1px solid #efd0dc !important; cursor:pointer; }
+
+.sk-list-grid > .sk-list-collection-heading {
+  grid-column: 1 / -1;
+  margin-top: 12px;
+}
+.sk-list-new { background: var(--sakura-color-surface-soft); }
+.sk-list-new .sk-list-open {
+  min-height: 120px;
+  padding: 10px;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+}
+.sk-list-new .sk-list-open span { padding: 0; font-size: 1.65rem; line-height: 1; }
+.sk-list-new .sk-list-create {
+  margin: 0;
+  padding: 10px;
+  display: grid;
+  justify-content: stretch;
+}
+.sk-list-open small { color: var(--sakura-color-text-muted); }
