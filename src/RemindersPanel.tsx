@@ -14,6 +14,7 @@ type RemindersPanelProps = {
   communityReplies: { post: any; comment: any; key: string }[];
   communityPosts: any[];
   communityUsers: any[];
+  newFanUids?: string[];
   userUid: string;
   replyReadIds: string[];
   openCommunityReply: (postId: string) => void;
@@ -22,7 +23,7 @@ type RemindersPanelProps = {
 
 export function RemindersPanel({
   personal, reminderInbox, subscriptions, myDramas, openDrama, openActor,
-  communityFeedStatus, communityReplies, communityPosts, communityUsers, userUid, replyReadIds,
+  communityFeedStatus, communityReplies, communityPosts, communityUsers, newFanUids = [], userUid, replyReadIds,
   openCommunityReply, navigate,
 }: RemindersPanelProps) {
   return (
@@ -66,6 +67,7 @@ export function RemindersPanel({
           {communityFeedStatus === "ready" && (() => {
             const nickOf = (uid: string) => communityUsers.find((fan: any) => fan.uid === uid)?.nick || communityPosts.find((post: any) => post.authorUid === uid)?.authorNick || "Una fan";
             const events = [
+              ...newFanUids.map((uid) => ({ key: `fan:${uid}`, at: Date.now(), postId: "", text: `🌸 Nuova amica iscritta: ${nickOf(uid)}` })),
               ...communityPosts.filter((post: any) => post.authorUid !== userUid).map((post: any) => ({ key: `post:${post.id}`, at: post.createdAt, postId: post.id, text: `🌸 ${post.authorNick || nickOf(post.authorUid)} ha scritto un post` })),
               ...communityPosts.filter((post: any) => post.authorUid === userUid).flatMap((post: any) => Object.keys(post.likes || {}).filter((uid) => uid !== userUid && post.likes[uid]).map((uid) => ({ key: `like:${post.id}:${uid}`, at: post.createdAt, postId: post.id, text: `♥ ${nickOf(uid)} ha messo Mi piace al tuo post` }))),
               ...communityReplies.map(({ post, comment, key }) => ({ key, at: comment.createdAt, postId: post.id, text: `💬 ${comment.nick || "Una fan"} ha commentato ${post.authorUid === userUid ? "il tuo post" : "la tua risposta"}` })),
