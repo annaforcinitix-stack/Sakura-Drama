@@ -165,7 +165,7 @@ export function CommunityPanel(props: CommunityPanelProps) {
               </aside>
               <details className="sk-club-chips" style={{ display: "block" }}>
                 <summary style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer", listStyle: "none", background: "#fff", borderRadius: 99, padding: "12px 16px", fontWeight: 900 }}>
-                  <span>🌸 I petali di Sakura{clubFilter ? ` · ${communityClubs.find(([id]) => id === clubFilter)?.[1] || ""}` : ""}</span><span aria-hidden="true">›</span>
+                  <span>🌸 I petali di Sakura{clubFilter ? ` · ${communityClubs.find(([id]) => id === clubFilter)?.[1] || ""}` : ""}</span><span aria-hidden="true" style={{ width: 42, height: 42, borderRadius: "50%", background: "#fce8ef", color: "#923653", display: "grid", placeItems: "center", fontSize: 28, fontWeight: 900, flex: "none" }}>›</span>
                 </summary>
                 <div role="group" aria-label="Sezioni dei petali" style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 10 }}>
                   <button type="button" aria-pressed={!clubFilter} onClick={() => setClubFilter("")}>Tutti i petali</button>
