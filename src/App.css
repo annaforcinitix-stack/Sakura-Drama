@@ -1847,3 +1847,6 @@ section.sk-community > .sk-club-chips { order: 5; }
   font-weight: 800;
   line-height: 1.35;
 }
+
+.sk-community-views { display:flex !important; }
+.sk-community-views button { flex:1 !important; font-weight:900 !important; font-size:.95rem !important; }
