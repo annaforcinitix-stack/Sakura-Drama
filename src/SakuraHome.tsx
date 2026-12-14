@@ -92,7 +92,6 @@ export function SakuraHome({ dramas, progress, excludedIds, loadEditorial, loadP
   onWatch, onMark, loading, onCatalog, onOpenDrama, picksOnly, children }: SakuraHomeProps) {
   const [selection, setSelection] = useState<EditorialPick[]>([]);
   const [providerNames, setProviderNames] = useState<Record<number, string[]>>({});
-  const [showAll, setShowAll] = useState(false);
   const rail = useRef<HTMLUListElement>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -202,10 +201,7 @@ export function SakuraHome({ dramas, progress, excludedIds, loadEditorial, loadP
       <section className="sk-home-shelf sk-home-recommendations" aria-labelledby="sk-home-picks">
         <header className="sk-home-shelf-head">
           <h2 id="sk-home-picks">Consigliati da Sakura</h2>
-          {!!picks.length && <button type="button" aria-expanded={showAll} aria-controls="sk-home-picks-list"
-            onClick={() => { setShowAll(!showAll); }}>
-            {showAll ? "Mostra carosello" : "Vedi tutte"}
-          </button>}
+          {!!picks.length && <button type="button" onClick={onCatalog}>Vedi tutte</button>}
         </header>
         {picks.length ? <>
           <ul id="sk-home-picks-list" ref={rail}
@@ -226,7 +222,6 @@ export function SakuraHome({ dramas, progress, excludedIds, loadEditorial, loadP
               </li>
             ))}
           </ul>
-          {showAll && <button type="button" className="sk-sec-link" onClick={onCatalog}>Esplora Drama →</button>}
         </> : <p className="sk-home-empty">{loading ? "Caricamento dei titoli…" : "Nessun titolo in evidenza al momento."}</p>}
       </section>
       {children}
