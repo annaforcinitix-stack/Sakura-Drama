@@ -94,7 +94,6 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
   const [selection, setSelection] = useState<EditorialPick[]>([]);
   const [providerNames, setProviderNames] = useState<Record<number, string[]>>({});
   const [showAll, setShowAll] = useState(false);
-  const [position, setPosition] = useState(0);
   const rail = useRef<HTMLUListElement>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -156,8 +155,14 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
   const spotlight = spotlightCandidates.find(({ drama }) => drama.id === spotlightId) ||
     spotlightCandidates[dailyIndex(today, spotlightCandidates.length, "sakura-spotlight")];
   const picks = useMemo(() => {
-    const pool = [...selection, ...cataloguePicks]
+    const recentFrom = new Date(today + "T00:00:00");
+    recentFrom.setDate(recentFrom.getDate() - 45);
+    const recentKey = recentFrom.toISOString().slice(0, 10);
+    const all = [...selection, ...cataloguePicks]
       .filter(({ drama }) => (picksOnly || drama.id !== spotlight?.drama.id) && !excludedIds.has(drama.id) && !progressIds.has(drama.id));
+    const recent = all.filter(({ drama }) => drama.firstAir && drama.firstAir >= recentKey)
+      .sort((a, b) => (b.drama.firstAir || "").localeCompare(a.drama.firstAir || ""));
+    const pool = recent.length >= 6 ? recent : [...recent, ...all.filter((item) => !recent.includes(item))];
     if (pool.length <= 6) return pool;
     const start = dailyIndex(today, Math.min(pool.length, 12), "sakura-picks");
     const rotated = Array.from({ length: pool.length }, (_, offset) => pool[(start + offset) % pool.length]);
@@ -204,9 +209,9 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
 
       <section className="sk-home-shelf" aria-labelledby="sk-home-picks">
         <header className="sk-home-shelf-head">
-          <h2 id="sk-home-picks">Scelte Sakura</h2>
+          <h2 id="sk-home-picks">Appena sbocciati 🌸</h2>
           {!!picks.length && <button type="button" aria-expanded={showAll} aria-controls="sk-home-picks-list"
-            onClick={() => { setShowAll(!showAll); setPosition(0); rail.current?.scrollTo(0, 0); }}>
+            onClick={() => { setShowAll(!showAll); }}>
             {showAll ? "Mostra carosello" : "Vedi tutte"}
           </button>}
         </header>
@@ -216,12 +221,8 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
         </div>
         {picks.length ? <>
           <ul id="sk-home-picks-list" ref={rail}
-            className={showAll ? "sk-home-picks-grid" : "sk-home-rail sk-drama-rail sk-home-picks"}
-            onScroll={(event) => {
-              const { scrollLeft, scrollWidth, clientWidth } = event.currentTarget;
-              const range = scrollWidth - clientWidth;
-              setPosition(range > 0 ? Math.round(scrollLeft / range * (picks.length - 1)) : 0);
-            }}>
+            className="sk-home-picks-grid"
+>
             {picks.map(({ drama, reason }) => (
               <li key={drama.id}>
                 <button type="button" className="sk-home-poster" onClick={() => onOpenDrama(drama)}>
@@ -238,13 +239,6 @@ export function SakuraHome({ dramas, progress, saved, actorWorks, excludedIds, l
               </li>
             ))}
           </ul>
-          {!showAll && picks.length > 1 && <div className="sk-home-pick-dots" role="group" aria-label="Posizione nel carosello">
-            {picks.map(({ drama }, index) => <button key={drama.id} type="button" aria-label={`Posizione ${index + 1} di ${picks.length}`}
-              aria-pressed={position === index} onClick={() => {
-                const list = rail.current;
-                if (list) list.scrollLeft = (list.scrollWidth - list.clientWidth) * index / (picks.length - 1);
-              }} />)}
-          </div>}
           {showAll && <button type="button" className="sk-sec-link" onClick={onCatalog}>Esplora Drama →</button>}
         </> : <p className="sk-home-empty">{loading ? "Caricamento dei titoli…" : "Nessun titolo in evidenza al momento."}</p>}
       </section>
