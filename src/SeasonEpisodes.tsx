@@ -91,7 +91,7 @@ export function SeasonEpisodes({ id, fallback, watched, watchedSpecials, loadSea
               aria-label={`Episodio ${number}${seen ? ", visto" : ""}`}
               aria-pressed={detail?.episode_number === number}
               data-seen={seen} data-next={next?.episode_number === number}
-              disabled={isFuture(episode)} onClick={() => setSelectedEpisode(number)}>
+              disabled={isFuture(episode) && !seen} onClick={() => setSelectedEpisode(number)}>
               {seen ? "✓ " : ""}{number}
             </button></li>;
           })}
@@ -102,12 +102,12 @@ export function SeasonEpisodes({ id, fallback, watched, watchedSpecials, loadSea
             detail.runtime ? `${detail.runtime} min` : ""].filter(Boolean).join(" · ") || "Data e durata non disponibili"}</p>
           {(canMap || special) && <div className="sk-season-actions">
             <button type="button" className="sk-add-pill" aria-pressed={isSeen(detail.episode_number)}
-              disabled={isFuture(detail)} onClick={() => {
+              disabled={isFuture(detail) && !isSeen(detail.episode_number)} onClick={() => {
                 const index = special ? detail.episode_number : offset + detail.episode_number;
                 setSelectedEpisode(detail.episode_number);
                 (special ? onToggleSpecial : onToggle)(index);
                 setLast({ index, special, seen: !isSeen(detail.episode_number) });
-              }}>{isFuture(detail) ? "In arrivo" : isSeen(detail.episode_number) ? "Segna come non visto" : "Segna visto"}</button>
+              }}>{isSeen(detail.episode_number) ? "Segna come non visto" : isFuture(detail) ? "In arrivo" : "Segna visto"}</button>
             {canMap && <button type="button" className="sk-sec-link" onClick={() => onDiscuss(offset + detail.episode_number)}>Commenti</button>}
           </div>}
         </div>}
