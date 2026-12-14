@@ -1885,3 +1885,5 @@ body { background-image: linear-gradient(rgba(247,201,218,.72), rgba(232,160,191
 .sk-home-app.sk-app { background: linear-gradient(rgba(255,240,246,.78), rgba(247,201,218,.82)), url(/sakura-community.webp) center / cover fixed !important; }
 .sk-home-shelf { background: transparent !important; }
 .sk-home-more .sk-home-link { background: transparent !important; background-image: none !important; }
+
+.sk-home-link-title { color: #54213f !important; }
