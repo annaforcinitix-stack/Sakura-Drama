@@ -811,3 +811,5 @@
 .sk-news-list .sk-news-featured .sk-news-art { aspect-ratio: 2 / 3; max-height: none; border-radius: 14px; }
 .sk-news-list .sk-news-featured .sk-news-copy { padding: 0; }
 .sk-news-actions { display: grid; }
+
+.sk-news-actions .sk-sec-link { min-height: 36px; padding: 4px 8px; font-size: .8rem; }
