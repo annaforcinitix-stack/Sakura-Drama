@@ -7,7 +7,7 @@ import type { TmdbTvItem } from "./catalogData";
 import { SakuraIntro } from "./SakuraIntro";
 import { SakuraNews } from "./SakuraNews";
 import { SakuraOst } from "./SakuraOst";
-import { SakuraIcon, SakuraHome, SakuraMasthead } from "./SakuraHome";
+import { SakuraFlower, SakuraIcon, SakuraHome, SakuraMasthead } from "./SakuraHome";
 import { useAppPreferences } from "./appPreferences";
 import { useInstallApp } from "./useInstallApp";
 import { createDbFetch } from "./firebaseClient";
@@ -499,14 +499,22 @@ function App() {
           onWatch={() => navigate("Watch")} onMark={(drama, episode) => updateEpisode(drama, episode, true)}
           loading={loading} onCatalog={() => navigate("Discover")} onOpenDrama={openDrama}>
           <div className="sk-home-more" role="group" aria-label="Altre sezioni Sakura">
-            <button type="button" className="sk-sec-link" onClick={() => navigate("Community")}>
-              <span className="sk-home-more-icon"><SakuraIcon name="community" /></span>
-              <span>Community</span>
+            <button type="button" className="sk-home-destination" onClick={() => navigate("Community")}>
+              <img className="sk-home-destination-cover" src="/community-banner.jpg" alt="" width="900" height="300" />
               {newPosts > 0 && <span className="sk-new-badge">{newPosts} {newPosts === 1 ? "nuovo post" : "nuovi post"}</span>}
+              <span className="sk-home-destination-copy">
+                <strong><SakuraFlower />Sakura Community</strong>
+                <span>Condividi la tua passione</span>
+                <b>Entra nella community <span aria-hidden="true">→</span></b>
+              </span>
             </button>
-            <button type="button" className="sk-sec-link" onClick={() => navigate("Ost")}>
-              <span className="sk-home-more-icon"><SakuraIcon name="ost" /></span>
-              <span>Colonne sonore</span>
+            <button type="button" className="sk-home-destination sk-home-destination-ost" onClick={() => navigate("Ost")}>
+              <img className="sk-home-destination-cover" src="/ost-banner.jpg" alt="" width="900" height="300" />
+              <span className="sk-home-destination-copy">
+                <strong><SakuraIcon name="ost" />Colonne sonore</strong>
+                <span>Rivivi le emozioni dei drama</span>
+                <b>Esplora le OST <span aria-hidden="true">→</span></b>
+              </span>
             </button>
           </div>
         </SakuraHome>
