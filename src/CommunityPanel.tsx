@@ -49,10 +49,18 @@ export function CommunityPanel(props: CommunityPanelProps) {
             <section aria-label="Le nostre amiche" style={{ order: 4 }}>
               <h2 style={{ margin: "4px 2px 8px", fontSize: "1.05rem", textAlign: "center" }}>💗 Le nostre amiche</h2>
               <div style={{ display: "flex", gap: 18, justifyContent: "center", padding: "2px 2px 8px" }}>
-                {[...communityUsers].filter((fan: any) => fan.uid !== user.uid).sort((a: any, b: any) => {
-                  const rank = (nick: string) => nick.toLowerCase().startsWith("meli") ? 0 : nick.toLowerCase().startsWith("yuri") ? 1 : 2;
-                  return rank(a.nick) - rank(b.nick) || a.nick.localeCompare(b.nick);
-                }).filter((fan: any, index: number, list: any[]) => index < 2 || fan === list[list.length - 1]).slice(0, 3).map((fan: any) => (
+                {(() => {
+                  const byUid = new Map<any, any>(communityUsers.map((fan: any) => [fan.uid, fan]));
+                  communityPosts.forEach((post: any) => {
+                    if (post.authorUid && !byUid.has(post.authorUid)) byUid.set(post.authorUid, { uid: post.authorUid, nick: post.authorNick || post.nick || "Nuova amica", avatar: post.authorAvatar || "" });
+                  });
+                  const fans = [...byUid.values()].filter((fan: any) => fan.uid !== user.uid);
+                  const meli = fans.find((fan: any) => fan.nick.toLowerCase().startsWith("meli"));
+                  const yuri = fans.find((fan: any) => fan.nick.toLowerCase().startsWith("yuri"));
+                  const recentUid = [...communityPosts].sort((a: any, b: any) => b.createdAt - a.createdAt).find((post: any) => post.authorUid && post.authorUid !== user.uid && post.authorUid !== meli?.uid && post.authorUid !== yuri?.uid)?.authorUid;
+                  const newest = fans.find((fan: any) => fan.uid === recentUid) || fans.filter((fan: any) => fan !== meli && fan !== yuri).sort((a: any, b: any) => a.nick.localeCompare(b.nick))[0];
+                  return [meli, yuri, newest].filter(Boolean);
+                })().map((fan: any) => (
                   <button key={fan.uid} type="button" onClick={() => setViewingProfile(fan)}
                     style={{ background: "none", border: 0, display: "grid", justifyItems: "center", gap: 5, minWidth: 64, cursor: "pointer", color: "inherit", font: "inherit" }}>
                     <span style={{ width: 60, height: 60, borderRadius: "50%", overflow: "hidden", display: "grid", placeItems: "center", background: "#fce8ef", border: "3px solid #f3a8c3", fontWeight: 900, color: "#923653", fontSize: "1.2rem" }}>
