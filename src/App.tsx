@@ -487,10 +487,13 @@ function App() {
           loading={loading} onCatalog={() => navigate("Discover")} onOpenDrama={openDrama}>
           <div className="sk-home-more" role="group" aria-label="Altre sezioni Sakura">
             <button type="button" className="sk-sec-link" onClick={() => navigate("Community")}>
-              <span aria-hidden="true">🌸</span> Community{newPosts > 0 && <span className="sk-new-badge">{newPosts} {newPosts === 1 ? "nuovo post" : "nuovi post"}</span>}
+              <span className="sk-home-more-icon" aria-hidden="true">🌸</span>
+              <span>Community</span>
+              {newPosts > 0 && <span className="sk-new-badge">{newPosts} {newPosts === 1 ? "nuovo post" : "nuovi post"}</span>}
             </button>
             <button type="button" className="sk-sec-link" onClick={() => navigate("Ost")}>
-              <span aria-hidden="true">🎧</span> Colonne sonore
+              <span className="sk-home-more-icon" aria-hidden="true">🎧</span>
+              <span>Colonne sonore</span>
             </button>
           </div>
         </SakuraHome>

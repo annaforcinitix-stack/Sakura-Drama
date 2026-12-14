@@ -1780,15 +1780,15 @@ section.sk-community {
 }
 
 /* Punto 1: Community e OST grandi */
-.sk-home-more { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.sk-home-more { margin-top: 28px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .sk-home-more .sk-sec-link {
+  min-inline-size: 0; white-space: normal; overflow-wrap: anywhere;
   min-height: 96px; font-size: 1.15rem; font-weight: 800; border-radius: 24px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
   background: linear-gradient(150deg, rgba(255,255,255,.82), rgba(243,203,217,.55));
   border: 1px solid rgba(255,255,255,.9); box-shadow: 0 14px 30px rgba(93,37,71,.16), inset 0 1px 0 #fff;
   backdrop-filter: blur(12px) saturate(1.4); -webkit-backdrop-filter: blur(12px) saturate(1.4);
 }
-.sk-home-more .sk-sec-link span { font-size: 2rem; }
 
 /* Tutti i 6 punti */
 .sk-home-install { margin-top: 18px; padding: 16px; text-align: center; }
@@ -1813,7 +1813,7 @@ section.sk-community {
 /* Community e Colonne sonore più evidenti */
 .sk-home-more { gap: 16px; margin-top: 32px; }
 .sk-home-more .sk-sec-link { min-height: 132px !important; padding: 22px 10px !important; font-size: 1.18rem !important; border-width: 2px !important; box-shadow: 0 14px 30px rgb(93 37 71 / 18%) !important; }
-.sk-home-more .sk-sec-link span { font-size: 2.7rem !important; }
+.sk-home-more .sk-home-more-icon { font-size: 2.7rem; }
 
 /* Community: ordine giusto, prima testata poi post */
 section.sk-community > * { order: 5; }
@@ -1837,4 +1837,13 @@ section.sk-community > .sk-club-chips { order: 5; }
 .sk-story-ring img { border-radius: 50%; }
 .sk-story-plus { right: -4px; bottom: -4px; z-index: 2; }
 
-.sk-new-badge { background:#e63973; color:#fff; border-radius:99px; padding:2px 10px; font-size:.72rem; font-weight:800; margin-left:8px; }
+.sk-new-badge {
+  max-inline-size: 100%;
+  border-radius: 99px;
+  padding: 2px 8px;
+  background: #923653;
+  color: #fff;
+  font-size: .75rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
