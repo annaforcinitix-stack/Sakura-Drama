@@ -1862,3 +1862,6 @@ section.sk-community { position: relative; }
 
 .sk-home-more .sk-home-banner { min-height: 185px !important; align-items: center !important; justify-content: center !important; text-align: center !important; }
 .sk-home-banner-title { font-size: 2rem; }
+
+.sk-home-more .sk-home-banner { border-radius: 0 !important; box-shadow: none !important; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent); }
+.sk-home-banner-title { font-weight: 500; letter-spacing: .02em; }
