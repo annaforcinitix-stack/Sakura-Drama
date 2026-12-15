@@ -69,3 +69,27 @@ export function pickReason(drama: { id: number; score?: string; voteCount?: numb
   const reason = options[hashString(`reason:${drama.id}`) % options.length];
   return details ? `${details}. ${reason}` : reason;
 }
+
+const italianDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome" });
+
+export function sakuraDay(now = new Date()) {
+  return Math.floor(Date.parse(italianDate.format(now)) / 86400000);
+}
+
+export function completedIds(
+  publicDramas: { id: number; episodes: number }[],
+  tracker: Record<number, { watched: number }>,
+) {
+  return publicDramas.filter(d => d.episodes > 0 && tracker[d.id]?.watched >= d.episodes)
+    .map(d => d.id);
+}
+
+// A stable permutation lets every viewer advance by three, even across a partial last group.
+export function sakuraPicks<T extends { id: number }>(dramas: T[], day: number): T[] {
+  const unique = new Map(dramas.filter(d => d && Number.isSafeInteger(d.id) && d.id > 0)
+    .map(d => [d.id, d]));
+  const pool = [...unique.values()].sort((a, b) =>
+    hashString("sakura:" + a.id) - hashString("sakura:" + b.id) || a.id - b.id);
+  if (pool.length <= 3) return pool;
+  return [0, 1, 2].map(offset => pool[(day * 3 + offset) % pool.length]);
+}

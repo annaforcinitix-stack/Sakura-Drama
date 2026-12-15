@@ -1,3 +1,5 @@
+import { isOwner } from "./Tagging";
+import { completedIds } from "./recommendationRules";
 import { useState, useEffect, useMemo, useRef } from "react";
 import "./App.css";
 import "./SakuraPhase4.css";
@@ -14,7 +16,7 @@ import { createDbFetch } from "./firebaseClient";
 import { useProfileState } from "./useProfileState";
 import { useAuthForm } from "./useAuthForm";
 import { useListsTracker } from "./useListsTracker";
-import { useProfileSync } from "./useProfileSync";
+import { visibleDramas, useProfileSync } from "./useProfileSync";
 import { useCommunityState } from "./useCommunityState";
 import { useCommunityActions } from "./useCommunityActions";
 import { useAccountActions } from "./useAccountActions";
@@ -34,7 +36,7 @@ import { ActorPanel } from "./ActorPanel";
 import { AppOverlays } from "./AppOverlays";
 import { SocialModalsPanel } from "./SocialModalsPanel";
 import { StorySettingsPanel } from "./StorySettingsPanel";
-import type { UserAcc } from "./appTypes";
+import type { Drama, UserAcc } from "./appTypes";
 
 const TMDB_KEY = "aa42ad4e52389dea86cb075582175d0d";
 const FB_KEY = "AIzaSyAHtuJf_D12AycygcMEcoQcKvpYF89nPFA";
@@ -345,6 +347,19 @@ function App() {
       try { localStorage.setItem("sakura:posts-seen", String(latest)); } catch { /* ignore */ }
     }
   }, [nav, communityPosts]);
+  const sakuraCollection = useMemo<Drama[]>(() => {
+    if (!user || !profileReady) return [];
+    if (isOwner(user.nick)) {
+      const titles = visibleDramas(myDramas, tracker, secretFolders, isPrivateProfile);
+      const ids = new Set(completedIds(titles, tracker));
+      return titles.filter(d => ids.has(d.id));
+    }
+    const owners = communityUsers.filter(fan => typeof fan.nick === "string" && isOwner(fan.nick) && Array.isArray(fan.sakuraPickIds));
+    const owner = owners.length === 1 ? owners[0] : null;
+    if (!owner || owner.isPrivate || !Array.isArray(owner.myDramas)) return [];
+    const ids = new Set(owner.sakuraPickIds);
+    return owner.myDramas.filter((d: Drama) => d && ids.has(d.id));
+  }, [user, profileReady, myDramas, tracker, secretFolders, isPrivateProfile, communityUsers]);
   if (!user) {
     return (
       <main className="sk-app" style={{
@@ -491,11 +506,8 @@ function App() {
         onReminders={openReminders} unreadReminders={(personal.reminders.seasons ? reminderInbox.unread : 0) + personal.unread + unreadReplies.length + newPosts + newFans.length} />
 
       {nav === "Home" && (
-        <SakuraHome picksOnly dramas={myDramas.filter((drama) => drama.episodes > 0 && getP(drama.id).watched >= drama.episodes)} progress={continueWatching}
-          saved={myDramas.filter((drama) => getP(drama.id).watchlist)} actorWorks={personal.actorWorks}
-          excludedIds={new Set<number>()}
-          loadEditorial={catalogApi.editorialDrama} loadMood={catalogApi.moodDramas} loadProviders={catalogApi.italianProviders}
-          onSave={(drama) => { saveDrama(drama); setP(drama.id, { watchlist: true }); }}
+        <SakuraHome dramas={sakuraCollection} progress={continueWatching}
+          loadProviders={catalogApi.italianProviders}
           onWatch={() => navigate("Watch")} onMark={(drama, episode) => updateEpisode(drama, episode, true)}
           loading={loading} onCatalog={() => navigate("Discover")} onOpenDrama={openDrama}>
           <div className="sk-home-more" role="group" aria-label="Altre sezioni Sakura">
