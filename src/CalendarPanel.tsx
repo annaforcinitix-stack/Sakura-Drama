@@ -9,12 +9,11 @@ type CalendarPanelProps = {
   setSelectedCalDay: Dispatch<SetStateAction<number>>;
   calendarFollowedOnly: boolean;
   setCalendarFollowedOnly: Dispatch<SetStateAction<boolean>>;
-  calDays: CalendarDay[];
+  calDays: (CalendarDay & { shows: Drama[] })[];
   selectedCalDay: number;
   dayShows: Drama[];
   scheduleStatus: string;
   openDrama: (drama: Drama) => Promise<void>;
-  upcoming: Drama[];
 };
 
 export function CalendarPanel({
@@ -22,11 +21,12 @@ export function CalendarPanel({
   setCalendarFollowedOnly, calDays, selectedCalDay, dayShows, scheduleStatus,
   openDrama,
 }: CalendarPanelProps) {
+  const nextRelease = calDays.find((day) => day.idx > selectedCalDay && day.shows.length > 0);
   return (
     <>
           <header className="sk-catalog-heading sk-secondary-heading">
             <SakuraIcon name="bell" />
-            <div><h1>Calendario delle uscite</h1><p>Programmazione e debutti · {activeCalObj.dayLabel}</p></div>
+            <div><h2>Calendario delle uscite</h2><p>{activeCalObj.dayLabel} · Fonte TMDb</p></div>
           </header>
 
           <button type="button" className="sk-add-pill" aria-pressed={calendarFollowedOnly}
@@ -34,8 +34,10 @@ export function CalendarPanel({
           <div className="sk-calendar-days" role="group" aria-label="Giorno di programmazione">
             {calDays.map((c) => (
               <button type="button" key={c.iso} aria-pressed={c.idx === selectedCalDay}
+                aria-label={`${c.dayLabel}${c.shows.length ? `, ${c.shows.length} ${c.shows.length === 1 ? "uscita" : "uscite"}` : ""}`}
                 onClick={() => setSelectedCalDay(c.idx)}>
-                <strong>{c.dayName}</strong><span>{c.dayLabel}</span>
+                <span>{c.idx === 0 ? "Oggi" : c.dayName.slice(0, 3).toLowerCase()}</span><strong>{Number(c.iso.slice(-2))}</strong>
+                <span className="sk-calendar-day-dot" data-has-shows={c.shows.length > 0 || undefined} aria-hidden="true" />
               </button>
             ))}
           </div>
@@ -45,7 +47,15 @@ export function CalendarPanel({
               <div style={{ textAlign: "center", padding: "18px 8px" }}>
                 {scheduleStatus === "loading" && <p className="sk-muted" role="status">Caricamento del calendario…</p>}
                 {scheduleStatus === "error" && <p className="sk-muted" role="alert">Impossibile caricare il calendario.</p>}
-                {scheduleStatus === "ready" && <p className="sk-muted">Nessuna uscita programmata per {activeCalObj.dayName.toLowerCase()}.</p>}
+                {scheduleStatus === "ready" && <>
+                  <p className="sk-muted">{calendarFollowedOnly ? "Nessuna uscita tra i seguiti" : "Nessuna uscita programmata"} per {activeCalObj.dayName.toLowerCase()}.</p>
+                  <div className="sk-calendar-empty-actions">
+                    {nextRelease && <button type="button" className="sk-add-pill"
+                      onClick={() => setSelectedCalDay(nextRelease.idx)}>Vai alla prossima uscita</button>}
+                    {calendarFollowedOnly && <button type="button" className="sk-sec-link"
+                      onClick={() => setCalendarFollowedOnly(false)}>Mostra tutte le uscite</button>}
+                  </div>
+                </>}
               </div>
             ) : (
               dayShows.map((d, idx) => (
@@ -70,12 +80,12 @@ export function CalendarPanel({
                   <div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
                     {d.image && <img src={d.image} alt="" loading="lazy" decoding="async" style={{ width: "44px", height: "62px", borderRadius: "10px", objectFit: "cover", flexShrink: 0 }} />}
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: "0.7rem", fontWeight: 800, color: "#e63973" }}>{d.country} · {d.nextAirDate || activeCalObj.iso}</div>
+                      <div style={{ fontSize: "0.7rem", fontWeight: 800, color: "#e63973" }}>{d.country}</div>
                       <strong style={{ display: "block", fontSize: "0.88rem", color: "#1f171b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{d.title}</strong>
                     </div>
                   </div>
                   <span style={{ background: "#fdf6f8", border: "1px solid #efd0dc", color: "#8c1d40", padding: "5px 10px", borderRadius: "99px", fontSize: "0.72rem", fontWeight: 800, flexShrink: 0 }}>
-                    {d.nextEpNum ? `Episodio ${d.nextEpNum}` : d.firstAir === activeCalObj.iso ? "Debutto" : "In onda"}
+                    {d.firstAir === activeCalObj.iso ? "Debutto" : d.nextEpNum ? `Episodio ${d.nextEpNum}` : "In onda"}
                   </span>
                 </button>
               ))
