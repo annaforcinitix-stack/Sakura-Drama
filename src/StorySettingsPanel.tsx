@@ -1,10 +1,11 @@
 import { CollectionBackup } from "./CollectionBackup";
+import { TaggedText } from "./Tagging";
 import { platforms } from "./catalogData";
 
 type StorySettingsPanelProps = Record<string, any>;
 
 export function StorySettingsPanel(props: StorySettingsPanelProps) {
-  const { authEmail, authMode, authMsg, authNick, authPass, automaticReviewTranslation, canInstallApp, confirmAction, deleteAccount, folders, getP, handleAuth, handleResetPassword, installApp, lastProfileSync, listStyle, logoutUser, myDramas, online, openDrama, personal, preferredPlatforms, profileReady, profileSyncState, reactToStory, reading, restoreCollection, secretFolders, setAuthEmail, setAuthMode, setAuthNick, setAuthPass, setAutomaticReviewTranslation, setMyDramas, setProfileSyncRetry, setReading, setRevealedIds, setShowImport, setShowPass, setShowPrivacy, setShowSettings, setSpoilerPreference, setTheme, setTitleLanguage, setTracker, setViewingStory, showPass, showSettings, spoilerPreferenceKey, strictSpoilers, theme, titleLanguage, toStart, togglePreferredPlatform, tracker, user, viewingStory, watchedFilms } = props;
+  const { authEmail, authMode, authMsg, authNick, authPass, automaticReviewTranslation, canInstallApp, confirmAction, deleteAccount, folders, getP, handleAuth, handleResetPassword, installApp, lastProfileSync, listStyle, logoutUser, myDramas, online, openDrama, personal, preferredPlatforms, profileReady, profileSyncState, reactToStory, reading, restoreCollection, secretFolders, setAuthEmail, setAuthMode, setAuthNick, setAuthPass, setAutomaticReviewTranslation, setMyDramas, setProfileSyncRetry, setReading, setRevealedIds, setShowImport, setShowPass, setShowPrivacy, setShowSettings, setSpoilerPreference, setTheme, setTitleLanguage, setTracker, setViewingStory, showPass, showSettings, spoilerPreferenceKey, strictSpoilers, theme, titleLanguage, toStart, togglePreferredPlatform, tracker, user, viewingStory, watchedFilms, communityUsers = [], setViewingProfile } = props;
   return (
     <>
       {viewingStory && (
@@ -51,7 +52,7 @@ export function StorySettingsPanel(props: StorySettingsPanelProps) {
                 {viewingStory.story.dramaTitle}
               </div>
               <p style={{ fontSize: "1.02rem", fontWeight: 700, color: "#ffffff", maxWidth: "300px", margin: "0 auto" }}>
-                "{viewingStory.story.caption}"
+                "<TaggedText text={viewingStory.story.caption} users={communityUsers} onOpenProfile={setViewingProfile ? (fan: any) => { setViewingStory(null); setViewingProfile(fan); } : undefined} />"
               </p>
             </div>
 
