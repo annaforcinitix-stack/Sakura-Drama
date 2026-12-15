@@ -38,6 +38,7 @@ type ListsPanelProps = {
   selectedListTitles: number[];
   setSelectedListTitles: Dispatch<SetStateAction<number[]>>;
   openDrama: (drama: Drama) => Promise<void>;
+  setP: (id: number, patch: any) => void;
 };
 
 export function ListsPanel({
@@ -45,9 +46,9 @@ export function ListsPanel({
   inFolder, secretFolders, listStyle, setListStyle, setActiveFolder,
   setListSearch, setEditLists, navigate, addFolder, renameFolder, deleteFolder,
   mergeFolders, emptyPersonalLists, toggleSeasonReminders, folderDramas,
-  pickRandomDrama, shareFolderList, editLists, listSearch, newFolder,
-  setNewFolder, createFolder, toggleSecretFolder, getP, toggleFolder,
-  selectedListTitles, setSelectedListTitles, openDrama,
+  pickRandomDrama, shareFolderList, editLists, listSearch,
+  toggleSecretFolder, getP, toggleFolder,
+  openDrama, setP,
 }: ListsPanelProps) {
   return (
     <>
@@ -102,12 +103,9 @@ export function ListsPanel({
             )}
           </div>
 
-          {editLists && (
+          {editLists && folders.includes(activeFolder) && (
             <div className="sk-card">
-              <div style={{ display: "flex", gap: "8px", marginBottom: folders.includes(activeFolder) ? "12px" : "0" }}>
-                <input style={{ flex: 1, background: "#fdf6f8", color: "#1f171b", border: "1px solid #efd0dc", borderRadius: "99px", padding: "8px 14px", fontSize: "0.84rem", outline: "none" }} placeholder="Nuova lista personale..." value={newFolder} onChange={(e) => setNewFolder(e.target.value)} />
-                <button className="sk-add-pill" onClick={createFolder}>+ Crea</button>
-              </div>
+              
               {folders.includes(activeFolder) && (
                 <>
                   <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
@@ -136,20 +134,6 @@ export function ListsPanel({
             </div>
           )}
 
-          {editLists && folders.includes(activeFolder) && folderDramas.length > 0 && (
-            <section className="sk-card sk-list-bulk" aria-label="Rimozione multipla">
-              <button type="button" className="sk-sec-link" disabled={!selectedListTitles.length}
-                onClick={() => void emptyPersonalLists(activeFolder, selectedListTitles)}>
-                Rimuovi selezionati ({selectedListTitles.length})
-              </button>
-              {folderDramas.map((drama) => <label key={drama.id}>
-                <input type="checkbox" checked={selectedListTitles.includes(drama.id)} onChange={(event) => {
-                  const { checked } = event.target;
-                  setSelectedListTitles((current) => checked ? [...current, drama.id] : current.filter((id) => id !== drama.id));
-                }} /> {drama.title}
-              </label>)}
-            </section>
-          )}
           {folderDramas.length === 0 ? (
             <div className="sk-card" style={{ textAlign: "center", padding: "28px 16px" }}>
               <p className="sk-muted">Nessun titolo trovato in questa raccolta.</p>
@@ -164,6 +148,7 @@ export function ListsPanel({
                     <div className="sk-grid-item">
                       {d.image ? <img src={d.image} alt={d.title} /> : <div style={{ aspectRatio: "2/3", background: "#fce8ef", borderRadius: "12px", display: "flex", alignItems: "center", justifyContent: "center", padding: "8px", textAlign: "center", fontSize: "0.75rem" }}>{d.title}</div>}
                       <span className="sk-grid-badge">{badge}</span>
+                      {editLists && <button type="button" aria-label={`Togli ${d.title} da questa lista`} onClick={(event) => { event.stopPropagation(); if (folders.includes(activeFolder)) toggleFolder(d.id, activeFolder); else if (activeFolder === "Da guardare") setP(d.id, { watchlist: false }); else if (activeFolder === "Preferiti") setP(d.id, { favorite: false }); else if (activeFolder === "In pausa") setP(d.id, { paused: false }); else if (activeFolder === "Abbandonati") setP(d.id, { abandoned: false }); else setP(d.id, { watched: 0, watchedList: [], watchlist: false, paused: false, abandoned: false }); }} style={{ position: "absolute", top: 6, right: 6, width: 34, height: 34, borderRadius: "50%", border: "2px solid #fff", background: "#dc2626", color: "#fff", fontWeight: 900, fontSize: "1rem", cursor: "pointer", zIndex: 2 }}>✕</button>}
                     </div>
                     <div className="sk-grid-title">{d.title}</div>
                   </div>
