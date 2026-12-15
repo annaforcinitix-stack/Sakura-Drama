@@ -23,7 +23,7 @@ type RemindersPanelProps = {
 
 export function RemindersPanel({
   personal,
-  communityFeedStatus, communityReplies, communityPosts, communityUsers, newFanUids = [], userUid, replyReadIds,
+  communityFeedStatus, communityReplies, communityPosts, communityUsers, userUid, replyReadIds,
   openCommunityReply,
 }: RemindersPanelProps) {
   return (
