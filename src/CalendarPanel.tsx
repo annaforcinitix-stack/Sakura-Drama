@@ -78,7 +78,7 @@ export function CalendarPanel({
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0 }}>
-                    {d.image && <img src={d.image} alt="" loading="lazy" decoding="async" style={{ width: "44px", height: "62px", borderRadius: "10px", objectFit: "cover", flexShrink: 0 }} />}
+                    {d.image && <img src={d.image} alt="" loading="lazy" decoding="async" style={{ width: "64px", height: "92px", borderRadius: "10px", objectFit: "cover", flexShrink: 0 }} />}
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontSize: "0.7rem", fontWeight: 800, color: "#e63973" }}>{d.country}</div>
                       <strong style={{ display: "block", fontSize: "0.88rem", color: "#1f171b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{d.title}</strong>
