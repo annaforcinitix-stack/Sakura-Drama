@@ -83,6 +83,7 @@ export type CommunityPost = {
   imageUrl: string;
   spoiler?: boolean;
   kind?: "review";
+  weeklyQuestion?: string;
   club?: string;
   poll?: { options: string[] };
   pollVotes?: Record<string, number>;

@@ -33,7 +33,7 @@ export function useCommunityActions({
     setReportTarget, setCommunityNotice, preferences,
     communityReplyTarget, setCommunityReplyTarget, communityFetch, communityHeader,
     communityUsers, setCommunityUsers, communityPosts, setCommunityPosts, setCommunityFeedStatus,
-    communityPostText, setCommunityPostText, setComposerOpen,
+    weeklyQuestion, setWeeklyQuestion, communityPostText, setCommunityPostText, setComposerOpen,
     clubDraft, setClubDraft, pollDraft, setPollDraft,
     reviewDraft, setReviewDraft, postDramaId, setPostDramaId,
     communityPostImage, setCommunityPostImage, setCommunityPostLoading,
@@ -458,6 +458,7 @@ const publishCommunityPost = async () => {
   nick: user.nick,
   avatar: avatar || user.avatar || "",
   text,
+  ...(weeklyQuestion && !reviewDraft ? { weeklyQuestion } : {}),
   ...(reviewDraft ? { kind: "review" } : {}),
   ...(communityClubs.some(([id]) => id === clubDraft) ? { club: clubDraft } : {}),
   ...(options ? { poll: { options } } : {}),
@@ -476,6 +477,7 @@ const publishCommunityPost = async () => {
 
     if (!response.ok) throw new Error("Pubblicazione non riuscita.");
 
+    setWeeklyQuestion("");
     setCommunityPostText("");
     setReviewDraft(undefined);
     setPollDraft(undefined);

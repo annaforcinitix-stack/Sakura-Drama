@@ -56,7 +56,7 @@ section.sk-community.sf {
   background: #651338; color: white; border-radius: 16px;
 }
 .sf .sk-community-story-strip { padding: 0; gap: 7px; scrollbar-width: none; }
-.sf .sk-community-own-story, .sf .sk-community-story-strip > button { flex: 0 0 clamp(68px,calc(25% - 5.25px),118px); }
+.sf .sk-community-story-strip > button { flex: 0 0 clamp(68px,calc(25% - 5.25px),118px); }
 .sf .sk-community-story {
   width: 100%; aspect-ratio: .79; border-radius: 12px;
   position: relative; overflow: hidden;
@@ -75,7 +75,6 @@ section.sk-community.sf {
   font-size: .82rem; font-weight: 700;
 }
 .sf .sk-community-story[data-seen=true] { opacity: .73; }
-.sf .sk-community-story-edit { top: 3px; right: 3px; width: 32px; height: 32px; }
 .sf .sf-tabs { margin: 6px 0 0; border-bottom: 1px solid var(--line); }
 .sf .sf-tabs button[aria-pressed=true] {
   font: italic 1.18rem Georgia,serif;
@@ -106,22 +105,19 @@ section.sk-community.sf {
 .sf .sk-community-post-actions button[aria-pressed=true] svg { fill: currentColor; }
 .sf-caption { margin: 9px 4px 3px; white-space: pre-wrap; font: italic 1.09rem/1.4 Georgia,serif; color: var(--ink); }
 .sf-week {
-  position: relative; margin: 12px 0 0; text-align: left;
+  position: relative; margin: 0; text-align: left; border-radius: 14px;
   background: linear-gradient(90deg,#fbe5eb 55%,#fbe5eb92),url('/sakura-community.webp') right top / cover;
-  padding: 10px 38px 10px 12px; color: #701538; border: 0;
-  font: italic 1.08rem/1.25 Georgia,serif; cursor: pointer;
+  padding: 10px 25px 10px 12px; color: #701538; border: 0;
+  font: italic 1rem/1.25 Georgia,serif; cursor: pointer;
 }
 .sf-week small { display: block; font: 700 .68rem/1.7 system-ui; text-transform: uppercase; letter-spacing: .1em; }
 .sf-week::after { content: "→"; position: absolute; top: 50%; right: 11px; transform: translateY(-50%); }
-.sf .sk-community-story-ring[data-create=true] { background: #5a123759; }
-.sf .sk-community-story-strip[data-alone=true] .sk-community-own-story { flex: 1; }
-.sf [data-alone=true] .sk-community-story {
-  aspect-ratio: auto; height: 52px; background-position: center 42%;
-  display: flex; align-items: center; justify-content: center;
-}
-.sf [data-alone=true] .sk-community-story-ring { padding-right: 86px; font-size: 1.65rem; }
-.sf [data-alone=true] .sk-community-story > span:last-child {
-  position: relative; background: none; padding: 0 0 0 16px; text-shadow: 0 1px 3px #371024;
-}
 .sf .sk-community-post-menu > button.sk-sec-link { background: none; border: 0; color: var(--ink); }
 .sf .sk-community-post .sk-muted { margin-bottom: 0; font-weight: 500; }
+.sf-top { display: grid; grid-template-columns: 76px 1fr; gap: 10px; align-items: center; }
+.sf-own { position: relative; }
+.sf-own button { width: 100%; padding: 0; background: transparent; border: 0; color: var(--ink); font: inherit; font-size: .75rem; font-weight: 700; cursor: pointer; }
+.sf-own img { display: block; margin: 0 auto 5px; width: 62px; height: 62px; object-fit: cover; background: #ffe4ee; border-radius: 50%; border: 2px solid #eca4bf; }
+.sf-own .sf-add { position: absolute; top: 35px; right: 2px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid white; background: #75123e; color: white; font: 20px/1 system-ui; }
+.sf-top + .sk-community-story-strip { margin-top: 12px; }
+.sf-answer { display: block; color: var(--ink); font-size: .8rem; font-weight: 700; }

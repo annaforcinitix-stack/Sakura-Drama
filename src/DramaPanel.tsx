@@ -341,6 +341,7 @@ export function DramaPanel(props: DramaPanelProps) {
             <button type="button" className="sk-sec-link" onClick={async () => {
               if ((communityPostText.trim() || communityPostImage) &&
                 !await confirmAction("Sostituire la bozza aperta con una nuova mini-recensione pubblica?")) return;
+              props.setWeeklyQuestion("");
               setReviewDraft({ id: selected.id, title: selected.title });
               setPollDraft(undefined);
               setClubDraft("");
