@@ -519,12 +519,12 @@ const toggleCommentLike = async (post: CommunityPost, comment: any) => {
     const comments = { ...item.comments };
     const current: any = { ...comments[comment.id] };
     const likes = { ...(current.likes || {}) };
-    if (liked) delete likes[user.uid]; else likes[user.uid] = true;
+    if (liked) delete likes[user.uid]; else likes[user.uid] = user.nick;
     current.likes = likes; comments[comment.id] = current;
     return { ...item, comments };
   }));
   try {
-    const response = await dbFetch("/communityPosts/" + post.id + "/comments/" + comment.id + "/likes/" + user.uid + ".json", liked ? { method: "DELETE" } : { method: "PUT", headers: { "Content-Type": "application/json" }, body: "true" });
+    const response = await dbFetch("/communityPosts/" + post.id + "/comments/" + comment.id + "/likes/" + user.uid + ".json", liked ? { method: "DELETE" } : { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(user.nick) });
     if (!response.ok) throw new Error("Aggiornamento non riuscito.");
   } catch (error) { console.error(error); setCommunityNotice("Mi piace non salvato, riprova."); }
 };
@@ -542,7 +542,7 @@ const toggleCommunityLike = async (post: CommunityPost) => {
         : {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: "true"
+            body: JSON.stringify(user.nick)
           }
     );
 
@@ -552,10 +552,10 @@ const toggleCommunityLike = async (post: CommunityPost) => {
       old.map((item) => {
         if (item.id !== post.id) return item;
 
-        const likes = { ...item.likes };
+        const likes: any = { ...item.likes };
 
         if (liked) delete likes[user.uid];
-        else likes[user.uid] = true;
+        else likes[user.uid] = user.nick;
 
         return { ...item, likes };
       })
