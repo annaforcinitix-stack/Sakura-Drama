@@ -552,7 +552,7 @@ const toggleCommunityLike = async (post: CommunityPost) => {
       old.map((item) => {
         if (item.id !== post.id) return item;
 
-        const likes = { ...item.likes };
+        const likes: any = { ...item.likes };
 
         if (liked) delete likes[user.uid];
         else likes[user.uid] = user.nick;
