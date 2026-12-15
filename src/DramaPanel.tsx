@@ -576,6 +576,8 @@ export function DramaPanel(props: DramaPanelProps) {
                 ))}
               <button type="button" className="sk-add-pill" style={{ textAlign: "left", padding: "11px 14px", borderRadius: "16px", fontSize: "1rem", background: "#fce8ef", border: "1px dashed #e8b7cb" }}
                   onClick={() => { const name = window.prompt("Nome della nuova lista"); if (name && addFolder(name)) { addDramaToFolder(selected, name.trim()); dramaListsDialog.current?.close(); } }}>＋ Crea nuova lista</button>
+                <button type="button" className="sk-add-pill" style={{ textAlign: "left", padding: "11px 14px", borderRadius: "16px", fontSize: "1rem", background: "#fff1f2", color: "#be123c", border: "1px solid #fecdd3" }}
+                  onClick={() => { setP(selected.id, { watched: 0, watchedList: [], watchlist: false, paused: false, abandoned: false, favorite: false, folders: [] }); dramaListsDialog.current?.close(); }}>🗑️ Togli dalle liste</button>
               </div>
             </dialog>
           </div>

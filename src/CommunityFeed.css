@@ -86,7 +86,7 @@ section.sk-community.sf {
 .sf .sf-write {
   position: fixed; right: max(16px,calc(50vw - 325px));
   bottom: calc(var(--sakura-nav-space,72px) + 22px);
-  width: 48px; height: 48px; z-index: 20;
+  width: 64px; height: 64px; z-index: 20;
   display: grid; place-items: center;
   border: none; border-radius: 50%; background: #720d3b; color: white;
   box-shadow: 0 4px 12px #56123542; cursor: pointer;
@@ -121,3 +121,5 @@ section.sk-community.sf {
 .sf-own .sf-add { position: absolute; top: 35px; right: 2px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid white; background: #75123e; color: white; font: 20px/1 system-ui; }
 .sf-top + .sk-community-story-strip { margin-top: 12px; }
 .sf-answer { display: block; color: var(--ink); font-size: .8rem; font-weight: 700; }
+
+.sf .sf-write svg { width: 28px; height: 28px; }
