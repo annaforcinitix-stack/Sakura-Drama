@@ -1,4 +1,5 @@
 import type { CastMember, Drama } from "./appTypes";
+import { isOwner, mentionsAll, mentionsNick } from "./Tagging";
 import type { usePersonalDrama } from "./personalDrama";
 import type { useSeasonReminders } from "./SeasonReminders";
 
@@ -31,7 +32,12 @@ export function RemindersPanel({
           <h2>Notifiche Community</h2>
           {communityFeedStatus === "ready" && (() => {
             const nickOf = (uid: string) => communityUsers.find((fan: any) => fan.uid === uid)?.nick || communityPosts.find((post: any) => post.authorUid === uid)?.authorNick || "Una fan";
+            const myNick = communityUsers.find((fan: any) => fan.uid === userUid)?.nick || "";
+            const tagged = (text: string, authorNick: string, authorUid: string) => authorUid !== userUid && (mentionsNick(text || "", myNick) || (mentionsAll(text || "") && isOwner(authorNick)));
             const events = [
+              ...communityPosts.filter((post: any) => tagged(post.text, post.authorNick, post.authorUid)).map((post: any) => ({ key: `tag:${post.id}`, at: post.createdAt, postId: post.id, text: `💗 ${post.authorNick || nickOf(post.authorUid)} ti ha taggata in un post` })),
+              ...communityPosts.flatMap((post: any) => (Object.values(post.comments || {}) as any[]).filter((comment: any) => tagged(comment.text, comment.nick, comment.authorUid)).map((comment: any) => ({ key: `tagc:${comment.id}`, at: comment.createdAt, postId: post.id, text: `💗 ${comment.nick || "Una fan"} ti ha taggata in un commento` }))),
+              ...communityUsers.filter((fan: any) => fan.myStory && tagged(fan.myStory.caption, fan.nick, fan.uid)).map((fan: any) => ({ key: `tags:${fan.uid}:${fan.myStory.createdAt}`, at: fan.myStory.createdAt, postId: "", text: `💗 ${fan.nick} ti ha taggata in una storia` })),
               ...newFanUids.map((uid) => ({ key: `fan:${uid}`, at: Date.now(), postId: "", text: `🌸 Nuova amica iscritta: ${nickOf(uid)}` })),
               ...communityPosts.filter((post: any) => post.authorUid !== userUid).map((post: any) => ({ key: `post:${post.id}`, at: post.createdAt, postId: post.id, text: `🌸 ${post.authorNick || nickOf(post.authorUid)} ha scritto un post` })),
               ...communityPosts.filter((post: any) => post.authorUid === userUid).flatMap((post: any) => Object.keys(post.likes || {}).filter((uid) => uid !== userUid && post.likes[uid]).map((uid) => ({ key: `like:${post.id}:${uid}`, at: post.createdAt, postId: post.id, text: `♥ ${nickOf(uid)} ha messo Mi piace al tuo post` }))),

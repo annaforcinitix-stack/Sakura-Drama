@@ -1,4 +1,5 @@
 import { CommunityPoll } from "./CommunityPoll";
+import { TagSuggestions, TaggedText } from "./Tagging";
 import { SakuraFlower, SakuraIcon } from "./SakuraHome";
 import { communityClubs } from "./appTypes";
 import type { StoryItem } from "./appTypes";
@@ -207,6 +208,7 @@ export function CommunityPanel(props: CommunityPanelProps) {
                       rows={2}
                       maxLength={1000}
                     />
+                    <TagSuggestions value={communityPostText} users={communityUsers} myUid={user.uid} myNick={user.nick} onPick={setCommunityPostText} />
                   </div>
                 </div>
                 <label className="sk-community-title-picker">Club del post
@@ -356,7 +358,7 @@ export function CommunityPanel(props: CommunityPanelProps) {
                   {typeof post.drama?.title === "string" && Number.isSafeInteger(post.drama.id) && post.drama.id > 0 &&
                     <a className="sk-add-pill sk-community-linked-title" href={`https://www.themoviedb.org/tv/${post.drama.id}`}
                       target="_blank" rel="noreferrer">{post.drama.title}</a>}
-                  {post.text && <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: "0 0 12px", lineHeight: 1.35, fontFamily: "'Caveat', cursive", fontSize: "1.45rem", fontWeight: 600, color: "#54213f" }}>{post.text}</p>}
+                  {post.text && <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: "0 0 12px", lineHeight: 1.35, fontFamily: "'Caveat', cursive", fontSize: "1.45rem", fontWeight: 600, color: "#54213f" }}><TaggedText text={post.text} users={communityUsers} onOpenProfile={setViewingProfile} /></p>}
                   {post.poll && <CommunityPoll question={post.text} options={post.poll.options} votes={post.pollVotes} uid={user.uid}
                     onVote={async (option) => {
                       const response = await dbFetch(`/communityPosts/${post.id}/pollVotes/${user.uid}.json`, {
@@ -411,12 +413,12 @@ export function CommunityPanel(props: CommunityPanelProps) {
                               onClick={() => openCommunityReport({ uid: comment.authorUid, id: comment.id, text: comment.text, kind: "post-comment", postId: post.id })}>
                               Segnala commento
                             </button>}
-                            <p style={{ margin: "3px 0 0", fontSize: "0.84rem", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{comment.text}</p>
+                            <p style={{ margin: "3px 0 0", fontSize: "0.84rem", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}><TaggedText text={comment.text} users={communityUsers} onOpenProfile={setViewingProfile} /></p>
                             <button type="button" aria-pressed={!!comment.likes?.[user.uid]} onClick={() => toggleCommentLike(post, comment)} style={{ background: "none", border: 0, color: "#923653", fontWeight: 800, cursor: "pointer", padding: "4px 0 0", font: "inherit", fontSize: ".8rem" }}>{comment.likes?.[user.uid] ? "♥" : "♡"} {Object.values(comment.likes || {}).filter(Boolean).length || ""} Mi piace</button>
                           </div>
                         </div>
                       ))}
-                      <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "12px" }}>
                         <input
                           id={`comment-draft-${post.id}`}
                           aria-label="Scrivi un commento"
@@ -426,6 +428,7 @@ export function CommunityPanel(props: CommunityPanelProps) {
                           maxLength={500}
                           style={{ flex: 1, minWidth: 0, border: "1px solid #efd0dc", borderRadius: "12px", padding: "10px", background: "#fffafd", color: "#34212a" }}
                         />
+                        <TagSuggestions value={communityCommentDrafts[post.id] || ""} users={communityUsers} myUid={user.uid} myNick={user.nick} onPick={(value: string) => setCommunityCommentDrafts((old: any) => ({ ...old, [post.id]: value }))} />
                         <button type="button" className="sk-pill active" onClick={() => addCommunityComment(post)} disabled={!(communityCommentDrafts[post.id] || "").trim()}>
                           Invia
                         </button>
@@ -744,6 +747,7 @@ export function CommunityPanel(props: CommunityPanelProps) {
                 value={storyCaption}
                 onChange={(e) => setStoryCaption(e.target.value)}
               />
+              <TagSuggestions value={storyCaption} users={communityUsers} myUid={user.uid} myNick={user.nick} onPick={setStoryCaption} />
 
               <button
                 className="sk-btn-main"
