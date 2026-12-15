@@ -40,6 +40,7 @@ export function useProfileSync({
   tracker, setTracker,
 }: ProfileSyncOptions) {
   const isDeletingAccount = useRef(false);
+  const joinedAtRef = useRef<number | undefined>(undefined);
   const profileSyncInFlight = useRef<Promise<void> | null>(null);
   const [profileReady, setProfileReady] = useState(!user);
   const [lastProfileSync, setLastProfileSync] = useState<{ uid: string; time: number }>();
@@ -95,6 +96,7 @@ useEffect(() => {
       }
 
       if (cancelled) return;
+      joinedAtRef.current = cloud?.joinedAt || (cloud ? undefined : Date.now());
 
       setAvatar(cloud?.avatar || "");
       setCover(cloud?.cover || "");
@@ -174,6 +176,7 @@ useEffect(() => {
         .filter((folder) => folder.dramaIds.length > 0);
 
       const publicProfile = {
+        joinedAt: joinedAtRef.current || null,
         uid: user.uid,
         nick: user.nick,
         avatar,
@@ -185,6 +188,7 @@ useEffect(() => {
       };
 
       const privateProfile = {
+        joinedAt: joinedAtRef.current || null,
         uid: user.uid,
         nick: user.nick,
         avatar,

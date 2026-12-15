@@ -334,9 +334,9 @@ function App() {
   const newPosts = communityPosts.filter((post) => post.authorUid !== user?.uid && post.createdAt > postsSeenAt).length;
   const [fansSeen, setFansSeen] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("sakura:fans-seen") || "[]"); } catch { return []; } });
   const allFanUids = [...new Set([...communityUsers.map((fan: any) => fan.uid), ...communityPosts.map((post: any) => post.authorUid)].filter((uid) => uid && uid !== user?.uid))];
-  const newFans = fansSeen.length ? allFanUids.filter((uid) => !fansSeen.includes(uid)) : [];
+  const newFans = fansSeen.length ? communityUsers.filter((fan: any) => fan.uid !== user?.uid && fan.joinedAt && !fansSeen.includes(fan.uid)).map((fan: any) => fan.uid) : [];
   useEffect(() => {
-    if (allFanUids.length && !fansSeen.length) { setFansSeen(allFanUids); try { localStorage.setItem("sakura:fans-seen", JSON.stringify(allFanUids)); } catch {} }
+    if (communityFeedStatus === "ready" && allFanUids.length && !fansSeen.length) { setFansSeen(allFanUids); try { localStorage.setItem("sakura:fans-seen", JSON.stringify(allFanUids)); } catch {} }
   }, [allFanUids.join(",")]);
   useEffect(() => {
     if (nav === "Community" && communityPosts.length) {
