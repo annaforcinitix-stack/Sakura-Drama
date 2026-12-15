@@ -140,6 +140,7 @@ export function CommunityPanel(props: CommunityPanelProps) {
           {communityNotice && <p className="sk-community-notice" role="status">{communityNotice}</p>}
           {communityView === "feed" && (
             <>
+              {!composerOpen && <button type="button" className="sk-btn-main" style={{ order: 2, width: "100%", padding: 14, fontSize: "1.05rem" }} onClick={() => { setComposerOpen(true); setTimeout(() => postInput.current?.focus(), 50); }}>✍️ Crea un post</button>}
               <aside className="sk-weekly-question" aria-label="Domanda della settimana" style={{ order: 3 }}>
                 <details>
                   <summary style={{ display: "flex", alignItems: "center", gap: 12, cursor: "pointer", listStyle: "none" }}>
