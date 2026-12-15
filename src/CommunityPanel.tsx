@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { CommunityPoll } from "./CommunityPoll";
 import { TagSuggestions, TaggedText } from "./Tagging";
 import { SakuraFlower, SakuraIcon } from "./SakuraHome";
@@ -8,6 +9,8 @@ type CommunityPanelProps = Record<string, any>;
 
 export function CommunityPanel(props: CommunityPanelProps) {
   const { addCommunityComment, avatar, clubDraft, clubFilter, communityCommentDrafts, communityFeedStatus, communityHeader, communityNotice, communityPostImage, communityPostLoading, communityPostSpoiler, communityPostSpoilerEpisode, communityPostText, communityPosts, communityUsers, communityView, composerOpen, confirmAction, dbFetch, deleteCommunityPost, fanQuery, followBoxTab, followingUids, getP, handleCommunityPostImage, handleStoryPhotoUpload, hasOwnStory, loadCommunity, loadCommunityPosts, loadPrivateInbox, myDramas, myFollowers, myStory, openCommunityComments, openCommunityReport, openPrivateChat, openStoryCreator, pollDraft, postDramaId, postInput, postMenu, preferenceUid, preferences, privateInboxLoading, publishCommunityPost, removePrivateChat, revealedCommunityPostIds, reviewDraft, savedFeed, setClubDraft, setClubFilter, setCommunityCommentDrafts, setCommunityNotice, setCommunityPostImage, setCommunityPostSpoiler, setCommunityPostSpoilerEpisode, setCommunityPostText, setCommunityPosts, setCommunityPreferences, setCommunityReplyTarget, setComposerOpen, setFanQuery, setFollowBoxTab, setMyStory, setOpenCommunityComments, setPollDraft, setPostDramaId, setPostMenu, setRevealedCommunityPostIds, setReviewDraft, setSavedFeed, setShowStoryCreator, setStoryCaption, setStoryCustomImg, setStoryDramaId, setViewingProfile, setViewingStory, shareApp, shareCommunityPost, shareablePostDramas, showCommunityView, showStoryCreator, storyCaption, storyCustomImg, storyDramaId, toggleCommunityLike, toggleCommentLike, toggleCommunityPreference, toggleFollowUser, visibleFans, visibleInbox, visiblePosts, user } = props;
+  const [postPanel, setPostPanel] = useState("");
+  const tileStyle: any = { border: "1px solid #f0cbd8", background: "#fff7fa", borderRadius: 14, padding: "8px 4px", display: "grid", justifyItems: "center", gap: 3, font: "inherit", fontSize: ".72rem", fontWeight: 800, color: "#923653", cursor: "pointer" };
   return (
     <>
         <section className="sk-community" aria-labelledby="community-title">
@@ -140,7 +143,11 @@ export function CommunityPanel(props: CommunityPanelProps) {
           {communityNotice && <p className="sk-community-notice" role="status">{communityNotice}</p>}
           {communityView === "feed" && (
             <>
-              {!composerOpen && <button type="button" className="sk-btn-main" style={{ order: 4, width: "100%", padding: 14, fontSize: "1.05rem" }} onClick={() => { setComposerOpen(true); setTimeout(() => postInput.current?.focus(), 50); }}>✍️ Crea un post</button>}
+              {!composerOpen && <div style={{ order: 4, display: "flex", alignItems: "center", gap: 10, background: "#fffafd", border: "1px solid #f0cbd8", borderRadius: 99, padding: "6px 8px 6px 6px" }}>
+                <span style={{ width: 40, height: 40, borderRadius: "50%", overflow: "hidden", flex: "none", display: "grid", placeItems: "center", background: "#fce8ef" }}>{avatar ? <img src={avatar} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <SakuraFlower />}</span>
+                <button type="button" onClick={() => { setComposerOpen(true); setTimeout(() => postInput.current?.focus(), 50); }} style={{ flex: 1, textAlign: "left", background: "none", border: 0, font: "inherit", fontSize: "1rem", color: "#7a5c68", cursor: "pointer", padding: "8px 2px" }}>{reviewDraft ? "Riprendi la mini-recensione…" : "A cosa stai pensando?"}</button>
+                <label aria-label="Galleria" style={{ width: 40, height: 40, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: "1.25rem", cursor: "pointer", flex: "none" }}>🖼️<input type="file" accept="image/*" style={{ display: "none" }} onChange={(event) => { setComposerOpen(true); handleCommunityPostImage(event); }} /></label>
+              </div>}
               <aside className="sk-weekly-question" aria-label="Domanda della settimana" style={{ order: 3 }}>
                 <details>
                   <summary style={{ display: "flex", alignItems: "center", gap: 12, cursor: "pointer", listStyle: "none" }}>
@@ -183,100 +190,33 @@ export function CommunityPanel(props: CommunityPanelProps) {
                     aria-pressed={clubFilter === id} onClick={() => setClubFilter(id)}>{label}</button>)}
                 </div>
               </details>
-              {!composerOpen && reviewDraft && <button type="button" className="sk-community-compose-trigger" onClick={() => {
-                if (!communityPostText.trim() && !reviewDraft) setClubDraft(clubFilter);
-                setComposerOpen(true);
-              }}>
-                <SakuraFlower /> {reviewDraft ? "Riprendi la mini-recensione pubblica" : "A cosa stai pensando?"}
-              </button>}
-              <form hidden={!composerOpen} className="sk-community-composer" onSubmit={(event) => {
-                event.preventDefault();
-                void publishCommunityPost();
-              }}>
-                <div className="sk-community-composer-entry">
-                  <div className="sk-community-composer-avatar" aria-hidden="true">
-                    {avatar ? <img src={avatar} alt="" /> : <SakuraFlower />}
-                  </div>
-                  <div>
-                    <h2><label htmlFor="community-post-text">{reviewDraft ? "Mini-recensione pubblica" : pollDraft !== undefined ? "Domanda del sondaggio" : "A cosa stai pensando?"}</label></h2>
-                    {reviewDraft && <p className="sk-muted">{reviewDraft.title} · Visibile nella Community dopo la pubblicazione.</p>}
-                    <textarea
-                      ref={postInput}
-                      id="community-post-text"
-                      value={communityPostText}
-                      onChange={(event) => setCommunityPostText(event.target.value)}
-                      placeholder="Condividi qualcosa con la Community…"
-                      rows={2}
-                      maxLength={1000}
-                    />
-                    <TagSuggestions value={communityPostText} users={communityUsers} myUid={user.uid} myNick={user.nick} onPick={setCommunityPostText} />
-                  </div>
+              <form hidden={!composerOpen} style={{ order: 5, background: "#fffafd", border: "1px solid #f0cbd8", borderRadius: 22, padding: 14 }} onSubmit={(event) => { event.preventDefault(); void publishCommunityPost(); }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
+                  <button type="button" aria-label="Chiudi" onClick={() => setComposerOpen(false)} style={{ background: "none", border: 0, fontSize: "1.2rem", cursor: "pointer", color: "#923653", padding: 4 }}>✕</button>
+                  <strong style={{ flex: 1, textAlign: "center", fontSize: "1.05rem" }}>{reviewDraft ? "Mini-recensione" : "Nuovo post"}</strong>
+                  <button type="submit" className="sk-btn-main" style={{ padding: "8px 16px", borderRadius: 99 }} disabled={communityPostLoading || (!communityPostText.trim() && (Boolean(reviewDraft) || pollDraft !== undefined || !communityPostImage))}>{communityPostLoading ? "…" : "Pubblica"}</button>
                 </div>
-                <details style={{ marginTop: 10 }}>
-                  <summary style={{ cursor: "pointer", listStyle: "none", color: "#923653", fontWeight: 800, fontSize: ".9rem", padding: "6px 2px" }}>Altre opzioni ›</summary>
-                  <div style={{ display: "grid", gap: 10, marginTop: 8 }}>
-<label className="sk-community-title-picker">Club del post
-                  <select value={clubDraft} onChange={(event) => setClubDraft(event.target.value)}>
-                    <option value="">Bacheca generale</option>
-                    {communityClubs.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-                  </select>
-                </label>
-                {!reviewDraft && <button type="button" className="sk-sec-link" aria-expanded={pollDraft !== undefined}
-                  onClick={() => setPollDraft((current: any) => current === undefined ? "" : undefined)}>
-                  {pollDraft === undefined ? "Aggiungi sondaggio" : "Rimuovi sondaggio"}
-                </button>}
-                {!reviewDraft && pollDraft !== undefined && <label className="sk-community-title-picker">Opzioni del sondaggio
-                  <textarea className="sk-area" rows={4} maxLength={404} value={pollDraft} onChange={(event) => setPollDraft(event.target.value)}
-                    placeholder="Da 2 a 4 opzioni, una per riga" />
-                </label>}
-                {!reviewDraft && shareablePostDramas.length > 0 && <label className="sk-community-title-picker">
-                  Associa un drama dalla raccolta
-                  <select value={postDramaId} onChange={(event) => setPostDramaId(event.target.value)}>
-                    <option value="">Nessun drama associato</option>
-                    {shareablePostDramas.map((drama: any) => <option key={drama.id} value={drama.id}>{drama.title}</option>)}
-                  </select>
-                </label>}
-                                    <label style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700 }}>
-                      <input type="checkbox" checked={communityPostSpoiler} onChange={(event) => setCommunityPostSpoiler(event.target.checked)} />
-                      Spoiler
-                    </label>
-                  </div>
-                </details>
-                <div className="sk-community-composer-actions">
-                  <label className="sk-community-photo">
-                    <span aria-hidden="true">📷</span> Foto
-                    <input type="file" accept="image/*" onChange={handleCommunityPostImage} />
-                  </label>
-                  {reviewDraft && <button type="button" className="sk-sec-link" onClick={async () => {
-                    if ((communityPostText.trim() || communityPostImage) && !await confirmAction("Eliminare la bozza della mini-recensione pubblica?")) return;
-                    setReviewDraft(undefined);
-                    setCommunityPostText("");
-                    setCommunityPostImage("");
-                    setCommunityPostSpoiler(false);
-                    setCommunityPostSpoilerEpisode("");
-                    setComposerOpen(false);
-                  }}>Annulla recensione</button>}
-                  <button type="button" className="sk-sec-link" onClick={() => setComposerOpen(false)}>Chiudi</button>
-                  <button type="submit" className="sk-community-publish" disabled={communityPostLoading || (!communityPostText.trim() && (Boolean(reviewDraft) || pollDraft !== undefined || !communityPostImage))}>
-                    {communityPostLoading ? "Pubblicazione…" : "Pubblica"}
-                  </button>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
+                  <span style={{ width: 42, height: 42, borderRadius: "50%", overflow: "hidden", flex: "none", display: "grid", placeItems: "center", background: "#fce8ef" }}>{avatar ? <img src={avatar} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <SakuraFlower />}</span>
+                  <div><strong>{user.nick}</strong>{reviewDraft && <div className="sk-muted">{reviewDraft.title}</div>}</div>
                 </div>
-                {communityPostSpoiler && (
-                  <input
-                    type="text"
-                    value={communityPostSpoilerEpisode}
-                    onChange={(e) => setCommunityPostSpoilerEpisode(e.target.value)}
-                    aria-label="Episodio dello spoiler"
-                    placeholder="Episodio (facoltativo, es. episodio 8)"
-                    style={{ width: "100%", boxSizing: "border-box", marginTop: "10px", padding: "11px", borderRadius: "12px", border: "1px solid #efd0dc", background: "#fffafd", color: "#34212a", font: "inherit" }}
-                  />
-                )}
-                {communityPostImage && (
-                  <div style={{ marginTop: "12px" }}>
-                    <img src={communityPostImage} alt="Anteprima del post" style={{ width: "100%", maxHeight: "260px", objectFit: "contain", borderRadius: "14px", background: "#fce8ef" }} />
-                    <button type="button" onClick={() => setCommunityPostImage("")} style={{ border: 0, background: "transparent", color: "#c02655", padding: "8px 0", cursor: "pointer", fontWeight: 700 }}>Rimuovi foto</button>
-                  </div>
-                )}
+                <textarea ref={postInput} id="community-post-text" aria-label="Testo del post" value={communityPostText} onChange={(event) => setCommunityPostText(event.target.value)} placeholder={pollDraft !== undefined ? "Domanda del sondaggio…" : "A cosa stai pensando?"} rows={4} maxLength={1000} style={{ width: "100%", boxSizing: "border-box", border: "1px solid #efd0dc", borderRadius: 16, padding: 12, font: "inherit", fontSize: "1rem", background: "#fff", color: "#34212a", resize: "vertical" }} />
+                <TagSuggestions value={communityPostText} users={communityUsers} myUid={user.uid} myNick={user.nick} onPick={setCommunityPostText} />
+                {communityPostImage && (<div style={{ marginTop: 10 }}><img src={communityPostImage} alt="Anteprima del post" style={{ width: "100%", maxHeight: 260, objectFit: "contain", borderRadius: 14, background: "#fce8ef" }} /><button type="button" onClick={() => setCommunityPostImage("")} style={{ border: 0, background: "transparent", color: "#c02655", padding: "8px 0", cursor: "pointer", fontWeight: 700 }}>Rimuovi foto</button></div>)}
+                <p style={{ margin: "14px 2px 8px", fontWeight: 900, fontSize: ".9rem" }}>Aggiungi al tuo post</p>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 7 }}>
+                  <label style={tileStyle}><span style={{ fontSize: "1.1rem" }}>🖼️</span>Galleria<input type="file" accept="image/*" style={{ display: "none" }} onChange={handleCommunityPostImage} /></label>
+                  <button type="button" style={tileStyle} onClick={() => { setCommunityPostText((old: string) => (old && !old.endsWith(" ") ? old + " " : old) + "@"); setTimeout(() => postInput.current?.focus(), 50); }}><span style={{ fontSize: "1.1rem" }}>💗</span>Tagga</button>
+                  <button type="button" style={tileStyle} aria-pressed={pollDraft !== undefined} onClick={() => setPollDraft((current: any) => current === undefined ? "" : undefined)}><span style={{ fontSize: "1.1rem" }}>📊</span>Sondaggio</button>
+                  <button type="button" style={tileStyle} aria-pressed={communityPostSpoiler} onClick={() => setCommunityPostSpoiler(!communityPostSpoiler)}><span style={{ fontSize: "1.1rem" }}>👀</span>Spoiler</button>
+                  <button type="button" style={tileStyle} aria-pressed={postPanel === "drama"} onClick={() => setPostPanel(postPanel === "drama" ? "" : "drama")}><span style={{ fontSize: "1.1rem" }}>🎭</span>Drama</button>
+                  <button type="button" style={tileStyle} aria-pressed={postPanel === "petali"} onClick={() => setPostPanel(postPanel === "petali" ? "" : "petali")}><span style={{ fontSize: "1.1rem" }}>🌸</span>I petali</button>
+                </div>
+                {pollDraft !== undefined && <label style={{ display: "grid", gap: 6, marginTop: 12, fontWeight: 700, fontSize: ".85rem" }}>Opzioni del sondaggio<textarea rows={4} maxLength={404} value={pollDraft} onChange={(event) => setPollDraft(event.target.value)} placeholder="Da 2 a 4 opzioni, una per riga" style={{ border: "1px solid #efd0dc", borderRadius: 12, padding: 10, font: "inherit" }} /></label>}
+                {communityPostSpoiler && <input type="text" value={communityPostSpoilerEpisode} onChange={(e) => setCommunityPostSpoilerEpisode(e.target.value)} aria-label="Episodio dello spoiler" placeholder="Episodio (facoltativo, es. episodio 8)" style={{ width: "100%", boxSizing: "border-box", marginTop: 12, padding: 11, borderRadius: 12, border: "1px solid #efd0dc", background: "#fffafd", color: "#34212a", font: "inherit" }} />}
+                {postPanel === "drama" && shareablePostDramas.length > 0 && <label style={{ display: "grid", gap: 6, marginTop: 12, fontWeight: 700, fontSize: ".85rem" }}>Associa un drama<select value={postDramaId} onChange={(event) => setPostDramaId(event.target.value)} style={{ padding: 10, borderRadius: 12, border: "1px solid #efd0dc", font: "inherit" }}><option value="">Nessun drama associato</option>{shareablePostDramas.map((drama: any) => <option key={drama.id} value={drama.id}>{drama.title}</option>)}</select></label>}
+                {postPanel === "petali" && <label style={{ display: "grid", gap: 6, marginTop: 12, fontWeight: 700, fontSize: ".85rem" }}>Dove lo pubblichi?<select value={clubDraft} onChange={(event) => setClubDraft(event.target.value)} style={{ padding: 10, borderRadius: 12, border: "1px solid #efd0dc", font: "inherit" }}><option value="">Bacheca generale</option>{communityClubs.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>}
+                {reviewDraft && <button type="button" className="sk-sec-link" style={{ marginTop: 10 }} onClick={async () => { if ((communityPostText.trim() || communityPostImage) && !await confirmAction("Eliminare la bozza della mini-recensione pubblica?")) return; setReviewDraft(undefined); setCommunityPostText(""); setCommunityPostImage(""); setCommunityPostSpoiler(false); setCommunityPostSpoilerEpisode(""); setComposerOpen(false); }}>Annulla recensione</button>}
               </form>
 
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "18px 2px 12px" }}>
