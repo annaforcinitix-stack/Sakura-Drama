@@ -9,7 +9,7 @@ import type { StoryItem } from "./appTypes";
 type CommunityPanelProps = Record<string, any>;
 
 export function CommunityPanel(props: CommunityPanelProps) {
-  const { addCommunityComment, avatar, clubDraft, clubFilter, communityCommentDrafts, communityFeedStatus, communityHeader, communityNotice, communityPostImage, communityPostLoading, communityPostSpoiler, communityPostSpoilerEpisode, communityPostText, communityPosts, communityUsers, communityView, composerOpen, confirmAction, dbFetch, deleteCommunityPost, fanQuery, followBoxTab, followingUids, getP, handleCommunityPostImage, handleStoryPhotoUpload, hasOwnStory, loadCommunity, loadCommunityPosts, loadPrivateInbox, myDramas, myFollowers, myStory, openCommunityComments, openCommunityReport, openPrivateChat, openStoryCreator, pollDraft, postDramaId, postInput, postMenu, preferenceUid, preferences, privateInboxLoading, publishCommunityPost, removePrivateChat, revealedCommunityPostIds, reviewDraft, savedFeed, setClubDraft, setClubFilter, setCommunityCommentDrafts, setCommunityNotice, setCommunityPostImage, setCommunityPostSpoiler, setCommunityPostSpoilerEpisode, setCommunityPostText, setCommunityPosts, setCommunityPreferences, setCommunityReplyTarget, setComposerOpen, setFanQuery, setFollowBoxTab, setMyStory, setOpenCommunityComments, setPollDraft, setPostDramaId, setPostMenu, setRevealedCommunityPostIds, setReviewDraft, setSavedFeed, setShowStoryCreator, setStoryCaption, setStoryCustomImg, setStoryDramaId, setViewingProfile, setViewingStory, shareApp, shareCommunityPost, shareablePostDramas, showCommunityView, showStoryCreator, storyCaption, storyCustomImg, storyDramaId, toggleCommunityLike, toggleCommentLike, toggleCommunityPreference, toggleFollowUser, visibleFans, visibleInbox, visiblePosts, user } = props;
+  const { addCommunityComment, avatar, clubDraft, clubFilter, communityCommentDrafts, communityFeedStatus, communityHeader, communityNotice, communityPostImage, communityPostLoading, communityPostSpoiler, communityPostSpoilerEpisode, communityPostText, communityPosts, communityUsers, communityView, composerOpen, confirmAction, dbFetch, deleteCommunityPost, fanQuery, followBoxTab, followingUids, getP, handleCommunityPostImage, handleStoryPhotoUpload, hasOwnStory, loadCommunity, loadCommunityPosts, loadPrivateInbox, myDramas, myFollowers, myStory, openCommunityComments, openCommunityReport, openPrivateChat, openStoryCreator, pollDraft, postDramaId, postInput, postMenu, preferenceUid, preferences, privateInboxLoading, publishCommunityPost, removePrivateChat, revealedCommunityPostIds, reviewDraft, savedFeed, setClubDraft, setClubFilter, setCommunityCommentDrafts, setCommunityNotice, setCommunityPostImage, setCommunityPostSpoiler, setCommunityPostSpoilerEpisode, setCommunityPostText, setCommunityPosts, setCommunityPreferences, setCommunityReplyTarget, setComposerOpen, setFanQuery, setFollowBoxTab, setMyStory, setOpenCommunityComments, setPollDraft, setPostDramaId, setPostMenu, setRevealedCommunityPostIds, setReviewDraft, setSavedFeed, setShowStoryCreator, setStoryCaption, setStoryCustomImg, setStoryDramaId, setViewingProfile, setViewingStory, shareApp, shareCommunityPost, shareablePostDramas, showCommunityView, showStoryCreator, storyCaption, storyCustomImg, storyDramaId, toggleCommunityLike, toggleCommentLike, toggleCommunityPreference, toggleFollowUser, visibleFans, visibleInbox, visiblePosts, user, blockedUids = [], removeUserFromApp, restoreUserToApp } = props;
 
   const { weeklyQuestion, setWeeklyQuestion } = props;
   const [postPanel, setPostPanel] = useState("");
@@ -49,6 +49,12 @@ export function CommunityPanel(props: CommunityPanelProps) {
     }}>
       <small>Domanda della settimana</small>{question}
     </button>
+  );
+  if (blockedUids.includes(user.uid)) return (
+    <section className="sk-card" style={{ textAlign: "center", padding: 32 }}>
+      <h2>🌸 Account rimosso</h2>
+      <p>Questo account è stato rimosso da Sakura Universe perché non rispettava le regole della Community.</p>
+    </section>
   );
   return (
     <>
@@ -561,7 +567,7 @@ export function CommunityPanel(props: CommunityPanelProps) {
                         )}
                       </div>
                       <button type="button" className="sk-info sk-community-fan-profile" onClick={() => setViewingProfile(u)}>
-                        <h3>{u.nick} {u.isPrivate ? "🔒" : ""}</h3>
+                        <h3>{u.nick} {u.isPrivate ? "🔒" : ""}{u.isBlocked ? " · Rimossa" : ""}</h3>
                         <p>{hasActiveStory ? `✨ Sta guardando: ${u.myStory.dramaTitle}` : (u.isPrivate ? "Profilo privato" : `${(u.myDramas || []).length} titoli in lista`)}</p>
                       </button>
                       <button
@@ -572,6 +578,9 @@ export function CommunityPanel(props: CommunityPanelProps) {
                       >
                         {isFollowing ? "Seguito" : "+ Segui"}
                       </button>
+                      {user.nick === "Sakura86" && (u.isBlocked
+                        ? <button type="button" className="sk-pill" style={{ padding: "6px 12px", fontSize: "0.74rem" }} onClick={() => restoreUserToApp(u)}>Ripristina</button>
+                        : <button type="button" className="sk-pill" style={{ padding: "6px 12px", fontSize: "0.74rem", color: "#be123c" }} onClick={() => removeUserFromApp(u)}>🗑️ Rimuovi</button>)}
                     </div>
                   );
                 })

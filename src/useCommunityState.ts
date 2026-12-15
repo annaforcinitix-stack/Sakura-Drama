@@ -58,6 +58,7 @@ export function useCommunityState(userUid?: string) {
   const communityHeader = useRef<HTMLHeadingElement>(null);
   const [communityUsers, setCommunityUsers] = useState<any[]>([]);
   const [communityPosts, setCommunityPosts] = useState<CommunityPost[]>([]);
+  const [blockedUids, setBlockedUids] = useState<string[]>([]);
   const [communityFeedStatus, setCommunityFeedStatus] = useState<"loading" | "ready" | "error">("loading");
 const [communityPostText, setCommunityPostText] = useState("");
 const [weeklyQuestion, setWeeklyQuestion] = useState("");
@@ -105,7 +106,7 @@ const [privateChatTarget, setPrivateChatTarget] = useState<any | null>(null);
     communityReplyTarget, setCommunityReplyTarget, replyReadKey, replyReadIds,
     communityFetch, sharedPost, toggleCommunityPreference,
     openCommunityComments, setOpenCommunityComments, communityHeader,
-    communityUsers, setCommunityUsers, communityPosts, setCommunityPosts,
+    communityUsers, setCommunityUsers, communityPosts, setCommunityPosts, blockedUids, setBlockedUids,
     communityFeedStatus, setCommunityFeedStatus,
     weeklyQuestion, setWeeklyQuestion, communityPostText, setCommunityPostText, composerOpen, setComposerOpen,
     clubDraft, setClubDraft, pollDraft, setPollDraft,
