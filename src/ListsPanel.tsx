@@ -38,6 +38,7 @@ type ListsPanelProps = {
   selectedListTitles: number[];
   setSelectedListTitles: Dispatch<SetStateAction<number[]>>;
   openDrama: (drama: Drama) => Promise<void>;
+  setP: (id: number, patch: any) => void;
 };
 
 export function ListsPanel({
@@ -45,9 +46,9 @@ export function ListsPanel({
   inFolder, secretFolders, listStyle, setListStyle, setActiveFolder,
   setListSearch, setEditLists, navigate, addFolder, renameFolder, deleteFolder,
   mergeFolders, emptyPersonalLists, toggleSeasonReminders, folderDramas,
-  pickRandomDrama, shareFolderList, editLists, listSearch, newFolder,
-  setNewFolder, createFolder, toggleSecretFolder, getP, toggleFolder,
-  selectedListTitles, setSelectedListTitles, openDrama,
+  pickRandomDrama, shareFolderList, editLists, listSearch,
+  toggleSecretFolder, getP, toggleFolder,
+  openDrama, setP,
 }: ListsPanelProps) {
   return (
     <>
@@ -82,13 +83,7 @@ export function ListsPanel({
                           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
                         </button>
                       )}
-                      <button className="sk-icon-btn" onClick={() => setEditLists(!editLists)} title="Gestisci liste">
-                        {editLists ? (
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                        ) : (
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                        )}
-                      </button>
+                      <button type="button" onClick={() => setEditLists(!editLists)} style={{ border: "1px solid #f0cbd8", background: editLists ? "#923653" : "#fffafd", color: editLists ? "#fff" : "#923653", borderRadius: 99, padding: "9px 16px", font: "inherit", fontWeight: 900, fontSize: ".9rem", cursor: "pointer" }}>{editLists ? "Fine" : "Modifica"}</button>
                     </div>
                     
                   </header>
@@ -102,12 +97,9 @@ export function ListsPanel({
             )}
           </div>
 
-          {editLists && (
+          {editLists && folders.includes(activeFolder) && (
             <div className="sk-card">
-              <div style={{ display: "flex", gap: "8px", marginBottom: folders.includes(activeFolder) ? "12px" : "0" }}>
-                <input style={{ flex: 1, background: "#fdf6f8", color: "#1f171b", border: "1px solid #efd0dc", borderRadius: "99px", padding: "8px 14px", fontSize: "0.84rem", outline: "none" }} placeholder="Nuova lista personale..." value={newFolder} onChange={(e) => setNewFolder(e.target.value)} />
-                <button className="sk-add-pill" onClick={createFolder}>+ Crea</button>
-              </div>
+              
               {folders.includes(activeFolder) && (
                 <>
                   <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
@@ -136,20 +128,6 @@ export function ListsPanel({
             </div>
           )}
 
-          {editLists && folders.includes(activeFolder) && folderDramas.length > 0 && (
-            <section className="sk-card sk-list-bulk" aria-label="Rimozione multipla">
-              <button type="button" className="sk-sec-link" disabled={!selectedListTitles.length}
-                onClick={() => void emptyPersonalLists(activeFolder, selectedListTitles)}>
-                Rimuovi selezionati ({selectedListTitles.length})
-              </button>
-              {folderDramas.map((drama) => <label key={drama.id}>
-                <input type="checkbox" checked={selectedListTitles.includes(drama.id)} onChange={(event) => {
-                  const { checked } = event.target;
-                  setSelectedListTitles((current) => checked ? [...current, drama.id] : current.filter((id) => id !== drama.id));
-                }} /> {drama.title}
-              </label>)}
-            </section>
-          )}
           {folderDramas.length === 0 ? (
             <div className="sk-card" style={{ textAlign: "center", padding: "28px 16px" }}>
               <p className="sk-muted">Nessun titolo trovato in questa raccolta.</p>
@@ -164,6 +142,7 @@ export function ListsPanel({
                     <div className="sk-grid-item">
                       {d.image ? <img src={d.image} alt={d.title} /> : <div style={{ aspectRatio: "2/3", background: "#fce8ef", borderRadius: "12px", display: "flex", alignItems: "center", justifyContent: "center", padding: "8px", textAlign: "center", fontSize: "0.75rem" }}>{d.title}</div>}
                       <span className="sk-grid-badge">{badge}</span>
+                      {editLists && <button type="button" aria-label={`Togli ${d.title} da questa lista`} onClick={(event) => { event.stopPropagation(); if (folders.includes(activeFolder)) toggleFolder(d.id, activeFolder); else if (activeFolder === "Da guardare") setP(d.id, { watchlist: false }); else if (activeFolder === "Preferiti") setP(d.id, { favorite: false }); else if (activeFolder === "In pausa") setP(d.id, { paused: false }); else if (activeFolder === "Abbandonati") setP(d.id, { abandoned: false }); else setP(d.id, { watched: 0, watchedList: [], watchlist: false, paused: false, abandoned: false }); }} style={{ position: "absolute", top: 6, right: 6, width: 34, height: 34, borderRadius: "50%", border: "2px solid #fff", background: "#dc2626", color: "#fff", fontWeight: 900, fontSize: "1rem", cursor: "pointer", zIndex: 2 }}>✕</button>}
                     </div>
                     <div className="sk-grid-title">{d.title}</div>
                   </div>
