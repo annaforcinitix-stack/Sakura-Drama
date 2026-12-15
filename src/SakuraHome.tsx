@@ -1,8 +1,6 @@
-import { dramaTags, isReleasedAsianDrama, localDateString } from "./catalogData";
-import { dailyIndex, providerDisplayNames, weightedRating } from "./recommendationRules";
+import { sakuraDay, sakuraPicks, providerDisplayNames } from "./recommendationRules";
 import { WatchProgress } from "./WatchProgress";
 import type { ProgressItem } from "./WatchProgress";
-import type { EditorialPick } from "./DramaPicker";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { Drama } from "./appTypes";
@@ -67,120 +65,37 @@ export function SakuraMasthead({ onSearch, onReminders, unreadReminders, home = 
   );
 }
 
-const editorial = [
-  { id: 230923, moods: ["romance", "comedy"], reason: "Un romance con viaggi nel tempo e seconde possibilità." },
-  { id: 219246, moods: ["romance", "moving"], reason: "Una storia di famiglia e amore sull’isola di Jeju." },
-  { id: 279388, moods: ["romance", "moving"], reason: "Un drama cinese in costume tra guerra e identità segrete." },
-  { id: 132925, moods: ["romance", "moving"], reason: "Un amore di corte tra sentimento e dovere." },
-] as const;
-
 type SakuraHomeProps = {
   dramas: Drama[];
   progress: ProgressItem[];
-  saved: Drama[];
-  actorWorks: { drama: Drama; actor: string }[];
-  excludedIds: ReadonlySet<number>;
-  loadEditorial: (id: number, signal: AbortSignal) => Promise<Drama | null>;
-  loadMood: (genre: string, signal: AbortSignal) => Promise<Drama[]>;
   loadProviders: (id: number, signal: AbortSignal) => Promise<string[]>;
-  onSave: (drama: Drama) => void;
   onWatch: () => void;
   onMark: (drama: Drama, episode: number) => void;
   loading: boolean;
   onCatalog: () => void;
   onOpenDrama: (drama: Drama) => void;
-  picksOnly?: boolean;
   children?: ReactNode;
 };
 
-export function SakuraHome({ dramas, progress, excludedIds, loadEditorial, loadProviders,
-  onWatch, onMark, loading, onCatalog, onOpenDrama, picksOnly, children }: SakuraHomeProps) {
-  const [selection, setSelection] = useState<EditorialPick[]>([]);
+export function SakuraHome({ dramas, progress, loadProviders, onWatch, onMark, loading,
+  onCatalog, onOpenDrama, children }: SakuraHomeProps) {
   const [providerNames, setProviderNames] = useState<Record<number, string[]>>({});
   const rail = useRef<HTMLUListElement>(null);
+  const [day, setDay] = useState(() => sakuraDay());
   useEffect(() => {
-    const controller = new AbortController();
-    void Promise.allSettled(editorial.map(async ({ id, moods, reason }) => ({
-      drama: await loadEditorial(id, controller.signal), moods, reason,
-    }))).then((results) => {
-      if (!controller.signal.aborted) setSelection(results.flatMap((result) =>
-        result.status === "fulfilled" && result.value.drama ? [{ ...result.value, drama: result.value.drama }] : []));
-    });
-    return () => controller.abort();
-  }, [loadEditorial]);
-  const today = localDateString(new Date());
-  const available = useMemo(() => dramas.filter((drama) => isReleasedAsianDrama(drama, today)), [dramas, today]);
-  const progressIds = useMemo(() => new Set(progress.map(({ drama }) => drama.id)), [progress]);
-  const cataloguePicks = useMemo<EditorialPick[]>(() => {
-    const curatedIds = new Set(selection.map(({ drama }) => drama.id));
-    return available.filter(({ id }) => !curatedIds.has(id))
-      .sort((a, b) => weightedRating(Number(b.score || 0), b.voteCount || 0) + Math.log10((b.popularity || 0) + 1) -
-        (weightedRating(Number(a.score || 0), a.voteCount || 0) + Math.log10((a.popularity || 0) + 1)))
-      .map((drama) => {
-        const tags = dramaTags(drama.genreIds, drama.keywordNames).slice(0, 2);
-        return { drama, moods: [], reason: tags.join(" · ") };
-      });
-  }, [available, selection]);
-  const spotlightCandidates = useMemo(() => {
-    const unique = new Map<number, EditorialPick>();
-    for (const item of [...selection, ...cataloguePicks]) {
-      if (item.drama.backdrop && !excludedIds.has(item.drama.id) && !progressIds.has(item.drama.id)) {
-        unique.set(item.drama.id, item);
-      }
-    }
-    return [...unique.values()].sort((a, b) => a.drama.id - b.drama.id);
-  }, [cataloguePicks, excludedIds, progressIds, selection]);
-  const [spotlightId, setSpotlightId] = useState<number>();
-  useEffect(() => {
-    if (loading || !spotlightCandidates.length) return;
-    const key = "sakura:spotlight-history";
-    let history: { date: string; id: number }[] = [];
-    try {
-      const parsed: unknown = JSON.parse(localStorage.getItem(key) || "[]");
-      if (Array.isArray(parsed)) history = parsed.filter((item): item is { date: string; id: number } =>
-        !!item && typeof item === "object" && typeof item.date === "string" && typeof item.id === "number");
-    } catch { /* Spotlight still rotates deterministically without storage. */ }
-    const todays = history.find(({ date }) => date === today);
-    if (todays && spotlightCandidates.some(({ drama }) => drama.id === todays.id)) {
-      setSpotlightId(todays.id);
-      return;
-    }
-    const recentIds = new Set(history.filter(({ date }) => date < today).slice(-7).map(({ id }) => id));
-    const start = dailyIndex(today, spotlightCandidates.length, "sakura-spotlight");
-    const chosen = Array.from({ length: spotlightCandidates.length }, (_, offset) =>
-      spotlightCandidates[(start + offset) % spotlightCandidates.length])
-      .find(({ drama }) => !recentIds.has(drama.id)) || spotlightCandidates[start];
-    setSpotlightId(chosen.drama.id);
-    try {
-      localStorage.setItem(key, JSON.stringify([...history.filter(({ date }) => date !== today), { date: today, id: chosen.drama.id }].slice(-14)));
-    } catch { /* Ignore unavailable storage. */ }
-  }, [loading, spotlightCandidates, today]);
-  const spotlight = spotlightCandidates.find(({ drama }) => drama.id === spotlightId) ||
-    spotlightCandidates[dailyIndex(today, spotlightCandidates.length, "sakura-spotlight")];
-  const picks = useMemo(() => {
-    const pool = cataloguePicks.filter(({ drama }) => !progressIds.has(drama.id));
-    if (pool.length <= 3) return pool;
-    const start = dailyIndex(today, Math.min(pool.length, 12), "sakura-picks");
-    const rotated = Array.from({ length: pool.length }, (_, offset) => pool[(start + offset) % pool.length]);
-    const isKorean = (item: EditorialPick) => /corea|KR/i.test(item.drama.country);
-    const isChinese = (item: EditorialPick) => /cina|CN/i.test(item.drama.country);
-    const chosen: EditorialPick[] = [];
-    const take = (list: EditorialPick[], count: number) => {
-      for (const item of list) {
-        if (chosen.length >= 3 || count <= 0) break;
-        if (!chosen.includes(item)) { chosen.push(item); count -= 1; }
-      }
+    const refresh = () => setDay(sakuraDay());
+    const timer = window.setInterval(refresh, 60000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
     };
-    take(rotated.filter(isKorean), 2);
-    take(rotated.filter(isChinese), 1);
-    take(rotated.filter((item) => !isChinese(item)), 3);
-    take(rotated, 3);
-    return chosen.slice(0, 3);
-  }, [cataloguePicks, excludedIds, picksOnly, progressIds, selection, spotlight?.drama.id, today]);
+  }, []);
+  const picks = useMemo(() => sakuraPicks(dramas, day), [dramas, day]);
 
   useEffect(() => {
     const controller = new AbortController();
-    for (const { drama } of picks) {
+    for (const drama of picks) {
       void loadProviders(drama.id, controller.signal).then((names) => {
         if (!controller.signal.aborted) setProviderNames((previous) => ({ ...previous, [drama.id]: providerDisplayNames(names) }));
       }).catch(() => {});
@@ -191,18 +106,6 @@ export function SakuraHome({ dramas, progress, excludedIds, loadEditorial, loadP
 
   return (
     <div className="sk-home">
-      {!picksOnly && spotlight?.drama.backdrop && <section className="sk-home-spotlight" aria-labelledby="sk-spotlight-title">
-        <img src={spotlight.drama.backdrop} alt="" decoding="async" fetchPriority="high"
-          onError={(event) => { event.currentTarget.hidden = true; }} />
-        <div>
-          <small>In evidenza</small>
-          <h2 id="sk-spotlight-title">{spotlight.drama.title}</h2>
-          {spotlight.reason && <p>{spotlight.reason}</p>}
-          <button type="button" className="sk-add-pill" onClick={() => onOpenDrama(spotlight.drama)}>Scopri il drama</button>
-        </div>
-      </section>}
-
-
       <section className="sk-home-shelf sk-home-recommendations" aria-labelledby="sk-home-picks">
         <header className="sk-home-shelf-head">
           <h2 id="sk-home-picks">Consigliati da Sakura</h2>
@@ -212,7 +115,7 @@ export function SakuraHome({ dramas, progress, excludedIds, loadEditorial, loadP
           <ul id="sk-home-picks-list" ref={rail}
             className="sk-home-picks-grid"
 >
-            {picks.map(({ drama }) => (
+            {picks.map((drama) => (
               <li key={drama.id}>
                 <button type="button" className="sk-home-poster" aria-label={drama.title} onClick={() => onOpenDrama(drama)}>
                   {(drama.image || drama.backdrop) && <img src={drama.image || drama.backdrop} alt="" loading="lazy"

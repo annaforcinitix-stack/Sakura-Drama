@@ -1,3 +1,5 @@
+import { completedIds } from "./recommendationRules";
+import { isOwner } from "./Tagging";
 import { useEffect, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import type { Drama, Prog, StoryItem, UserAcc } from "./appTypes";
@@ -29,6 +31,14 @@ type ProfileSyncOptions = {
   tracker: Record<number, Prog>;
   setTracker: Dispatch<SetStateAction<Record<number, Prog>>>;
 };
+
+export function visibleDramas(dramas: Drama[], tracker: Record<number, Prog>, secret: string[], isPrivate: boolean) {
+  if (isPrivate) return [];
+  return dramas.filter(({ id }) => {
+    const folders = tracker[id]?.folders || [];
+    return !folders.length || folders.some(folder => !secret.includes(folder));
+  });
+}
 
 export function useProfileSync({
   user, dbFetch,
@@ -146,19 +156,7 @@ useEffect(() => {
       // Avoid letting a slow, older whole-profile write overwrite a newer update.
       await profileSyncInFlight.current?.catch(() => {});
       if (superseded || isDeletingAccount.current) return;
-      const publicDramas = isPrivateProfile
-        ? []
-        : myDramas.filter((drama) => {
-            const progress = tracker[drama.id];
-            const dramaFolders = progress?.folders || [];
-
-            return !(
-              dramaFolders.length > 0 &&
-              dramaFolders.every((folder) =>
-                secretFolders.includes(folder)
-              )
-            );
-          });
+      const publicDramas = visibleDramas(myDramas, tracker, secretFolders, isPrivateProfile);
 
       const activeStory =
         !isPrivateProfile &&
@@ -184,6 +182,7 @@ useEffect(() => {
         isPrivate: isPrivateProfile,
         myStory: activeStory,
         myDramas: publicDramas,
+        ...(isOwner(user.nick) ? { sakuraPickIds: completedIds(publicDramas, tracker) } : {}),
         publicFolders
       };
 
