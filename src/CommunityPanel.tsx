@@ -140,7 +140,7 @@ export function CommunityPanel(props: CommunityPanelProps) {
           {communityNotice && <p className="sk-community-notice" role="status">{communityNotice}</p>}
           {communityView === "feed" && (
             <>
-              {!composerOpen && <button type="button" className="sk-btn-main" style={{ order: 2, width: "100%", padding: 14, fontSize: "1.05rem" }} onClick={() => { setComposerOpen(true); setTimeout(() => postInput.current?.focus(), 50); }}>✍️ Crea un post</button>}
+              {!composerOpen && <button type="button" className="sk-btn-main" style={{ order: 4, width: "100%", padding: 14, fontSize: "1.05rem" }} onClick={() => { setComposerOpen(true); setTimeout(() => postInput.current?.focus(), 50); }}>✍️ Crea un post</button>}
               <aside className="sk-weekly-question" aria-label="Domanda della settimana" style={{ order: 3 }}>
                 <details>
                   <summary style={{ display: "flex", alignItems: "center", gap: 12, cursor: "pointer", listStyle: "none" }}>
@@ -212,7 +212,10 @@ export function CommunityPanel(props: CommunityPanelProps) {
                     <TagSuggestions value={communityPostText} users={communityUsers} myUid={user.uid} myNick={user.nick} onPick={setCommunityPostText} />
                   </div>
                 </div>
-                <label className="sk-community-title-picker">Club del post
+                <details style={{ marginTop: 10 }}>
+                  <summary style={{ cursor: "pointer", listStyle: "none", color: "#923653", fontWeight: 800, fontSize: ".9rem", padding: "6px 2px" }}>Altre opzioni ›</summary>
+                  <div style={{ display: "grid", gap: 10, marginTop: 8 }}>
+<label className="sk-community-title-picker">Club del post
                   <select value={clubDraft} onChange={(event) => setClubDraft(event.target.value)}>
                     <option value="">Bacheca generale</option>
                     {communityClubs.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
@@ -233,14 +236,16 @@ export function CommunityPanel(props: CommunityPanelProps) {
                     {shareablePostDramas.map((drama: any) => <option key={drama.id} value={drama.id}>{drama.title}</option>)}
                   </select>
                 </label>}
+                                    <label style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700 }}>
+                      <input type="checkbox" checked={communityPostSpoiler} onChange={(event) => setCommunityPostSpoiler(event.target.checked)} />
+                      Spoiler
+                    </label>
+                  </div>
+                </details>
                 <div className="sk-community-composer-actions">
                   <label className="sk-community-photo">
                     <span aria-hidden="true">📷</span> Foto
                     <input type="file" accept="image/*" onChange={handleCommunityPostImage} />
-                  </label>
-                  <label className="sk-community-spoiler">
-                    <input type="checkbox" checked={communityPostSpoiler} onChange={(event) => setCommunityPostSpoiler(event.target.checked)} />
-                    Spoiler
                   </label>
                   {reviewDraft && <button type="button" className="sk-sec-link" onClick={async () => {
                     if ((communityPostText.trim() || communityPostImage) && !await confirmAction("Eliminare la bozza della mini-recensione pubblica?")) return;
