@@ -119,18 +119,22 @@ export function usePersonalDerivedData({
   });
 
   const activeCalObj = calDays[selectedCalDay] || calDays[0];
-  const followedDayShows = personal.episodes.flatMap((episode) => {
-    const drama = myDramas.find(({ id }) => id === episode.id);
-    return drama && episode.air_date === activeCalObj.iso
-      ? [{ ...drama, nextAirDate: episode.air_date, nextEpNum: episode.episode_number }] : [];
+  const calendarDays = calDays.map((day) => {
+    const followedShows = personal.episodes.flatMap((episode) => {
+      if (episode.air_date !== day.iso) return [];
+      const drama = myDramas.find(({ id }) => id === episode.id);
+      return drama ? [{ ...drama, nextAirDate: episode.air_date, nextEpNum: episode.episode_number }] : [];
+    });
+    const actorShows = personal.actorReleases.filter(({ drama }) => drama.firstAir === day.iso)
+      .map(({ drama }) => drama);
+    const shows = [...new Map<number, Drama>([
+      ...(!calendarFollowedOnly ? onAirShows.filter(({ nextAirDate }) => nextAirDate === day.iso) : []),
+      ...(!calendarFollowedOnly ? upcoming.filter(({ firstAir }) => firstAir === day.iso) : []),
+      ...actorShows, ...followedShows,
+    ].map((drama) => [drama.id, drama])).values()];
+    return { ...day, shows };
   });
-  const actorDayShows = personal.actorReleases.filter(({ drama }) => drama.firstAir === activeCalObj.iso)
-    .map(({ drama }) => drama);
-  const dayShows = [...new Map<number, Drama>([
-    ...(!calendarFollowedOnly ? onAirShows.filter(({ nextAirDate }) => nextAirDate === activeCalObj.iso) : []),
-    ...(!calendarFollowedOnly ? upcoming.filter(({ firstAir }) => firstAir === activeCalObj.iso) : []),
-    ...actorDayShows, ...followedDayShows,
-  ].map((drama) => [drama.id, drama])).values()];
+  const dayShows = calendarDays[activeCalObj.idx].shows;
 
   const subscriptions = profileReady && user ? myDramas.flatMap((drama) => {
     const dates = (getP(drama.id).folders || [])
@@ -177,7 +181,7 @@ export function usePersonalDerivedData({
   return {
     personal, continueWatching, toStart, totEp, viewingHistory, doneCount,
     completedRewatches, filmCount, actorUpcoming, filteredActorWorks,
-    folderDramas, pickRandomDrama, calDays, activeCalObj, dayShows, subscriptions, actorWorks,
+    folderDramas, pickRandomDrama, calDays: calendarDays, activeCalObj, dayShows, subscriptions, actorWorks,
     reminderInbox, communityReplies, unreadReplies, openCommunityReply, openReminders,
   };
 }

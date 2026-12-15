@@ -5,7 +5,7 @@ import { DramaCatalog } from "./DramaCatalog";
 import { createCatalogApi, platforms } from "./catalogData";
 import type { TmdbTvItem } from "./catalogData";
 import { SakuraIntro } from "./SakuraIntro";
-import { SakuraNews } from "./SakuraNews";
+import { SakuraNews, type NewsView } from "./SakuraNews";
 import { SakuraOst } from "./SakuraOst";
 import { SakuraFlower, SakuraIcon, SakuraHome, SakuraMasthead } from "./SakuraHome";
 import { useAppPreferences } from "./appPreferences";
@@ -48,7 +48,7 @@ const getAuthApi = () => "https://" + ["identitytoolkit", "googleapis", "com"].j
 const mapTmdb = (items: TmdbTvItem[]) => items.map(catalogApi.mapDrama);
 
 function App() {
-  const [newsCategory, setNewsCategory] = useState("Drama");
+  const [newsCategory, setNewsCategory] = useState<NewsView>("Uscite");
   const [nav, setNavState] = useState<"Home" | "Discover" | "Reminders" | "News" | "Ost" | "Watch" | "Lists" | "Calendar" | "Community" | "Profile">(() => {
     try { return (sessionStorage.getItem("sakura:nav") as any) || "Home"; } catch { return "Home"; }
   });
@@ -84,7 +84,7 @@ function App() {
 
   const [user, setUser] = useState<UserAcc | null>(() => JSON.parse(localStorage.getItem("sakura_user_acc") || "null"));
   const {
-    trending, trailers, latest, upcoming, onAirShows, scheduleStatus,
+    trending, latest, upcoming, onAirShows, scheduleStatus,
     selectedCalDay, setSelectedCalDay,
     calendarFollowedOnly, setCalendarFollowedOnly,
   } = useHomeCalendarData({ userUid: user?.uid, nav, apiKey: TMDB_KEY, tmdbUrl: getTmdb(), mapTmdb });
@@ -554,12 +554,9 @@ function App() {
 
       {nav === "News" && (
         <>
-        <SakuraNews loadNews={catalogApi.newsPage} loadPlatforms={catalogApi.newsPlatforms} latest={latest} upcoming={upcoming} airing={onAirShows} trailers={trailers}
-          onOpenDrama={openDrama} onOpenCalendar={() => document.getElementById("sk-news-calendar")?.scrollIntoView({ behavior: "smooth" })} onOpenCatalog={() => navigate("Discover")}
-          isSaved={(id) => getP(id).watchlist} isFollowed={personal.followsEpisode}
-          onSave={(drama) => { saveDrama(drama); setP(drama.id, { watchlist: true }); }}
-          onFollow={(drama) => { saveDrama(drama); personal.toggleEpisode(drama.id); }} onCategory={setNewsCategory} />
-        {newsCategory === "Prossimamente" && personal.actorReleases.length > 0 && <section className="sk-card sk-personal-panel" aria-labelledby="sk-actor-releases">
+        <SakuraNews loadNews={catalogApi.newsPage} loadPlatforms={catalogApi.newsPlatforms}
+          latest={latest} upcoming={upcoming} onOpenDrama={openDrama} category={newsCategory} onCategory={setNewsCategory} />
+        {newsCategory === "Annunci" && personal.actorReleases.length > 0 && <section className="sk-card sk-personal-panel" aria-labelledby="sk-actor-releases">
           <h2 id="sk-actor-releases">In arrivo con gli attori che segui</h2>
           <ul className="sk-personal-events">
             {personal.actorReleases.slice(0, 5).map(({ drama, actor }) => <li key={drama.id}>
@@ -573,7 +570,7 @@ function App() {
           <CalendarPanel activeCalObj={activeCalObj} setSelectedCalDay={setSelectedCalDay}
             calendarFollowedOnly={calendarFollowedOnly} setCalendarFollowedOnly={setCalendarFollowedOnly}
             calDays={calDays} selectedCalDay={selectedCalDay} dayShows={dayShows}
-            scheduleStatus={scheduleStatus} openDrama={openDrama} upcoming={upcoming} />
+            scheduleStatus={scheduleStatus} openDrama={openDrama} />
         </div>}
         </>
       )}
