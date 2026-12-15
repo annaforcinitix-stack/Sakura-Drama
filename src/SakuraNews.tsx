@@ -179,7 +179,7 @@ export function SakuraNews({ loadNews, loadPlatforms, latest, upcoming, onOpenDr
           {[...groups].map(([date, titles]) => <section key={date} className="sk-news-release-group"
             aria-label={date ? releaseDate.format(new Date(date)) : category === "Annunci" ? "Data da annunciare" : "Appena usciti"}>
             {category === "Annunci" && <h2>{date ? <time dateTime={date}>{releaseDate.format(new Date(date))}</time> : "Data da annunciare"}</h2>}
-            <ul className="sk-news-list">
+            <ul className={category === "Annunci" ? "sk-news-list sk-news-list-upcoming" : "sk-news-list"}>
               {titles.map((drama) => {
                 const artwork = drama.image || drama.backdrop;
                 const description = <>
