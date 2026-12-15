@@ -452,7 +452,7 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
 
   async function featuredActors(dramas: Drama[], signal: AbortSignal): Promise<CatalogPage<CastMember>> {
     const casts = await Promise.allSettled(dramas.slice(0, 4).map(async (drama) => {
-      const { cast } = await request<{ cast: CastMember[] }>(`/tv/${drama.id}/credits`, {}, signal);
+      const { cast } = await request<{ cast: CastMember[] }>(`/tv/${drama.id}/credits`, { language: "en-US" }, signal);
       return (cast || []).filter(({ id }) => id).slice(0, 3).map((actor) => ({ ...actor, knownFor: drama.title }));
     }));
     if (casts.length && casts.every((result) => result.status === "rejected")) throw new Error("Cast non disponibile");
