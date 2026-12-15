@@ -32,7 +32,7 @@ export function useCommunityActions({
     communityView, setCommunityView, fanQuery, clubFilter, setClubFilter, savedFeed,
     setReportTarget, setCommunityNotice, preferences,
     communityReplyTarget, setCommunityReplyTarget, communityFetch, communityHeader,
-    communityUsers, setCommunityUsers, communityPosts, setCommunityPosts, setCommunityFeedStatus,
+    communityUsers, setCommunityUsers, communityPosts, setCommunityPosts, setCommunityFeedStatus, blockedUids, setBlockedUids,
     weeklyQuestion, setWeeklyQuestion, communityPostText, setCommunityPostText, setComposerOpen,
     clubDraft, setClubDraft, pollDraft, setPollDraft,
     reviewDraft, setReviewDraft, postDramaId, setPostDramaId,
@@ -343,8 +343,12 @@ useEffect(() => {
         });
       }
 
+      const ownerEntry: any = Object.values(merged).find((u: any) => u?.nick === "Sakura86") || (user.nick === "Sakura86" ? merged[user.uid] : undefined);
+      const blocked = Object.keys(ownerEntry?.blockedUsers || {});
+      setBlockedUids(blocked);
       const list = Object.values(merged)
-        .filter((u: any) => u && u.uid && u.uid !== user.uid && u.isPrivate !== true);
+        .filter((u: any) => u && u.uid && u.uid !== user.uid && u.isPrivate !== true && (user.nick === "Sakura86" || !blocked.includes(u.uid)))
+        .map((u: any) => ({ ...u, isBlocked: blocked.includes(u.uid) }));
       setCommunityUsers(list);
     } catch (error) {
       console.error("Errore caricamento community:", error);
@@ -364,10 +368,17 @@ const loadCommunityPosts = async (background = false) => {
   communityFetch.current = controller;
   if (!background) setCommunityFeedStatus("loading");
   try {
-    const response = await dbFetch("/communityPosts.json", { signal: controller.signal });
+    const [response, profResponse] = await Promise.all([
+      dbFetch("/communityPosts.json", { signal: controller.signal }),
+      dbFetch("/publicProfiles.json", { signal: controller.signal }).catch(() => null),
+    ]);
     if (!response.ok) throw new Error("Caricamento non riuscito.");
 
     const data = await response.json();
+    const profData = profResponse?.ok ? await profResponse.json() : null;
+    const ownerEntry: any = profData ? Object.values(profData).find((u: any) => u?.nick === "Sakura86") : undefined;
+    const blocked = Object.keys(ownerEntry?.blockedUsers || {});
+    setBlockedUids(blocked);
 
     const posts: CommunityPost[] = Object.entries(data || {}).map(
       ([id, value]: [string, any]) => ({
@@ -385,8 +396,12 @@ const loadCommunityPosts = async (background = false) => {
     );
 
     if (controller.signal.aborted) return;
-    posts.sort((a, b) => b.createdAt - a.createdAt);
-    setCommunityPosts(posts);
+    const cleanPosts = posts.filter((post: any) => !blocked.includes(post.authorUid)).map((post: any) => ({
+      ...post,
+      comments: Object.fromEntries(Object.entries(post.comments || {}).filter(([, comment]: any) => !blocked.includes(comment.authorUid))),
+    }));
+    cleanPosts.sort((a, b) => b.createdAt - a.createdAt);
+    setCommunityPosts(cleanPosts);
     setCommunityFeedStatus("ready");
   } catch (error) {
     if (controller.signal.aborted) return;
@@ -878,8 +893,26 @@ const sendChat = async () => {
     setShowStoryCreator(true);
   };
 
+  const removeUserFromApp = async (target: any) => {
+    if (!user || user.nick !== "Sakura86" || !target?.uid) return;
+    if (!await confirmAction(`Rimuovere ${target.nick || "questa utente"} da Sakura Universe? Non si vedrà più in Community.`)) return;
+    const response = await dbFetch("/publicProfiles/" + user.uid + "/blockedUsers/" + target.uid + ".json", {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(target.nick || true),
+    });
+    if (!response.ok) { alert("Non è stato possibile rimuoverla. Riprova."); return; }
+    setBlockedUids((old) => [...new Set([...old, target.uid])]);
+    await loadCommunity(); await loadCommunityPosts(true);
+  };
+  const restoreUserToApp = async (target: any) => {
+    if (!user || user.nick !== "Sakura86" || !target?.uid) return;
+    const response = await dbFetch("/publicProfiles/" + user.uid + "/blockedUsers/" + target.uid + ".json", { method: "DELETE" });
+    if (!response.ok) { alert("Non è stato possibile ripristinarla. Riprova."); return; }
+    setBlockedUids((old) => old.filter((uid) => uid !== target.uid));
+    await loadCommunity(); await loadCommunityPosts(true);
+  };
+
   const visibleInbox = privateInbox.filter(({ otherUid }) => !preferences.hidden.includes(otherUid));
-  const visiblePosts = communityPosts.filter((post) => !preferences.hidden.includes(post.authorUid) &&
+  const visiblePosts = communityPosts.filter((post) => !blockedUids.includes(post.authorUid) && !preferences.hidden.includes(post.authorUid) &&
     (!savedFeed || preferences.saved.includes(post.id)) && (!clubFilter || post.club === clubFilter));
   const fanSearch = normalizeFanSearch(fanQuery.trim().replace(/^@/, ""));
   const allFans = [...communityUsers];
@@ -888,7 +921,7 @@ const sendChat = async () => {
       allFans.push({ uid: post.authorUid, nick: post.authorNick || post.nick || "Nuova amica", username: "", avatar: post.authorAvatar || "" } as any);
     }
   });
-  const visibleFans = allFans.filter((fan) => !preferences.hidden.includes(fan.uid) &&
+  const visibleFans = allFans.filter((fan) => (user?.nick === "Sakura86" || !blockedUids.includes(fan.uid)) && !preferences.hidden.includes(fan.uid) &&
     [fan.nick, fan.username, typeof fan.nick === "string" ? fan.nick.replace(/\s+/g, "") : ""]
       .some((value) => typeof value === "string" && normalizeFanSearch(value).includes(fanSearch)));
 
@@ -908,6 +941,6 @@ const sendChat = async () => {
     shareCommunityPost, toggleCommunityLike, toggleCommentLike, addCommunityComment, deleteCommunityPost,
     reactToStory, toggleFollowUser, loadChat, sendChat,
     openCommunityReport, sendCommunityReport, openStoryCreator,
-    visibleInbox, visiblePosts, visibleFans, hasOwnStory, showCommunityView,
+    visibleInbox, visiblePosts, visibleFans, hasOwnStory, showCommunityView, removeUserFromApp, restoreUserToApp,
   };
 }
