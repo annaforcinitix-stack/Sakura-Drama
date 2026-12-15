@@ -9,6 +9,11 @@ import type { Drama } from "./appTypes";
 import "./SakuraHome.css";
 
 const ICON_PATHS = {
+  feather: "M3 22 17 8M6 19C5 10 13 3 22 2c-1 6-3 9-6 11h-4l2 2c-2 2-5 3-8 4Z",
+  sliders: "M2 6h4m4 0h12M2 17h12m4 0h4M10 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+  comment: "M21 11a9 9 0 1 0-16 6l-1 5 5-2a9 9 0 0 0 12-9Z",
+  bookmark: "M5 3h14v19l-7-5-7 5Z",
+  share: "M12 15V2m-5 5 5-5 5 5M4 12v9h16v-9",
   home: "M3 11 12 3l9 8M5 10v11h5v-6h4v6h5V10",
   drama: "M3 10h18v11H3zM3 10 2 6l17-4 1 4-17 4M7 5l3 3m4-5 3 3M10 13l5 2.5L10 18z",
   ost: "M9 17V5l12-3v12M9 8l12-3M9 17c0 1.7-1.6 3-3.5 3S2 19.2 2 18s1.6-2.5 3.5-2.5S9 15.8 9 17Zm12-3c0 1.7-1.6 3-3.5 3S14 16.2 14 15s1.6-2.5 3.5-2.5 3.5.3 3.5 1.5Z",
