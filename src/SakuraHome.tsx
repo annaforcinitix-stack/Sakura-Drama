@@ -212,7 +212,7 @@ export function SakuraHome({ dramas, progress, excludedIds, loadEditorial, loadP
           <ul id="sk-home-picks-list" ref={rail}
             className="sk-home-picks-grid"
 >
-            {picks.map(({ drama, reason }) => (
+            {picks.map(({ drama }) => (
               <li key={drama.id}>
                 <button type="button" className="sk-home-poster" aria-label={drama.title} onClick={() => onOpenDrama(drama)}>
                   {(drama.image || drama.backdrop) && <img src={drama.image || drama.backdrop} alt="" loading="lazy"
@@ -220,10 +220,9 @@ export function SakuraHome({ dramas, progress, excludedIds, loadEditorial, loadP
                 </button>
                 <small className="sk-home-pick-meta">{[
                   drama.firstAir?.slice(0, 4),
-                  drama.score ? `TMDb ${drama.score}/10` : "",
-                  providerNames[drama.id]?.[0],
+                  drama.score ? `★ ${drama.score}` : "",
                 ].filter(Boolean).join(" · ")}</small>
-                {reason && <p className="sk-home-editorial-note">{reason}</p>}
+                <small className="sk-home-provider">{providerNames[drama.id]?.[0]}</small>
               </li>
             ))}
           </ul>

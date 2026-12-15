@@ -586,7 +586,7 @@ html:has(.sk-picker-panel[open]) { overflow: hidden; }
 
 .sk-home-more {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(8px, 2.5vw, 16px);
   margin: 12px var(--home-edge) 0;
 }
@@ -611,35 +611,33 @@ html:has(.sk-picker-panel[open]) { overflow: hidden; }
   color: var(--sakura-on-primary);
 }
 .sk-home-destination-cover {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 2.3;
-  max-height: 220px;
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 73%;
+  height: 100%;
   object-fit: cover;
+  mask-image: linear-gradient(to right, transparent 9%, black 38%);
 }
 .sk-home-destination-copy {
+  position: relative;
   display: grid;
-  align-content: start;
-  flex: 1;
-  gap: 4px;
-  padding: 9px clamp(8px, 2vw, 16px) 12px;
-  font-size: clamp(.72rem, 2.4vw, 1rem);
-  line-height: 1.24;
-  overflow-wrap: anywhere;
+  align-content: center;
+  min-height: clamp(104px, 29vw, 170px);
+  padding: 12px clamp(12px, 4vw, 32px);
+  gap: 7px;
+  line-height: 1.15;
 }
 .sk-home-destination-copy strong {
-  display: flex;
-  align-items: flex-start;
-  gap: 4px;
-  font: italic 600 clamp(.93rem, 3.2vw, 1.45rem)/1.14 var(--home-display);
+  font: italic 500 clamp(20px, 6vw, 36px)/1.02 var(--home-display);
 }
-.sk-home-destination-copy strong :is(img, svg) {
-  flex: none;
-  width: 1em;
-  height: 1em;
+.sk-home-destination-copy b { font-size: clamp(.9rem, 3.8vw, 1.14rem); }
+.sk-home-recommendations :is(.sk-home-pick-meta, .sk-home-provider) {
+  display: block;
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-size: clamp(.73rem, 3.2vw, .95rem);
+  line-height: 1.35;
 }
-.sk-home-destination-copy b { align-self: end; margin-top: 2px; }
 .sk-home-destination .sk-new-badge {
   position: absolute;
   inset: 5px 5px auto auto;

@@ -60,6 +60,7 @@ export function useCommunityState(userUid?: string) {
   const [communityPosts, setCommunityPosts] = useState<CommunityPost[]>([]);
   const [communityFeedStatus, setCommunityFeedStatus] = useState<"loading" | "ready" | "error">("loading");
 const [communityPostText, setCommunityPostText] = useState("");
+const [weeklyQuestion, setWeeklyQuestion] = useState("");
 const [composerOpen, setComposerOpen] = useState(false);
 const [clubDraft, setClubDraft] = useState("");
 const [pollDraft, setPollDraft] = useState<string>();
@@ -106,7 +107,7 @@ const [privateChatTarget, setPrivateChatTarget] = useState<any | null>(null);
     openCommunityComments, setOpenCommunityComments, communityHeader,
     communityUsers, setCommunityUsers, communityPosts, setCommunityPosts,
     communityFeedStatus, setCommunityFeedStatus,
-    communityPostText, setCommunityPostText, composerOpen, setComposerOpen,
+    weeklyQuestion, setWeeklyQuestion, communityPostText, setCommunityPostText, composerOpen, setComposerOpen,
     clubDraft, setClubDraft, pollDraft, setPollDraft,
     reviewDraft, setReviewDraft, postDramaId, setPostDramaId, postInput,
     communityPostImage, setCommunityPostImage,
