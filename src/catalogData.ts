@@ -124,7 +124,7 @@ export function isReleasedAsianDrama(drama: Drama, today: string) {
 
 export const catalogSections = [
   { value: "drama", label: "Drama" }, { value: "bl", label: "BL" }, { value: "gl", label: "GL" },
-  { value: "film", label: "Film" }, { value: "special", label: "Speciali e miniserie" },
+  { value: "film", label: "Film" }, { value: "anime", label: "Anime" }, { value: "special", label: "Speciali e miniserie" },
 ];
 
 export type TmdbTvItem = {
@@ -325,8 +325,9 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
       params.sort_by = movie ? sort.replace("first_air_date", "primary_release_date") : sort;
       params.with_origin_country = regions.join("|");
       if (genreGroups.length && genreGroups.every((group) => !group.includes("|"))) params.with_genres = genreGroups.join(",");
+      if (filters.section === "anime") params.with_genres = [params.with_genres, "16"].filter(Boolean).join(",");
       if (filters.minScore) params["vote_average.gte"] = filters.minScore;
-      params.without_genres = (movie ? excludedFilmGenres : excludedSeriesGenres).join(",");
+      params.without_genres = (movie ? excludedFilmGenres : excludedSeriesGenres.filter((id) => filters.section !== "anime" || id !== 16)).join(",");
       if (!movie) params.without_keywords = excludedSeriesKeywords;
       if (!movie && filters.status) params.with_status = filters.status;
       if (keywords.length) params.with_keywords = keywords.join("|");
@@ -369,7 +370,8 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
       const browseQuality = Boolean(query) || allowFuture ||
         Boolean((item.poster_path || item.backdrop_path) && item.overview && item.overview.trim().length >= 20 && date);
       return browseQuality &&
-        (movie ? !ids.some((id) => excludedFilmGenres.includes(id)) : isNarrativeSeries(ids)) &&
+        (movie ? !ids.some((id) => excludedFilmGenres.includes(id)) || Boolean(query)
+          : isNarrativeSeries(ids) || ((Boolean(query) || filters.section === "anime") && ids.includes(16) && !ids.some((id) => [99, 10762, 10763, 10764, 10767].includes(id)))) &&
         genreGroups.every((group) => group.split("|").some((id) => ids.includes(Number(id)))) &&
         (!filters.minScore || (item.vote_average ?? 0) >= Number(filters.minScore)) &&
         (!earliest || (date && date >= earliest)) && (!latest || (date && date <= latest)) &&
