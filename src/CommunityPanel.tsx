@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
+import "./CommunityFeed.css";
 import { CommunityPoll } from "./CommunityPoll";
 import { TagSuggestions, TaggedText } from "./Tagging";
 import { SakuraFlower, SakuraIcon } from "./SakuraHome";
@@ -9,83 +10,57 @@ type CommunityPanelProps = Record<string, any>;
 
 export function CommunityPanel(props: CommunityPanelProps) {
   const { addCommunityComment, avatar, clubDraft, clubFilter, communityCommentDrafts, communityFeedStatus, communityHeader, communityNotice, communityPostImage, communityPostLoading, communityPostSpoiler, communityPostSpoilerEpisode, communityPostText, communityPosts, communityUsers, communityView, composerOpen, confirmAction, dbFetch, deleteCommunityPost, fanQuery, followBoxTab, followingUids, getP, handleCommunityPostImage, handleStoryPhotoUpload, hasOwnStory, loadCommunity, loadCommunityPosts, loadPrivateInbox, myDramas, myFollowers, myStory, openCommunityComments, openCommunityReport, openPrivateChat, openStoryCreator, pollDraft, postDramaId, postInput, postMenu, preferenceUid, preferences, privateInboxLoading, publishCommunityPost, removePrivateChat, revealedCommunityPostIds, reviewDraft, savedFeed, setClubDraft, setClubFilter, setCommunityCommentDrafts, setCommunityNotice, setCommunityPostImage, setCommunityPostSpoiler, setCommunityPostSpoilerEpisode, setCommunityPostText, setCommunityPosts, setCommunityPreferences, setCommunityReplyTarget, setComposerOpen, setFanQuery, setFollowBoxTab, setMyStory, setOpenCommunityComments, setPollDraft, setPostDramaId, setPostMenu, setRevealedCommunityPostIds, setReviewDraft, setSavedFeed, setShowStoryCreator, setStoryCaption, setStoryCustomImg, setStoryDramaId, setViewingProfile, setViewingStory, shareApp, shareCommunityPost, shareablePostDramas, showCommunityView, showStoryCreator, storyCaption, storyCustomImg, storyDramaId, toggleCommunityLike, toggleCommentLike, toggleCommunityPreference, toggleFollowUser, visibleFans, visibleInbox, visiblePosts, user } = props;
+
   const [postPanel, setPostPanel] = useState("");
   const tileStyle: any = { border: "1px solid #f0cbd8", background: "#fff7fa", borderRadius: 14, padding: "8px 4px", display: "grid", justifyItems: "center", gap: 3, font: "inherit", fontSize: ".72rem", fontWeight: 800, color: "#923653", cursor: "pointer" };
+  const [following, setFollowing] = useState(false);
+  const [filters, setFilters] = useState(false);
+  const stories = communityUsers.filter((fan: any) => fan.uid !== user.uid && fan.myStory &&
+    Date.now() - fan.myStory.createdAt < 86400000 && !preferences.hidden.includes(fan.uid));
+  const posts = following ? visiblePosts.filter((post: any) => followingUids.includes(post.authorUid)) : visiblePosts;
+  const unread = visibleInbox.some((item: any) => item.unreadCount > 0);
+  const inFeed = communityView === "feed";
+  const question = [
+    "Quale drama consiglieresti a chi non ne ha mai visto uno?",
+    "Quale personaggio secondario meritava una storia tutta sua?",
+    "Quale colonna sonora ti ha ricordato un drama dopo il finale?",
+    "Quale drama vorresti poter rivedere per la prima volta?",
+  ][Math.floor(Date.now() / 604800000) % 4];
+
+  const caption = (text: string) => (
+    <p className="sf-caption"><TaggedText text={text} users={communityUsers} onOpenProfile={setViewingProfile} /></p>
+  );
+  const weekly = !savedFeed && !following && !clubFilter && !composerOpen && !reviewDraft && !communityPostText.trim() && !communityPostImage && pollDraft === undefined && (
+    <button className="sf-week" type="button" onClick={() => {
+      setClubDraft("");
+      setCommunityPostText(`🌸 Domanda della settimana: ${question}\n\n`);
+      setComposerOpen(true);
+    }}>
+      <small>Domanda della settimana</small>{question}
+    </button>
+  );
   return (
     <>
-        <section className="sk-community" aria-labelledby="community-title">
-          <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", zIndex: 0 }}>
-            {[4,13,24,38,52,66,79,90].map((x, i) => (
-              <span key={x} className="sk-community-petal" style={{ left: `${x}%`, width: 12 + (i % 3) * 4, height: 9 + (i % 3) * 3, animationDelay: `${-i * 1.7}s`, animationDuration: `${9 + i}s` }} />
-            ))}
-          </div>
-          
-          <header className="sk-community-header">
-            <SakuraIcon name="community" />
-            <div>
-              <h1 id="community-title" ref={communityHeader} tabIndex={-1}>Community</h1>
-              <p>Condividi la tua passione per i drama</p>
-            </div>
-          </header>
+    <section className="sk-community sf" aria-labelledby="community-title">
+      <header className="sf-head">
+        {!inFeed && <button aria-label="Torna alla bacheca" onClick={() => showCommunityView("feed")}>←</button>}
+        <h1 id="community-title" ref={communityHeader} tabIndex={-1}>Community</h1>
+        <button aria-label="Amiche" aria-pressed={communityView === "fans"} onClick={() => showCommunityView(communityView === "fans" ? "feed" : "fans")}>
+          <SakuraIcon name="community" />
+        </button>
+        <button aria-label={unread ? "Messaggi privati non letti" : "Messaggi privati"} aria-pressed={communityView === "messages"} onClick={() => showCommunityView(communityView === "messages" ? "feed" : "messages")}>
+          <SakuraIcon name="mail" />
+          {unread && <span className="sk-community-unread" />}
+        </button>
+      </header>
           <details className="sk-community-rules">
             <summary>Regole della Community</summary>
             <p>Rispetta gli altri fan, evita molestie e dati personali, segnala gli spoiler e indica l’episodio quando lo conosci. Usa «Segnala» per inviare un contenuto da verificare.</p>
           </details>
-          <div className="sk-community-views" role="group" aria-label="Sezioni della Community">
-            {([
-              ["feed", "Bacheca", "news"],
-              ["stories", "Storie", "play"],
-              ["messages", "Messaggi", "mail"],
-            ] as const).map(([view, label, icon]) => {
-              const unread = view === "messages" && visibleInbox.some((item: any) => (item.unreadCount ?? 0) > 0);
-              return (
-                <button type="button" key={view} aria-pressed={communityView === view} onClick={() => showCommunityView(view)}
-                  aria-label={view === "messages" ? (unread ? "Messaggi privati, ci sono messaggi non letti" : "Messaggi privati") : undefined}>
-                  <SakuraIcon name={icon} />
-                  <span>{label}</span>
-                  {unread && <span className="sk-community-unread" aria-hidden="true" />}
-                </button>
-              );
-            })}
-          </div>
 
-          {communityView === "feed" && communityUsers.length > 0 && (
-            <section aria-label="Le nostre amiche" style={{ order: 4 }}>
-              <h2 style={{ margin: "4px 2px 8px", fontSize: "1.05rem", textAlign: "center" }}>💗 Le nostre amiche</h2>
-              <div style={{ display: "flex", gap: 18, justifyContent: "center", padding: "2px 2px 8px" }}>
-                {(() => {
-                  const byUid = new Map<any, any>(communityUsers.map((fan: any) => [fan.uid, fan]));
-                  communityPosts.forEach((post: any) => {
-                    if (post.authorUid && !byUid.has(post.authorUid)) byUid.set(post.authorUid, { uid: post.authorUid, nick: post.authorNick || post.nick || "Nuova amica", avatar: post.authorAvatar || "" });
-                  });
-                  const fans = [...byUid.values()].filter((fan: any) => fan.uid !== user.uid);
-                  const meli = fans.find((fan: any) => fan.nick.toLowerCase().startsWith("meli"));
-                  const yuri = fans.find((fan: any) => fan.nick.toLowerCase().startsWith("yuri"));
-                  const recentUid = [...communityPosts].sort((a: any, b: any) => b.createdAt - a.createdAt).find((post: any) => post.authorUid && post.authorUid !== user.uid && post.authorUid !== meli?.uid && post.authorUid !== yuri?.uid)?.authorUid;
-                  const newest = fans.find((fan: any) => fan.uid === recentUid) || fans.filter((fan: any) => fan !== meli && fan !== yuri).sort((a: any, b: any) => a.nick.localeCompare(b.nick))[0];
-                  return [meli, yuri, newest].filter(Boolean);
-                })().map((fan: any) => (
-                  <button key={fan.uid} type="button" onClick={() => setViewingProfile(fan)}
-                    style={{ background: "none", border: 0, display: "grid", justifyItems: "center", gap: 5, minWidth: 64, cursor: "pointer", color: "inherit", font: "inherit" }}>
-                    <span style={{ width: 60, height: 60, borderRadius: "50%", overflow: "hidden", display: "grid", placeItems: "center", background: "#fce8ef", border: "3px solid #f3a8c3", fontWeight: 900, color: "#923653", fontSize: "1.2rem" }}>
-                      {fan.avatar ? <img src={fan.avatar} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : fan.nick.slice(0, 1).toUpperCase()}
-                    </span>
-                    <span style={{ fontWeight: 800, fontSize: ".82rem", maxWidth: 72, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{fan.nick}</span>
-                  </button>
-                ))}
-                <button type="button" onClick={() => showCommunityView("fans")}
-                  style={{ background: "none", border: 0, display: "grid", justifyItems: "center", gap: 5, minWidth: 64, cursor: "pointer", color: "inherit", font: "inherit" }}>
-                  <span style={{ width: 60, height: 60, borderRadius: "50%", display: "grid", placeItems: "center", background: "#923653", color: "#fff", fontWeight: 900, fontSize: ".8rem" }}>Tutte</span>
-                  <span style={{ fontWeight: 800, fontSize: ".82rem" }}>Fan 💗</span>
-                </button>
-              </div>
-            </section>
-          )}
-
-          {communityView === "stories" && (
-            <section className="sk-stories-block" aria-labelledby="community-stories">
-              <h2 id="community-stories">Storie</h2>
-              <div className="sk-community-story-strip">
+          {inFeed && (
+            <section aria-label="Storie">
+              <div className="sk-community-story-strip" data-alone={!stories.length && !hasOwnStory}>
                 <div className="sk-community-own-story">
                   <button
                     type="button"
@@ -99,9 +74,9 @@ export function CommunityPanel(props: CommunityPanelProps) {
                       }
                     }}
                   >
-                    <span className="sk-community-story-ring">
+                    <span className="sk-community-story-ring" data-create={!hasOwnStory}>
                       {hasOwnStory
-                        ? (avatar ? <img src={avatar} alt="" /> : user.nick.slice(0, 1).toUpperCase())
+                        ? ((myStory?.dramaImage || avatar) ? <img src={myStory?.dramaImage || avatar} alt="" /> : user.nick.slice(0, 1).toUpperCase())
                         : "+"}
                     </span>
                     <span>La tua</span>
@@ -117,7 +92,7 @@ export function CommunityPanel(props: CommunityPanelProps) {
                     </button>
                   )}
                 </div>
-                {communityUsers.filter((fan: any) => fan.myStory && Date.now() - fan.myStory.createdAt < 86400000 && !preferences.hidden.includes(fan.uid)).map((fan: any) => (
+                {stories.map((fan: any) => (
                   <button
                     type="button"
                     className="sk-community-story"
@@ -131,7 +106,7 @@ export function CommunityPanel(props: CommunityPanelProps) {
                     }}
                   >
                     <span className="sk-community-story-ring">
-                      {fan.avatar ? <img src={fan.avatar} alt="" /> : fan.nick.slice(0, 1).toUpperCase()}
+                      {(fan.myStory.dramaImage || fan.avatar) ? <img src={fan.myStory.dramaImage || fan.avatar} alt="" /> : fan.nick.slice(0, 1).toUpperCase()}
                     </span>
                     <span className="sk-community-story-name">{fan.nick}</span>
                   </button>
@@ -141,60 +116,36 @@ export function CommunityPanel(props: CommunityPanelProps) {
           )}
 
           {communityNotice && <p className="sk-community-notice" role="status">{communityNotice}</p>}
-          {communityView === "feed" && (
+          {inFeed && (
             <>
-              {!composerOpen && <div style={{ order: 4, display: "flex", alignItems: "center", gap: 10, background: "#fffafd", border: "1px solid #f0cbd8", borderRadius: 99, padding: "6px 8px 6px 6px" }}>
-                <span style={{ width: 40, height: 40, borderRadius: "50%", overflow: "hidden", flex: "none", display: "grid", placeItems: "center", background: "#fce8ef" }}>{avatar ? <img src={avatar} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <SakuraFlower />}</span>
-                <button type="button" onClick={() => { setComposerOpen(true); setTimeout(() => postInput.current?.focus(), 50); }} style={{ flex: 1, textAlign: "left", background: "none", border: 0, font: "inherit", fontSize: "1rem", color: "#7a5c68", cursor: "pointer", padding: "8px 2px" }}>{reviewDraft ? "Riprendi la mini-recensione…" : "A cosa stai pensando?"}</button>
-                <label aria-label="Galleria" style={{ width: 40, height: 40, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: "1.25rem", cursor: "pointer", flex: "none" }}>🖼️<input type="file" accept="image/*" style={{ display: "none" }} onChange={(event) => { setComposerOpen(true); handleCommunityPostImage(event); }} /></label>
-              </div>}
-              <aside className="sk-weekly-question" aria-label="Domanda della settimana" style={{ order: 3 }}>
-                <details>
-                  <summary style={{ display: "flex", alignItems: "center", gap: 12, cursor: "pointer", listStyle: "none" }}>
-                    <span style={{ flex: 1 }}>
-                      <strong>Domanda della settimana</strong>
-                      <p>{[
-                        "Quale drama consiglieresti a chi non ne ha mai visto uno?",
-                        "Quale personaggio secondario meritava una storia tutta sua?",
-                        "Quale colonna sonora ti ha ricordato un drama dopo il finale?",
-                        "Quale drama vorresti poter rivedere per la prima volta?",
-                      ][Math.floor(Date.now() / 604800000) % 4]}</p>
-                    </span>
-                    <span aria-hidden="true" style={{ width: 46, height: 46, borderRadius: "50%", background: "#fce8ef", color: "#923653", display: "grid", placeItems: "center", fontSize: 28, fontWeight: 900, flex: "none" }}>›</span>
-                  </summary>
-                  <div style={{ display: "grid", gap: 8, marginTop: 12 }}>
-                    <button type="button" className="sk-btn-main" onClick={() => {
-                      const question = [
-                        "Quale drama consiglieresti a chi non ne ha mai visto uno?",
-                        "Quale personaggio secondario meritava una storia tutta sua?",
-                        "Quale colonna sonora ti ha ricordato un drama dopo il finale?",
-                        "Quale drama vorresti poter rivedere per la prima volta?",
-                      ][Math.floor(Date.now() / 604800000) % 4];
-                      setCommunityPostText(`🌸 Domanda della settimana: ${question}\n\n`);
-                      setComposerOpen(true);
-                    }}>✍️ Rispondi con un post</button>
-                    <button type="button" className="sk-add-pill" style={{ padding: 12, fontSize: "1rem" }} onClick={() => {
-                      setCommunityPostText("");
-                      setComposerOpen(true);
-                    }}>🌸 Scrivi un post tuo</button>
-                  </div>
-                </details>
-              </aside>
-              <details className="sk-club-chips" style={{ display: "block" }}>
-                <summary style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer", listStyle: "none", background: "#fff", borderRadius: 99, padding: "12px 16px", fontWeight: 900 }}>
-                  <span>🌸 I petali di Sakura{clubFilter ? ` · ${communityClubs.find(([id]) => id === clubFilter)?.[1] || ""}` : ""}</span><span aria-hidden="true" style={{ width: 42, height: 42, borderRadius: "50%", background: "#fce8ef", color: "#923653", display: "grid", placeItems: "center", fontSize: 28, fontWeight: 900, flex: "none" }}>›</span>
-                </summary>
-                <div role="group" aria-label="Sezioni dei petali" style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 10 }}>
+
+              <div className="sf-tabs">
+                <button aria-pressed={following} onClick={() => setFollowing(true)}>Seguiti</button>
+                <button aria-pressed={!following} onClick={() => setFollowing(false)}>Per te</button>
+                <button aria-expanded={filters} onClick={() => setFilters(!filters)}>
+                  <SakuraIcon name="sliders" /> Filtri{(clubFilter || savedFeed) && " •"}
+                </button>
+              </div>
+              {filters && <div className="sf-filters">
                   <button type="button" aria-pressed={!clubFilter} onClick={() => setClubFilter("")}>Tutti i petali</button>
                   {communityClubs.map(([id, label]) => <button key={id} type="button"
                     aria-pressed={clubFilter === id} onClick={() => setClubFilter(id)}>{label}</button>)}
-                </div>
-              </details>
-              <form hidden={!composerOpen} style={{ order: 5, background: "#fffafd", border: "1px solid #f0cbd8", borderRadius: 22, padding: 14 }} onSubmit={(event) => { event.preventDefault(); void publishCommunityPost(); }}>
+                <button type="button" className="sk-sec-link" aria-pressed={savedFeed} onClick={() => setSavedFeed(!savedFeed)}>Salvati</button>
+                <button type="button" className="sk-sec-link" onClick={() => void loadCommunityPosts()}>Aggiorna</button>
+
+              </div>}
+              {(savedFeed || clubFilter) && <button className="sf-reset" onClick={() => {setSavedFeed(false); setClubFilter("");}}>
+                {[savedFeed && "Salvati", communityClubs.find(([id]) => id === clubFilter)?.[1]].filter(Boolean).join(" · ")} ×
+              </button>}
+              {!composerOpen && <button className="sf-write" aria-label={reviewDraft ? "Riprendi recensione" : "Nuovo post"} onClick={() => {
+                if (!communityPostText.trim() && !reviewDraft && !communityPostImage && pollDraft === undefined) setClubDraft(clubFilter);
+                setComposerOpen(true);
+              }}><SakuraIcon name="feather" /></button>}
+              <form className="sk-community-composer" hidden={!composerOpen} style={{ order: 5, background: "#fffafd", border: "1px solid #f0cbd8", borderRadius: 22, padding: 14 }} onSubmit={(event) => { event.preventDefault(); void publishCommunityPost(); }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
                   <button type="button" aria-label="Chiudi" onClick={() => setComposerOpen(false)} style={{ background: "none", border: 0, fontSize: "1.2rem", cursor: "pointer", color: "#923653", padding: 4 }}>✕</button>
                   <strong style={{ flex: 1, textAlign: "center", fontSize: "1.05rem" }}>{reviewDraft ? "Mini-recensione" : "Nuovo post"}</strong>
-                  <button type="submit" className="sk-btn-main" style={{ padding: "8px 16px", borderRadius: 99 }} disabled={communityPostLoading || (!communityPostText.trim() && (Boolean(reviewDraft) || pollDraft !== undefined || !communityPostImage))}>{communityPostLoading ? "…" : "Pubblica"}</button>
+                  <button type="submit" className="sk-btn-main" style={{ width: "auto", padding: "8px 16px", borderRadius: 99 }} disabled={communityPostLoading || (!communityPostText.trim() && (Boolean(reviewDraft) || pollDraft !== undefined || !communityPostImage))}>{communityPostLoading ? "…" : "Pubblica"}</button>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
                   <span style={{ width: 42, height: 42, borderRadius: "50%", overflow: "hidden", flex: "none", display: "grid", placeItems: "center", background: "#fce8ef" }}>{avatar ? <img src={avatar} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <SakuraFlower />}</span>
@@ -219,27 +170,15 @@ export function CommunityPanel(props: CommunityPanelProps) {
                 {reviewDraft && <button type="button" className="sk-sec-link" style={{ marginTop: 10 }} onClick={async () => { if ((communityPostText.trim() || communityPostImage) && !await confirmAction("Eliminare la bozza della mini-recensione pubblica?")) return; setReviewDraft(undefined); setCommunityPostText(""); setCommunityPostImage(""); setCommunityPostSpoiler(false); setCommunityPostSpoilerEpisode(""); setComposerOpen(false); }}>Annulla recensione</button>}
               </form>
 
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "18px 2px 12px" }}>
-                <h2 className="sk-community-feed-title">{savedFeed ? "Post salvati" : "Post recenti"}</h2>
-                <button type="button" className="sk-sec-link" aria-pressed={savedFeed} onClick={() => setSavedFeed(!savedFeed)}>Salvati</button>
-                <button type="button" className="sk-sec-link" onClick={() => void loadCommunityPosts()}>Aggiorna</button>
-              </div>
-
-              {communityFeedStatus === "error" && (
-                <p className="sk-muted" role="alert">Impossibile caricare la bacheca. Tocca Aggiorna per riprovare.</p>
+              {communityFeedStatus === "error" && <button onClick={() => void loadCommunityPosts()}>Caricamento non riuscito. Riprova</button>}
+              {!posts.length && communityFeedStatus === "loading" && <p role="status">Caricamento dei post…</p>}
+              {!posts.length && communityFeedStatus === "ready" && (
+                <p className="sk-muted">{savedFeed || clubFilter ? "Nessun post con questi filtri." : following ? "Nessun post dalle persone che segui." : "Ancora nessun post. Tocca la piuma per scrivere il primo."}</p>
               )}
-              {visiblePosts.length === 0 && communityFeedStatus !== "error" ? (
-                <div className="sk-community-empty">
-                  {communityFeedStatus === "loading" && <p className="sk-muted" role="status">Caricamento dei post…</p>}
-                  {communityFeedStatus === "ready" && (savedFeed ? <p className="sk-muted">Qui ritroverai i post che salvi.</p> : <>
-                    <SakuraIcon name="community" />
-                    <p className="sk-muted">Quale drama stai guardando? Raccontalo alla Community.</p>
-                    <button type="button" className="sk-catalog-button" onClick={() => { setComposerOpen(true); postInput.current?.focus(); }}>Scrivi il primo post</button>
-                  </>)}
-                </div>
-              ) : (
-                visiblePosts.map((post: any) => (
-                  <article className="sk-card sk-community-post" id={`community-post-${post.id}`} key={post.id}>
+              {!posts.length && weekly}
+              {posts.map((post: any, index: number) => (
+                <Fragment key={post.id}>
+                  <article className="sk-community-post" id={`community-post-${post.id}`}>
                     <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
                       {post.avatar ? (
                         <img src={post.avatar} alt={post.nick} style={{ width: "42px", height: "42px", borderRadius: "50%", objectFit: "cover" }} />
@@ -250,7 +189,7 @@ export function CommunityPanel(props: CommunityPanelProps) {
                       )}
                       <div>
                         <strong>{post.nick}</strong>
-                        <div className="sk-muted">{new Date(post.createdAt).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" })}</div>
+                        <div className="sk-muted">{new Date(post.createdAt).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" })} {communityClubs.find(([id]) => id === post.club)?.[1]}</div>
                       </div>
                       <div className="sk-community-post-menu">
                         <button type="button" className="sk-sec-link" aria-label="Opzioni del post"
@@ -297,14 +236,11 @@ export function CommunityPanel(props: CommunityPanelProps) {
                       👀 Spoiler mostrato
                     </div>
                   )}
-                  {communityClubs.find(([id]) => id === post.club)?.[1] && <p className="sk-muted">
-                    {communityClubs.find(([id]) => id === post.club)?.[1]}
-                  </p>}
                   {post.kind === "review" && <p className="sk-muted">Mini-recensione</p>}
                   {typeof post.drama?.title === "string" && Number.isSafeInteger(post.drama.id) && post.drama.id > 0 &&
                     <a className="sk-add-pill sk-community-linked-title" href={`https://www.themoviedb.org/tv/${post.drama.id}`}
                       target="_blank" rel="noreferrer">{post.drama.title}</a>}
-                  {post.text && <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: "0 0 12px", lineHeight: 1.35, fontFamily: "'Caveat', cursive", fontSize: "1.45rem", fontWeight: 600, color: "#54213f" }}><TaggedText text={post.text} users={communityUsers} onOpenProfile={setViewingProfile} /></p>}
+                  {post.text && (!post.imageUrl || post.poll) && caption(post.text)}
                   {post.poll && <CommunityPoll question={post.text} options={post.poll.options} votes={post.pollVotes} uid={user.uid}
                     onVote={async (option) => {
                       const response = await dbFetch(`/communityPosts/${post.id}/pollVotes/${user.uid}.json`, {
@@ -317,27 +253,28 @@ export function CommunityPanel(props: CommunityPanelProps) {
                         { ...item, pollVotes: { ...item.pollVotes, [user.uid]: option } } : item));
                     }} />}
                   {post.imageUrl && (
-                    <img src={post.imageUrl} alt="Foto del post" style={{ width: "100%", maxHeight: "340px", objectFit: "cover", borderRadius: "14px", background: "#fce8ef", marginBottom: "10px" }} />
+                    <img src={post.imageUrl} alt="Foto del post" className="sf-photo" />
                   )}
                 </>
               )}
                     <div className="sk-community-post-actions">
-                      <button type="button" aria-pressed={!!post.likes?.[user.uid]} onClick={() => toggleCommunityLike(post)}>
-                        {post.likes?.[user.uid] ? "♥" : "♡"} {Object.values(post.likes || {}).filter(Boolean).length} Mi piace
+                      <button type="button" aria-label="Mi piace" aria-pressed={!!post.likes?.[user.uid]} onClick={() => toggleCommunityLike(post)}>
+                        <SakuraIcon name="heart" /> {Object.values(post.likes || {}).filter(Boolean).length}
                       </button>
                       <button
                         type="button"
-                        aria-expanded={openCommunityComments === post.id && (!post.spoiler || revealedCommunityPostIds.includes(post.id))}
+                        aria-label="Commenta" aria-expanded={openCommunityComments === post.id && (!post.spoiler || revealedCommunityPostIds.includes(post.id))}
                         aria-controls={`community-comments-${post.id}`}
                         disabled={post.spoiler && !revealedCommunityPostIds.includes(post.id)}
                         onClick={() => setOpenCommunityComments((current: any) => current === post.id ? null : post.id)}
                       >
-                        Commenta ({Object.keys(post.comments || {}).length})
+                        <SakuraIcon name="comment" /> {Object.keys(post.comments || {}).length}
                       </button>
-                      <button type="button" aria-pressed={preferences.saved.includes(post.id)}
-                        onClick={() => toggleCommunityPreference("saved", post.id)}>{preferences.saved.includes(post.id) ? "Salvato" : "Salva"}</button>
-                      <button type="button" onClick={() => void shareCommunityPost(post)}>Condividi</button>
+                      <button aria-label="Condividi" onClick={() => void shareCommunityPost(post)}><SakuraIcon name="share" /></button>
+                      <button aria-label="Salva" aria-pressed={preferences.saved.includes(post.id)} onClick={() => toggleCommunityPreference("saved", post.id)}><SakuraIcon name="bookmark" /></button>
                     </div>
+                    {post.text && post.imageUrl && !post.poll && (!post.spoiler || revealedCommunityPostIds.includes(post.id)) &&
+                      caption(post.text)}
                     <div id={`community-comments-${post.id}`} hidden={openCommunityComments !== post.id || (post.spoiler && !revealedCommunityPostIds.includes(post.id))}>
                       {(Object.values(post.comments || {}) as any[]).filter((comment: any) => !preferences.hidden.includes(comment.authorUid)).sort((a: any, b: any) => a.createdAt - b.createdAt).map((comment: any) => (
                         <div key={comment.id} style={{ display: "flex", gap: "8px", marginTop: "10px", alignItems: "flex-start" }}>
@@ -381,8 +318,10 @@ export function CommunityPanel(props: CommunityPanelProps) {
                       </div>
                     </div>
                   </article>
-                ))
-              )}
+
+                  {index === 0 && weekly}
+                </Fragment>
+              ))}
             </>
           )}
 
