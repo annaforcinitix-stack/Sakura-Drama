@@ -16,7 +16,7 @@ import { createDbFetch } from "./firebaseClient";
 import { useProfileState } from "./useProfileState";
 import { useAuthForm } from "./useAuthForm";
 import { useListsTracker } from "./useListsTracker";
-import { visibleDramas, useProfileSync } from "./useProfileSync";
+import { useProfileSync } from "./useProfileSync";
 import { useCommunityState } from "./useCommunityState";
 import { useCommunityActions } from "./useCommunityActions";
 import { useAccountActions } from "./useAccountActions";
@@ -350,9 +350,9 @@ function App() {
   const sakuraCollection = useMemo<Drama[]>(() => {
     if (!user || !profileReady) return [];
     if (isOwner(user.nick)) {
-      const titles = visibleDramas(myDramas, tracker, secretFolders, isPrivateProfile);
-      const ids = new Set(completedIds(titles, tracker));
-      return titles.filter(d => ids.has(d.id));
+      const ids = new Set(completedIds(myDramas, tracker));
+      const completed = myDramas.filter(d => ids.has(d.id));
+      return completed.length ? completed : myDramas.filter(d => (tracker[d.id]?.watched || 0) > 0);
     }
     const owners = communityUsers.filter(fan => typeof fan.nick === "string" && isOwner(fan.nick) && Array.isArray(fan.sakuraPickIds));
     const owner = owners.length === 1 ? owners[0] : null;
