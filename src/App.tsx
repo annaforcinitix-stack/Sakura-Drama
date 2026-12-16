@@ -360,6 +360,15 @@ function App() {
     const ids = new Set(owner.sakuraPickIds);
     return owner.myDramas.filter((d: Drama) => d && ids.has(d.id));
   }, [user, profileReady, myDramas, tracker, secretFolders, isPrivateProfile, communityUsers]);
+  const picksCache = useRef<Drama[]>([]);
+  if (!picksCache.current.length) {
+    try { picksCache.current = JSON.parse(localStorage.getItem("sakura:picks-cache") || "[]"); } catch { picksCache.current = []; }
+  }
+  if (sakuraCollection.length && sakuraCollection !== picksCache.current) {
+    picksCache.current = sakuraCollection;
+    try { localStorage.setItem("sakura:picks-cache", JSON.stringify(sakuraCollection.slice(0, 60))); } catch { /* ignore */ }
+  }
+  const stableCollection = sakuraCollection.length ? sakuraCollection : picksCache.current;
   if (!user) {
     return (
       <main className="sk-app" style={{
@@ -506,10 +515,10 @@ function App() {
         onReminders={openReminders} unreadReminders={(personal.reminders.seasons ? reminderInbox.unread : 0) + personal.unread + unreadReplies.length + newPosts + newFans.length} />
 
       {nav === "Home" && (
-        <SakuraHome dramas={sakuraCollection} progress={continueWatching}
+        <SakuraHome dramas={stableCollection} progress={continueWatching}
           loadProviders={catalogApi.italianProviders}
           onWatch={() => navigate("Watch")} onMark={(drama, episode) => updateEpisode(drama, episode, true)}
-          loading={loading} onCatalog={() => navigate("Discover")} onOpenDrama={openDrama}>
+          loading={loading || !profileReady} onCatalog={() => navigate("Discover")} onOpenDrama={openDrama}>
           <div className="sk-home-more" role="group" aria-label="Altre sezioni Sakura">
             <button type="button" className="sk-home-destination" onClick={() => navigate("Community")}>
               <img className="sk-home-destination-cover" src="/community-banner.jpg" alt="" width="900" height="300" />
