@@ -3,6 +3,7 @@ import type { Drama } from "./appTypes";
 import { genres, localDateString, quickCountries } from "./catalogData";
 import type { CatalogOption, CatalogPage, NewsCategory, NewsFilters, NewsTitle } from "./catalogData";
 import { SakuraIcon } from "./SakuraHome";
+import { dailyOrder } from "./recommendationRules";
 
 const categories = [
   ["Uscite", "Appena usciti"],
@@ -90,11 +91,13 @@ export function SakuraNews({ loadNews, loadPlatforms, latest, upcoming, onOpenDr
 
   const today = localDateString(new Date());
   const allItems: NewsTitle[] = useRemote ? filteredItems : category === "Annunci" ? upcoming : latest;
-  const items = allItems.filter(({ firstAir }) => category === "Annunci"
-    ? !firstAir || firstAir > today
-    : !!firstAir && firstAir <= today).sort((a, b) => category === "Annunci"
-      ? (a.firstAir || "9999").localeCompare(b.firstAir || "9999")
-      : (b.firstAir || "").localeCompare(a.firstAir || ""));
+  const recentFrom = localDateString(new Date(Date.now() - 60 * 86400000));
+  const released = allItems.filter(({ firstAir }) => !!firstAir && firstAir <= today);
+  const recent = released.filter(({ firstAir }) => !!firstAir && firstAir >= recentFrom);
+  const items = category === "Annunci"
+    ? allItems.filter(({ firstAir }) => !firstAir || firstAir > today)
+      .sort((a, b) => (a.firstAir || "9999").localeCompare(b.firstAir || "9999"))
+    : dailyOrder(recent.length >= 6 ? recent : released);
   const groups = new Map<string, NewsTitle[]>();
   for (const item of items) {
     const date = category === "Annunci" ? item.firstAir || "" : "";
