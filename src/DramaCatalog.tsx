@@ -4,6 +4,7 @@ import type { CastMember, Drama } from "./appTypes";
 import { broadcastStatuses, catalogDefaults, catalogSections, genres, normalizeCatalogSearch, platforms, quickCountries } from "./catalogData";
 import type { CatalogFilters, CatalogOption, CatalogPage, CatalogTitle, TitleLanguage, createCatalogApi } from "./catalogData";
 import { SakuraIcon } from "./SakuraHome";
+import { dailyOrder } from "./recommendationRules";
 import "./DramaCatalog.css";
 
 const seasons = [
@@ -204,8 +205,10 @@ export function DramaCatalog({ active, featuredDramas, followedActors, api, sear
   const titles = usePagedResults(active && !actorMode, loadTitles);
   const featured = usePagedResults(active && actorMode && !criteria.query && featuredDramas.length > 0, loadFeatured);
   const actors = usePagedResults(active && actorMode && !!criteria.query, loadActors);
-  const visibleTitles = hideWatched ? titles.results.filter((title) =>
+  const baseTitles = hideWatched ? titles.results.filter((title) =>
     !(title.movie ? Object.hasOwn(watchedFilms, title.id) : isCompleted(title))) : titles.results;
+  const visibleTitles = !criteria.query && criteria.filters.sort === catalogDefaults.sort
+    ? dailyOrder(baseTitles) : baseTitles;
   const actorResults = criteria.query ? actors : featured;
   const hasFilters = hideWatched || (Object.keys(catalogDefaults) as (keyof CatalogFilters)[])
     .some((field) => field !== "sort" && criteria.filters[field] !== catalogDefaults[field]);

@@ -93,3 +93,9 @@ export function sakuraPicks<T extends { id: number }>(dramas: T[], day: number):
   if (pool.length <= 3) return pool;
   return [0, 1, 2].map(offset => pool[(day * 3 + offset) % pool.length]);
 }
+
+// Daily rotation: same order all day, new faces tomorrow.
+export function dailyOrder<T extends { id: number }>(items: T[], day = sakuraDay()): T[] {
+  return [...items].sort((a, b) =>
+    hashString(day + ":sakura:" + a.id) - hashString(day + ":sakura:" + b.id) || a.id - b.id);
+}
