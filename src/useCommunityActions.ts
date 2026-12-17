@@ -380,14 +380,33 @@ const loadCommunityPosts = async (background = false) => {
     const blocked = Object.keys(ownerEntry?.blockedUsers || {});
     setBlockedUids(blocked);
 
+    // Cuoricini salvati nel profilo pubblico di chi li ha messi (vedi
+    // toggleCommunityLike): vanno uniti a quelli scritti sul post.
+    const profilePostLikes: Record<string, Record<string, any>> = {};
+    const profileCommentLikes: Record<string, Record<string, any>> = {};
+    if (profData && typeof profData === "object") {
+      Object.entries(profData).forEach(([uid, profile]: [string, any]) => {
+        Object.entries(profile?.likedPosts || {}).forEach(([postId, value]) => {
+          if (value) (profilePostLikes[postId] ||= {})[uid] = value;
+        });
+        Object.entries(profile?.likedComments || {}).forEach(([key, value]) => {
+          if (value) (profileCommentLikes[key] ||= {})[uid] = value;
+        });
+      });
+    }
+
     const posts: CommunityPost[] = Object.entries(data || {}).map(
       ([id, value]: [string, any]) => ({
         ...value,
         id,
-        likes: value?.likes || {},
+        likes: { ...(value?.likes || {}), ...(profilePostLikes[id] || {}) },
         comments: Object.entries(value?.comments || {}).reduce(
           (acc: Record<string, CommunityComment>, [commentId, comment]: [string, any]) => {
-            acc[commentId] = { ...comment, id: commentId };
+            acc[commentId] = {
+              ...comment,
+              id: commentId,
+              likes: { ...(comment?.likes || {}), ...(profileCommentLikes[id + "__" + commentId] || {}) },
+            };
             return acc;
           },
           {}
@@ -528,57 +547,80 @@ const shareCommunityPost = async (post: CommunityPost) => {
 };
 
 
+// Scrive un cuoricino provando prima la foglia likes/<uid> sul post (o sul
+// commento) altrui. Le regole Firebase possono rifiutarla perché il post è
+// di un'altra utente: in quel caso il cuoricino viene salvato nel proprio
+// profilo pubblico (likedPosts/likedComments), che ciascuna può sempre
+// scrivere, e loadCommunityPosts lo riunisce agli altri in lettura.
+// Il valore sulla foglia è `true`, il formato originario: scrivere il nick
+// come stringa può essere rifiutato da una regola di validazione.
+const saveLike = async (primaryPath: string, profilePath: string, liked: boolean) => {
+  const write = async (path: string, value: unknown) => {
+    try {
+      const response = await dbFetch(path, liked
+        ? { method: "DELETE" }
+        : { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(value) });
+      return response.ok;
+    } catch {
+      return false;
+    }
+  };
+  if (liked) {
+    // Per togliere il cuoricino basta cancellarlo da dove è stato salvato.
+    const removedPrimary = await write(primaryPath, null);
+    const removedProfile = await write(profilePath, null);
+    return removedPrimary || removedProfile;
+  }
+  if (await write(primaryPath, true)) return true;
+  return write(profilePath, user?.nick || true);
+};
+
 const toggleCommentLike = async (post: CommunityPost, comment: any) => {
   if (!user) return;
   const liked = !!comment.likes?.[user.uid];
-  setCommunityPosts((old) => old.map((item) => {
+  const applyLocal = (remove: boolean) => setCommunityPosts((old) => old.map((item) => {
     if (item.id !== post.id) return item;
     const comments = { ...item.comments };
     const current: any = { ...comments[comment.id] };
     const likes = { ...(current.likes || {}) };
-    if (liked) delete likes[user.uid]; else likes[user.uid] = user.nick;
+    if (remove) delete likes[user.uid]; else likes[user.uid] = user.nick;
     current.likes = likes; comments[comment.id] = current;
     return { ...item, comments };
   }));
-  try {
-    const response = await dbFetch("/communityPosts/" + post.id + "/comments/" + comment.id + "/likes/" + user.uid + ".json", liked ? { method: "DELETE" } : { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(user.nick) });
-    if (!response.ok) throw new Error("Aggiornamento non riuscito.");
-  } catch (error) { console.error(error); setCommunityNotice("Mi piace non salvato, riprova."); }
+  applyLocal(liked);
+  const saved = await saveLike(
+    "/communityPosts/" + post.id + "/comments/" + comment.id + "/likes/" + user.uid + ".json",
+    "/publicProfiles/" + user.uid + "/likedComments/" + post.id + "__" + comment.id + ".json",
+    liked
+  );
+  if (!saved) {
+    applyLocal(!liked);
+    setCommunityNotice("Mi piace non salvato, riprova.");
+  }
 };
 
 const toggleCommunityLike = async (post: CommunityPost) => {
   if (!user) return;
 
   const liked = !!post.likes?.[user.uid];
+  const applyLocal = (remove: boolean) => setCommunityPosts((old) =>
+    old.map((item) => {
+      if (item.id !== post.id) return item;
+      const likes: any = { ...item.likes };
+      if (remove) delete likes[user.uid];
+      else likes[user.uid] = user.nick;
+      return { ...item, likes };
+    })
+  );
 
-  try {
-    const response = await dbFetch(
-      "/communityPosts/" + post.id + "/likes/" + user.uid + ".json",
-      liked
-        ? { method: "DELETE" }
-        : {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(user.nick)
-          }
-    );
-
-    if (!response.ok) throw new Error("Aggiornamento non riuscito.");
-
-    setCommunityPosts((old) =>
-      old.map((item) => {
-        if (item.id !== post.id) return item;
-
-        const likes: any = { ...item.likes };
-
-        if (liked) delete likes[user.uid];
-        else likes[user.uid] = user.nick;
-
-        return { ...item, likes };
-      })
-    );
-  } catch (error) {
-    console.error(error);
+  applyLocal(liked);
+  const saved = await saveLike(
+    "/communityPosts/" + post.id + "/likes/" + user.uid + ".json",
+    "/publicProfiles/" + user.uid + "/likedPosts/" + post.id + ".json",
+    liked
+  );
+  if (!saved) {
+    applyLocal(!liked);
     alert("Non è stato possibile aggiornare il cuoricino.");
   }
 };
