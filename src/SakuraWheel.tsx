@@ -39,26 +39,53 @@ function dailySegments(pool: Drama[]): Drama[] {
   return seeded([...picked, ...rest].slice(0, SEGMENTS));
 }
 
-// Spicchio morbido tipo piastrella: staccato dal bordo, dal centro e dai vicini,
-// così le separazioni restano rotonde e senza spigoli vivi.
+// Spicchio grande con angoli davvero arrotondati (tipo ruota di Thor):
+// riempie quasi tutta la ruota, con separazioni sottili tra uno spicchio e l'altro.
 function sectorClip(angle: number): string {
-  const half = Math.max(angle / 2 - 2.6, 1);
-  const outer = 46.2;
-  const inner = 14.5;
-  const point = (degrees: number, radius: number) => {
+  const half = Math.max(angle / 2 - 0.7, 1);
+  const outer = 49.3;
+  const inner = 12.9;
+  const corner = 3.4; // raggio degli angoli morbidi, in % della ruota
+  type Pt = [number, number];
+  const polar = (degrees: number, radius: number): Pt => {
     const radians = (degrees * Math.PI) / 180;
-    const x = 50 + radius * Math.sin(radians);
-    const y = 50 - radius * Math.cos(radians);
-    return `${x.toFixed(2)}% ${y.toFixed(2)}%`;
+    return [50 + radius * Math.sin(radians), 50 - radius * Math.cos(radians)];
   };
-  const points: string[] = [];
-  for (let step = 0; step <= 10; step += 1) {
-    points.push(point(-half + (2 * half * step) / 10, outer));
-  }
-  for (let step = 10; step >= 0; step -= 1) {
-    points.push(point(-half + (2 * half * step) / 10, inner));
-  }
-  return `polygon(${points.join(", ")})`;
+  const lerp = (a: Pt, b: Pt, t: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const dist = (a: Pt, b: Pt) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  // Raccordo arrotondato tra due lati che si incontrano nel vertice `vertex`.
+  const fillet = (from: Pt, vertex: Pt, to: Pt): Pt[] => {
+    const t1 = Math.min(corner / dist(from, vertex), 0.45);
+    const t2 = Math.min(corner / dist(vertex, to), 0.45);
+    const start = lerp(vertex, from, t1);
+    const end = lerp(vertex, to, t2);
+    const pts: Pt[] = [];
+    for (let step = 0; step <= 6; step += 1) {
+      const t = step / 6;
+      pts.push(lerp(lerp(start, vertex, t), lerp(vertex, end, t), t));
+    }
+    return pts;
+  };
+  const arc = (radius: number, fromDeg: number, toDeg: number): Pt[] => {
+    const pts: Pt[] = [];
+    for (let step = 0; step <= 14; step += 1) {
+      pts.push(polar(fromDeg + ((toDeg - fromDeg) * step) / 14, radius));
+    }
+    return pts;
+  };
+  const outerLeft = polar(-half, outer);
+  const outerRight = polar(half, outer);
+  const innerRight = polar(half, inner);
+  const innerLeft = polar(-half, inner);
+  const points: Pt[] = [
+    ...arc(outer, -half, half),
+    ...fillet(polar(half - 4, outer), outerRight, innerRight),
+    ...fillet(outerRight, innerRight, polar(half - 6, inner)),
+    ...arc(inner, half, -half),
+    ...fillet(polar(-half + 6, inner), innerLeft, outerLeft),
+    ...fillet(innerLeft, outerLeft, polar(-half + 4, outer)),
+  ];
+  return `polygon(${points.map(([x, y]) => `${x.toFixed(2)}% ${y.toFixed(2)}%`).join(", ")})`;
 }
 
 type SakuraWheelProps = {
