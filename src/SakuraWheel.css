@@ -27,15 +27,13 @@
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 13px solid #f9d7e4;
+  border: 5px solid #f3bcd2;
   background:
     radial-gradient(circle at 50% 42%, #fffaf4 0%, #fbe3ee 55%, #f3bcd2 100%);
   box-shadow:
     0 18px 38px rgb(109 23 54 / .28),
-    0 0 0 4px #fff3f7,
-    0 0 0 7px rgb(217 107 151 / .45),
-    inset 0 0 0 3px rgb(255 255 255 / .7),
-    inset 0 0 34px rgb(168 58 99 / .28);
+    0 0 0 2px rgb(217 107 151 / .5),
+    inset 0 0 18px rgb(168 58 99 / .18);
   transition: transform 4.6s cubic-bezier(.12, .72, .08, 1);
   overflow: hidden;
 }
@@ -51,10 +49,10 @@
 
 .sk-wheel-segment img {
   position: absolute;
-  top: 1.5%;
+  top: 0;
   left: 50%;
-  width: 48%;
-  height: 54%;
+  width: 58%;
+  height: 60%;
   object-fit: cover;
   object-position: 50% 16%;
   transform: translateX(-50%);
@@ -67,23 +65,41 @@
 }
 
 .sk-wheel-segment.is-winner img {
-  filter: brightness(1.16) saturate(1.18);
+  filter: brightness(1.38) saturate(1.35);
+}
+
+.sk-wheel-segment.is-winner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 22%, rgb(255 236 170 / .75), rgb(255 190 90 / .35) 45%, transparent 72%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: sk-wheel-winner-veil 1.6s ease-in-out infinite;
+}
+
+@keyframes sk-wheel-winner-veil {
+  0%, 100% { opacity: .55; }
+  50% { opacity: 1; }
 }
 
 .sk-wheel-disc.has-winner .sk-wheel-segment:not(.is-winner) {
-  opacity: .72;
+  opacity: .42;
+  filter: saturate(.55) brightness(.82);
 }
 
 @keyframes sk-wheel-winner-glow {
   0%, 100% {
     filter:
-      drop-shadow(0 0 5px rgb(255 214 150 / .95))
-      drop-shadow(0 0 13px rgb(217 107 151 / .75));
+      drop-shadow(0 0 12px rgb(255 214 120 / 1))
+      drop-shadow(0 0 30px rgb(255 170 60 / .95))
+      drop-shadow(0 0 46px rgb(217 107 151 / .9));
   }
   50% {
     filter:
-      drop-shadow(0 0 10px rgb(255 226 170 / 1))
-      drop-shadow(0 0 24px rgb(217 107 151 / .95));
+      drop-shadow(0 0 20px rgb(255 230 160 / 1))
+      drop-shadow(0 0 44px rgb(255 180 70 / 1))
+      drop-shadow(0 0 68px rgb(217 107 151 / 1));
   }
 }
 
@@ -94,11 +110,11 @@
   left: 50%;
   display: grid;
   place-items: center;
-  width: 25%;
+  width: 23%;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  border: 6px solid #fff3f7;
+  border: 4px solid #fff3f7;
   background: radial-gradient(circle at 35% 30%, #fffaf4, #f3a9c6 70%, #d96b97);
   box-shadow:
     0 6px 16px rgb(109 23 54 / .35),
