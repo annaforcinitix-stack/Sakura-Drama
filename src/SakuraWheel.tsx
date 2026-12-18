@@ -13,6 +13,45 @@ function shuffled<T>(items: T[]): T[] {
   return copy;
 }
 
+// Selezione del giorno: stabile per tutta la giornata, diversa il giorno dopo.
+function dailySegments(pool: Drama[]): Drama[] {
+  const now = new Date();
+  const seedText = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+  let seed = 2166136261;
+  for (const char of seedText) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619);
+  const random = () => {
+    seed = Math.imul(seed ^ (seed >>> 15), 2246822519);
+    seed = Math.imul(seed ^ (seed >>> 13), 3266489917);
+    return ((seed ^= seed >>> 16) >>> 0) / 4294967296;
+  };
+  const seeded = <T,>(items: T[]): T[] => {
+    const copy = [...items];
+    for (let index = copy.length - 1; index > 0; index -= 1) {
+      const swap = Math.floor(random() * (index + 1));
+      [copy[index], copy[swap]] = [copy[swap], copy[index]];
+    }
+    return copy;
+  };
+  const korean = pool.filter((drama) => drama.country.includes("Corea"));
+  const others = pool.filter((drama) => !drama.country.includes("Corea"));
+  const picked = [...seeded(korean).slice(0, 5), ...seeded(others).slice(0, 3)];
+  const rest = seeded(pool.filter((drama) => !picked.includes(drama)));
+  return seeded([...picked, ...rest].slice(0, SEGMENTS));
+}
+
+function sectorClip(angle: number): string {
+  const half = Math.max(angle / 2 - 0.9, 1);
+  const points = ["50% 50%"];
+  for (let step = 0; step <= 8; step += 1) {
+    const degrees = -half + (2 * half * step) / 8;
+    const radians = (degrees * Math.PI) / 180;
+    const x = 50 + 50.5 * Math.sin(radians);
+    const y = 50 - 50.5 * Math.cos(radians);
+    points.push(`${x.toFixed(2)}% ${y.toFixed(2)}%`);
+  }
+  return `polygon(${points.join(", ")})`;
+}
+
 type SakuraWheelProps = {
   loadWheel: (signal: AbortSignal) => Promise<Drama[]>;
   onOpenDrama: (drama: Drama) => void;
@@ -32,7 +71,7 @@ export function SakuraWheel({ loadWheel, onOpenDrama }: SakuraWheelProps) {
     loadWheel(controller.signal).then((dramas) => {
       if (controller.signal.aborted) return;
       setPool(dramas);
-      setSegments(shuffled(dramas).slice(0, SEGMENTS));
+      setSegments(dailySegments(dramas));
     }).catch(() => {
       if (!controller.signal.aborted) setFailed(true);
     });
@@ -82,7 +121,7 @@ export function SakuraWheel({ loadWheel, onOpenDrama }: SakuraWheelProps) {
           role="img" aria-label={winner ? `La ruota ha scelto ${winner.title}` : "Ruota dei drama Sakura"}>
           {segments.map((drama, index) => (
             <span key={drama.id} className="sk-wheel-segment"
-              style={{ transform: `rotate(${index * segmentAngle}deg)` }}>
+              style={{ transform: `rotate(${index * segmentAngle}deg)`, clipPath: sectorClip(segmentAngle) }}>
               {(drama.image || drama.backdrop) && (
                 <img src={drama.image || drama.backdrop} alt="" loading="lazy" decoding="async"
                   onError={(event) => { event.currentTarget.hidden = true; }} />
