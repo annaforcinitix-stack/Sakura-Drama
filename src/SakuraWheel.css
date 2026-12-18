@@ -27,15 +27,15 @@
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 7px solid #fff3f7;
+  border: 13px solid #f9d7e4;
   background:
-    repeating-conic-gradient(from -22.5deg,
-      #f7c9da 0deg 45deg,
-      #a83a63 45deg 90deg);
+    radial-gradient(circle at 50% 42%, #fffaf4 0%, #fbe3ee 55%, #f3bcd2 100%);
   box-shadow:
     0 18px 38px rgb(109 23 54 / .28),
-    inset 0 0 0 3px rgb(255 255 255 / .55),
-    inset 0 0 42px rgb(109 23 54 / .25);
+    0 0 0 4px #fff3f7,
+    0 0 0 7px rgb(217 107 151 / .45),
+    inset 0 0 0 3px rgb(255 255 255 / .7),
+    inset 0 0 34px rgb(168 58 99 / .28);
   transition: transform 4.6s cubic-bezier(.12, .72, .08, 1);
   overflow: hidden;
 }
@@ -45,17 +45,46 @@
   inset: 0;
   display: block;
   pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgb(109 23 54 / .35));
+  transition: filter .45s ease, opacity .45s ease;
 }
 
 .sk-wheel-segment img {
   position: absolute;
-  top: 0;
+  top: 1.5%;
   left: 50%;
-  width: 44%;
-  height: 52%;
+  width: 48%;
+  height: 54%;
   object-fit: cover;
   object-position: 50% 16%;
   transform: translateX(-50%);
+}
+
+/* Luce sullo spicchio in cui la ruota si ferma */
+.sk-wheel-segment.is-winner {
+  z-index: 1;
+  animation: sk-wheel-winner-glow 1.6s ease-in-out infinite;
+}
+
+.sk-wheel-segment.is-winner img {
+  filter: brightness(1.16) saturate(1.18);
+}
+
+.sk-wheel-disc.has-winner .sk-wheel-segment:not(.is-winner) {
+  opacity: .72;
+}
+
+@keyframes sk-wheel-winner-glow {
+  0%, 100% {
+    filter:
+      drop-shadow(0 0 5px rgb(255 214 150 / .95))
+      drop-shadow(0 0 13px rgb(217 107 151 / .75));
+  }
+  50% {
+    filter:
+      drop-shadow(0 0 10px rgb(255 226 170 / 1))
+      drop-shadow(0 0 24px rgb(217 107 151 / .95));
+  }
 }
 
 .sk-wheel-center {
@@ -65,13 +94,16 @@
   left: 50%;
   display: grid;
   place-items: center;
-  width: 24%;
+  width: 25%;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  border: 4px solid #fff3f7;
+  border: 6px solid #fff3f7;
   background: radial-gradient(circle at 35% 30%, #fffaf4, #f3a9c6 70%, #d96b97);
-  box-shadow: 0 6px 16px rgb(109 23 54 / .35);
+  box-shadow:
+    0 6px 16px rgb(109 23 54 / .35),
+    0 0 0 3px rgb(217 107 151 / .4),
+    inset 0 0 14px rgb(255 255 255 / .55);
   font-size: clamp(1.7rem, 8vw, 2.6rem);
 }
 
@@ -191,4 +223,10 @@
 @media (prefers-reduced-motion: reduce) {
   .sk-wheel-disc { transition-duration: .3s; }
   .sk-wheel-petal { display: none; }
+  .sk-wheel-segment.is-winner {
+    animation: none;
+    filter:
+      drop-shadow(0 0 8px rgb(255 220 160 / 1))
+      drop-shadow(0 0 18px rgb(217 107 151 / .9));
+  }
 }
