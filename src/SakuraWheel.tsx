@@ -1,0 +1,119 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Drama } from "./appTypes";
+import "./SakuraWheel.css";
+
+const SEGMENTS = 8;
+
+function shuffled<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let index = copy.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(Math.random() * (index + 1));
+    [copy[index], copy[swap]] = [copy[swap], copy[index]];
+  }
+  return copy;
+}
+
+type SakuraWheelProps = {
+  loadWheel: (signal: AbortSignal) => Promise<Drama[]>;
+  onOpenDrama: (drama: Drama) => void;
+};
+
+export function SakuraWheel({ loadWheel, onOpenDrama }: SakuraWheelProps) {
+  const [pool, setPool] = useState<Drama[]>([]);
+  const [segments, setSegments] = useState<Drama[]>([]);
+  const [rotation, setRotation] = useState(0);
+  const [spinning, setSpinning] = useState(false);
+  const [winner, setWinner] = useState<Drama | null>(null);
+  const [failed, setFailed] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadWheel(controller.signal).then((dramas) => {
+      if (controller.signal.aborted) return;
+      setPool(dramas);
+      setSegments(shuffled(dramas).slice(0, SEGMENTS));
+    }).catch(() => {
+      if (!controller.signal.aborted) setFailed(true);
+    });
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer.current);
+    };
+  }, [loadWheel]);
+
+  const ready = segments.length >= 4;
+  const segmentAngle = 360 / Math.max(segments.length, 1);
+  const petals = useMemo(() => Array.from({ length: 10 }, (_, index) => index), []);
+
+  function spin() {
+    if (!ready || spinning) return;
+    const next = winner ? shuffled(pool).slice(0, SEGMENTS) : segments;
+    if (winner) setSegments(next);
+    const index = Math.floor(Math.random() * next.length);
+    const angle = 360 / next.length;
+    const desired = (360 - index * angle) % 360;
+    setWinner(null);
+    setSpinning(true);
+    setRotation((current) => {
+      const rest = ((desired - (current % 360)) + 360) % 360;
+      return current + 360 * 5 + rest;
+    });
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    timer.current = window.setTimeout(() => {
+      setSpinning(false);
+      setWinner(next[index]);
+    }, reduced ? 350 : 4700);
+  }
+
+  return (
+    <section className="sk-home-shelf sk-wheel" aria-labelledby="sk-home-wheel">
+      <header className="sk-home-shelf-head">
+        <h2 id="sk-home-wheel">Ruota Sakura</h2>
+      </header>
+      <p className="sk-wheel-intro">Non sai cosa guardare stasera? Gira la ruota: sceglie lei un drama recente, già completo e tra i più visti. 🌸</p>
+      <div className="sk-wheel-stage">
+        {petals.map((petal) => (
+          <span key={petal} className="sk-wheel-petal" aria-hidden="true"
+            style={{ left: `${6 + petal * 9.5}%`, animationDelay: `${petal * 1.7}s`, animationDuration: `${9 + (petal % 4)}s` }} />
+        ))}
+        <div className="sk-wheel-pointer" aria-hidden="true" />
+        <div className="sk-wheel-disc" style={{ transform: `rotate(${rotation}deg)` }}
+          role="img" aria-label={winner ? `La ruota ha scelto ${winner.title}` : "Ruota dei drama Sakura"}>
+          {segments.map((drama, index) => (
+            <span key={drama.id} className="sk-wheel-segment"
+              style={{ transform: `rotate(${index * segmentAngle}deg)` }}>
+              {(drama.image || drama.backdrop) && (
+                <img src={drama.image || drama.backdrop} alt="" loading="lazy" decoding="async"
+                  onError={(event) => { event.currentTarget.hidden = true; }} />
+              )}
+            </span>
+          ))}
+          <span className="sk-wheel-center" aria-hidden="true">🌸</span>
+        </div>
+      </div>
+      {winner && !spinning ? (
+        <div className="sk-wheel-result" aria-live="polite">
+          {(winner.image || winner.backdrop) && (
+            <img src={winner.image || winner.backdrop} alt="" decoding="async"
+              onError={(event) => { event.currentTarget.hidden = true; }} />
+          )}
+          <div>
+            <small>Stasera guardi</small>
+            <strong>{winner.title}</strong>
+            <span>{[winner.firstAir?.slice(0, 4), winner.country, winner.score ? `★ ${winner.score}` : ""]
+              .filter(Boolean).join(" · ")}</span>
+            <div className="sk-wheel-actions">
+              <button type="button" className="sk-wheel-open" onClick={() => onOpenDrama(winner)}>Apri la scheda</button>
+              <button type="button" className="sk-wheel-again" onClick={spin}>Gira ancora</button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className="sk-wheel-spin" onClick={spin} disabled={!ready || spinning}>
+          {spinning ? "Gira, gira…" : ready ? "GIRA 🌸" : failed ? "Ruota non disponibile" : "Preparo la ruota…"}
+        </button>
+      )}
+    </section>
+  );
+}

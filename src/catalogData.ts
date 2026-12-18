@@ -669,6 +669,29 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
       .map((drama) => [drama.id, drama])).values()];
   }
 
+  // Ruota Sakura: recenti (ultimi ~3 anni), sempre completi (stato Terminata),
+  // tra i più visti (popolarità), con i filtri qualità del catalogo e Corea in maggioranza.
+  async function wheelDramas(signal: AbortSignal): Promise<Drama[]> {
+    const year = new Date().getFullYear();
+    const base = { ...catalogDefaults, status: "3", sort: "popularity.desc",
+      year: String(year - 2), yearEnd: String(year), minScore: "7" };
+    const pages = await Promise.all([
+      queryPage("", { ...base, country: "KR" }, 1, signal),
+      queryPage("", { ...base, country: "KR" }, 2, signal),
+      queryPage("", { ...base, country: "CN|JP|TH|TW" }, 1, signal),
+    ]);
+    const latinTitle = (title: string) => /[A-Za-zÀ-ÿ]/.test(title) && !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0e00-\u0e7f]/.test(title);
+    const clean = (dramas: Drama[]) => dramas.filter((drama) =>
+      (drama.image || drama.backdrop) && latinTitle(drama.title) &&
+      Number(drama.score || 0) >= 7.3 && (drama.voteCount || 0) >= 50 &&
+      !(drama.genreIds || []).includes(10766));
+    const korean = clean([...pages[0].results, ...pages[1].results]);
+    const others = clean(pages[2].results);
+    const pool = [...new Map([...korean, ...others.slice(0, Math.floor(korean.length / 2))]
+      .map((drama) => [drama.id, drama])).values()];
+    return pool.slice(0, 48);
+  }
+
   async function italianProviders(id: number, signal: AbortSignal) {
     type Offer = { provider_name: string };
     const { results } = await request<{ results: { IT?: { flatrate?: Offer[]; free?: Offer[]; ads?: Offer[] } } }>(
@@ -732,5 +755,5 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
       ? cached.metadata : fetchViewingMetadata(id, throughEpisode, signal);
   }
 
-  return { queryPage, searchActors, actorDetails, featuredActors, mapDrama, newsPage, newsPlatforms, dramaPoster, editorialDrama, moodDramas, italianProviders, episodeSchedule, loadSeasons, loadSeasonEpisodes, viewingMetadata };
+  return { queryPage, searchActors, actorDetails, featuredActors, mapDrama, newsPage, newsPlatforms, dramaPoster, editorialDrama, moodDramas, wheelDramas, italianProviders, episodeSchedule, loadSeasons, loadSeasonEpisodes, viewingMetadata };
 }

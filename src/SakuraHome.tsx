@@ -1,7 +1,6 @@
-import { sakuraDay, sakuraPicks, providerDisplayNames } from "./recommendationRules";
 import { WatchProgress } from "./WatchProgress";
 import type { ProgressItem } from "./WatchProgress";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { SakuraWheel } from "./SakuraWheel";
 import type { ReactNode } from "react";
 import type { Drama } from "./appTypes";
 import "./SakuraHome.css";
@@ -66,71 +65,18 @@ export function SakuraMasthead({ onSearch, onReminders, unreadReminders, home = 
 }
 
 type SakuraHomeProps = {
-  dramas: Drama[];
   progress: ProgressItem[];
-  loadProviders: (id: number, signal: AbortSignal) => Promise<string[]>;
+  loadWheel: (signal: AbortSignal) => Promise<Drama[]>;
   onWatch: () => void;
   onMark: (drama: Drama, episode: number) => void;
-  loading: boolean;
-  onCatalog: () => void;
   onOpenDrama: (drama: Drama) => void;
   children?: ReactNode;
 };
 
-export function SakuraHome({ dramas, progress, loadProviders, onWatch, onMark, loading,
-  onCatalog, onOpenDrama, children }: SakuraHomeProps) {
-  const [providerNames, setProviderNames] = useState<Record<number, string[]>>({});
-  const rail = useRef<HTMLUListElement>(null);
-  const [day, setDay] = useState(() => sakuraDay());
-  useEffect(() => {
-    const refresh = () => setDay(sakuraDay());
-    const timer = window.setInterval(refresh, 60000);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, []);
-  const picks = useMemo(() => sakuraPicks(dramas, day), [dramas, day]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    for (const drama of picks) {
-      void loadProviders(drama.id, controller.signal).then((names) => {
-        if (!controller.signal.aborted) setProviderNames((previous) => ({ ...previous, [drama.id]: providerDisplayNames(names) }));
-      }).catch(() => {});
-    }
-    return () => controller.abort();
-  }, [picks, loadProviders]);
-
-
+export function SakuraHome({ progress, loadWheel, onWatch, onMark, onOpenDrama, children }: SakuraHomeProps) {
   return (
     <div className="sk-home">
-      <section className="sk-home-shelf sk-home-recommendations" aria-labelledby="sk-home-picks">
-        <header className="sk-home-shelf-head">
-          <h2 id="sk-home-picks">Consigliati da Sakura</h2>
-          {!!picks.length && <button type="button" onClick={onCatalog}>Vedi tutte</button>}
-        </header>
-        {picks.length ? <>
-          <ul id="sk-home-picks-list" ref={rail}
-            className="sk-home-picks-grid"
->
-            {picks.map((drama) => (
-              <li key={drama.id}>
-                <button type="button" className="sk-home-poster" aria-label={drama.title} onClick={() => onOpenDrama(drama)}>
-                  {(drama.image || drama.backdrop) && <img src={drama.image || drama.backdrop} alt="" loading="lazy"
-                    decoding="async" onError={(event) => { event.currentTarget.hidden = true; }} />}
-                </button>
-                <small className="sk-home-pick-meta">{[
-                  drama.firstAir?.slice(0, 4),
-                  drama.score ? `★ ${drama.score}` : "",
-                ].filter(Boolean).join(" · ")}</small>
-                <small className="sk-home-provider">{providerNames[drama.id]?.[0]}</small>
-              </li>
-            ))}
-          </ul>
-        </> : <p className="sk-home-empty">{loading ? "Caricamento dei titoli…" : "Nessun titolo in evidenza al momento."}</p>}
-      </section>
+      <SakuraWheel loadWheel={loadWheel} onOpenDrama={onOpenDrama} />
       {children}
       {progress.length > 0 && <section className="sk-home-shelf sk-home-personal" aria-labelledby="sk-home-continue">
         <header className="sk-home-shelf-head"><h2 id="sk-home-continue">Continua a guardare</h2>
