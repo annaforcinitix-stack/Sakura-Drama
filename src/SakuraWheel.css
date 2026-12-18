@@ -49,14 +49,12 @@
 
 .sk-wheel-segment img {
   position: absolute;
-  top: 5.5%;
+  top: 0;
   left: 50%;
-  width: 21%;
-  aspect-ratio: 2 / 3;
+  width: 44%;
+  height: 52%;
   object-fit: cover;
-  border-radius: 7px;
-  border: 2px solid rgb(255 255 255 / .9);
-  box-shadow: 0 3px 8px rgb(58 8 28 / .35);
+  object-position: 50% 16%;
   transform: translateX(-50%);
 }
 
