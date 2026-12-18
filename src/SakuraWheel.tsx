@@ -39,15 +39,24 @@ function dailySegments(pool: Drama[]): Drama[] {
   return seeded([...picked, ...rest].slice(0, SEGMENTS));
 }
 
+// Spicchio morbido tipo piastrella: staccato dal bordo, dal centro e dai vicini,
+// così le separazioni restano rotonde e senza spigoli vivi.
 function sectorClip(angle: number): string {
-  const half = Math.max(angle / 2 - 0.9, 1);
-  const points = ["50% 50%"];
-  for (let step = 0; step <= 8; step += 1) {
-    const degrees = -half + (2 * half * step) / 8;
+  const half = Math.max(angle / 2 - 2.6, 1);
+  const outer = 46.2;
+  const inner = 14.5;
+  const point = (degrees: number, radius: number) => {
     const radians = (degrees * Math.PI) / 180;
-    const x = 50 + 50.5 * Math.sin(radians);
-    const y = 50 - 50.5 * Math.cos(radians);
-    points.push(`${x.toFixed(2)}% ${y.toFixed(2)}%`);
+    const x = 50 + radius * Math.sin(radians);
+    const y = 50 - radius * Math.cos(radians);
+    return `${x.toFixed(2)}% ${y.toFixed(2)}%`;
+  };
+  const points: string[] = [];
+  for (let step = 0; step <= 10; step += 1) {
+    points.push(point(-half + (2 * half * step) / 10, outer));
+  }
+  for (let step = 10; step >= 0; step -= 1) {
+    points.push(point(-half + (2 * half * step) / 10, inner));
   }
   return `polygon(${points.join(", ")})`;
 }
@@ -63,6 +72,7 @@ export function SakuraWheel({ loadWheel, onOpenDrama }: SakuraWheelProps) {
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [winner, setWinner] = useState<Drama | null>(null);
+  const [winnerIndex, setWinnerIndex] = useState(-1);
   const [failed, setFailed] = useState(false);
   const timer = useRef<number | undefined>(undefined);
 
@@ -93,6 +103,7 @@ export function SakuraWheel({ loadWheel, onOpenDrama }: SakuraWheelProps) {
     const angle = 360 / next.length;
     const desired = (360 - index * angle) % 360;
     setWinner(null);
+    setWinnerIndex(-1);
     setSpinning(true);
     setRotation((current) => {
       const rest = ((desired - (current % 360)) + 360) % 360;
@@ -102,6 +113,7 @@ export function SakuraWheel({ loadWheel, onOpenDrama }: SakuraWheelProps) {
     timer.current = window.setTimeout(() => {
       setSpinning(false);
       setWinner(next[index]);
+      setWinnerIndex(index);
     }, reduced ? 350 : 4700);
   }
 
@@ -117,10 +129,10 @@ export function SakuraWheel({ loadWheel, onOpenDrama }: SakuraWheelProps) {
             style={{ left: `${6 + petal * 9.5}%`, animationDelay: `${petal * 1.7}s`, animationDuration: `${9 + (petal % 4)}s` }} />
         ))}
         <div className="sk-wheel-pointer" aria-hidden="true" />
-        <div className="sk-wheel-disc" style={{ transform: `rotate(${rotation}deg)` }}
+        <div className={`sk-wheel-disc${winner && !spinning ? " has-winner" : ""}`} style={{ transform: `rotate(${rotation}deg)` }}
           role="img" aria-label={winner ? `La ruota ha scelto ${winner.title}` : "Ruota dei drama Sakura"}>
           {segments.map((drama, index) => (
-            <span key={drama.id} className="sk-wheel-segment"
+            <span key={drama.id} className={`sk-wheel-segment${winner && !spinning && index === winnerIndex ? " is-winner" : ""}`}
               style={{ transform: `rotate(${index * segmentAngle}deg)`, clipPath: sectorClip(segmentAngle) }}>
               {(drama.image || drama.backdrop) && (
                 <img src={drama.image || drama.backdrop} alt="" loading="lazy" decoding="async"
