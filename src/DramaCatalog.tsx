@@ -145,8 +145,7 @@ function CatalogPoster({ title, onOpenDrama, watched, onToggleFilm, canTrackFilm
   </>;
   return <li>{title.movie ? (
     <>
-    <a className="sk-catalog-poster" href={`https://www.themoviedb.org/movie/${title.id}`}
-      target="_blank" rel="noreferrer" aria-label={`Apri la scheda TMDb di ${title.title}`}>{content}</a>
+    <button type="button" className="sk-catalog-poster" onClick={() => onOpenDrama(title)} aria-label={`Apri la scheda di ${title.title}`}>{content}</button>
     <button type="button" className="sk-add-pill sk-film-mark" disabled={!canTrackFilms}
       aria-label={`Segna ${title.title} come visto`} aria-pressed={watched} onClick={() => onToggleFilm(title)}>{watched ? "Visto" : "Segna visto"}</button>
     </>

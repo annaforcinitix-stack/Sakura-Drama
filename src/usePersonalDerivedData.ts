@@ -93,8 +93,10 @@ export function usePersonalDerivedData({
     .sort((a, b) => (a.firstAir || "").localeCompare(b.firstAir || ""))[0];
   const filteredActorWorks = actorWorks.filter((work) => {
     if (actorWorkFilter === "drama" || actorWorkFilter === "film" || actorWorkFilter === "variety") return work.format === actorWorkFilter;
-    if (actorWorkFilter === "watched" && work.format === "film") return Object.hasOwn(watchedFilms, work.id);
-    if ((actorWorkFilter === "watched" || actorWorkFilter === "saved") && work.format !== "drama") return false;
+    if (actorWorkFilter === "watched" && work.format === "film")
+      return Object.hasOwn(watchedFilms, work.id) || getP(-work.id).watched >= 1;
+    if (actorWorkFilter === "saved" && work.format === "film") return myDramas.some(({ id }) => id === -work.id);
+    if ((actorWorkFilter === "watched" || actorWorkFilter === "saved") && work.format !== "drama" && work.format !== "film") return false;
     if (actorWorkFilter === "upcoming") return !!work.firstAir && work.firstAir > localDateString(new Date());
     if (actorWorkFilter === "watched") return work.episodes > 0 && getP(work.id).watched >= (myDramas.find(({ id }) => id === work.id)?.episodes ?? work.episodes);
     if (actorWorkFilter === "saved") return myDramas.some(({ id }) => id === work.id);
@@ -136,7 +138,7 @@ export function usePersonalDerivedData({
   });
   const dayShows = calendarDays[activeCalObj.idx].shows;
 
-  const subscriptions = profileReady && user ? myDramas.flatMap((drama) => {
+  const subscriptions = profileReady && user ? myDramas.filter((drama) => !drama.movie).flatMap((drama) => {
     const dates = (getP(drama.id).folders || [])
       .filter((name) => folders.includes(name))
       .map((name) => listStyle.seasonReminders?.[name])

@@ -33,13 +33,14 @@ export function DramaPanel(props: DramaPanelProps) {
               <div>
               <h2 id="sk-drama-title">{displayedDramaTitle}</h2>
               {selected.originalTitle && selected.originalTitle !== displayedDramaTitle && <p>{selected.originalTitle}</p>}
-              <p>{[selected.firstAir?.slice(0, 4), selected.country, `${selected.episodes} ep.`].filter(Boolean).join(" · ")}</p>
+              <p>{[selected.firstAir?.slice(0, 4), selected.country, selected.movie ? "Film" : `${selected.episodes} ep.`].filter(Boolean).join(" · ")}</p>
               {selected.score && <p>TMDb · {selected.score}/10{selected.voteCount !== undefined ? ` · ${selected.voteCount.toLocaleString("it-IT")} voti` : ""}</p>}
               {(selected.runtime || selected.broadcastStatus || selected.italyRating) && <p>{[
-                selected.runtime ? `${selected.runtime} min/ep.` : "",
+                selected.runtime ? (selected.movie ? `${selected.runtime} min` : `${selected.runtime} min/ep.`) : "",
                 selected.italyRating ? `Classificazione Italia · ${selected.italyRating}` : "",
                 ({ "Returning Series": "In corso", "Ended": "Concluso", "Canceled": "Cancellato",
-                  "In Production": "In produzione", "Planned": "In arrivo" } as Record<string, string>)[selected.broadcastStatus || ""],
+                  "In Production": "In produzione", "Planned": "In arrivo", "Released": "Uscito",
+                  "Post Production": "In arrivo", "Rumored": "In arrivo" } as Record<string, string>)[selected.broadcastStatus || ""],
               ].filter(Boolean).join(" · ")}</p>}
               </div>
             </header>
@@ -48,26 +49,28 @@ export function DramaPanel(props: DramaPanelProps) {
             <div className="sk-drama-actions">
               <button type="button" className="sk-drama-primary" aria-haspopup="dialog"
                 onClick={() => dramaListsDialog.current?.showModal()}>🌸 Aggiungi alla lista</button>
-              <button type="button" className="sk-drama-link" aria-pressed={personal.followsEpisode(selected.id)}
-                onClick={() => { saveDrama(selected); personal.toggleEpisode(selected.id); }}>🔔 {personal.followsEpisode(selected.id) ? "Avviso attivo" : "Avvisami"}</button>
+              {!selected.movie && <button type="button" className="sk-drama-link" aria-pressed={personal.followsEpisode(selected.id)}
+                onClick={() => { saveDrama(selected); personal.toggleEpisode(selected.id); }}>🔔 {personal.followsEpisode(selected.id) ? "Avviso attivo" : "Avvisami"}</button>}
               {selected.trailerKey && <a className="sk-drama-link" href={`https://www.youtube.com/watch?v=${encodeURIComponent(selected.trailerKey)}`}
                 target="_blank" rel="noreferrer">▶ Guarda il trailer</a>}
             </div>
-            {(personal.upcoming(selected)?.air_date || selected.nextAirDate) && <p className="sk-drama-description">
+            {(selected.movie && selected.firstAir && selected.firstAir > new Date().toISOString().slice(0, 10)
+              ? <p className="sk-drama-description">Uscita · {selected.firstAir.split("-").reverse().join("/")}</p>
+              : (personal.upcoming(selected)?.air_date || selected.nextAirDate) && <p className="sk-drama-description">
               Prossima uscita · {(personal.upcoming(selected)?.air_date || selected.nextAirDate)?.split("-").reverse().join("/")}
-            </p>}
+            </p>)}
             {(() => {
               const progress = getP(selected.id);
               const status = progress.abandoned ? "Abbandonato" : progress.paused ? "In pausa" :
                 selected.episodes > 0 && progress.watched >= selected.episodes ? "Completato" :
                 progress.watched > 0 ? "In visione" : progress.watchlist ? "Da iniziare" : "";
-              const summary = [status, progress.watched > 0 && selected.episodes > 0 ? `${progress.watched}/${selected.episodes} episodi visti` : "",
+              const summary = [status, !selected.movie && progress.watched > 0 && selected.episodes > 0 ? `${progress.watched}/${selected.episodes} episodi visti` : "",
                 ...(progress.folders || []).filter((folder: any) => folders.includes(folder))].filter(Boolean).join(" · ");
               return summary && <p className="sk-drama-description">{summary}</p>;
             })()}
             <nav className="sk-drama-nav" aria-label="Sezioni della scheda" role="tablist">
-              {([["panoramica", "Panoramica"], ["cast", "Cast"], ["episodi", "Episodi"], ["ost", "OST"],
-                ["recensioni", "Recensioni"], ["fan", "Discussione"]]).map(([id, label]) => (
+              {([["panoramica", "Panoramica"], ["cast", "Cast"], ...(selected.movie ? [] : [["episodi", "Episodi"]]), ["ost", "OST"],
+                ["recensioni", "Recensioni"], ["fan", "Discussione"]] as [string, string][]).map(([id, label]) => (
                 <button type="button" key={id} role="tab" aria-selected={dramaSection === id}
                   aria-controls={`sk-drama-panel-${id}`} onClick={() => showDramaSection(id)}>{label}</button>
               ))}
@@ -415,7 +418,7 @@ export function DramaPanel(props: DramaPanelProps) {
           style={{ background: "#fdf6f8", color: "#1f171b", border: "1px solid #efd0dc", borderRadius: "12px", padding: "0 8px", fontSize: "0.78rem", fontWeight: 700 }}
         >
           <option value="Generale">Generale</option>
-          {Array.from({ length: selected.episodes }, (_, i) => `Ep. ${i + 1}`).map((ep) => (
+          {!selected.movie && Array.from({ length: selected.episodes }, (_, i) => `Ep. ${i + 1}`).map((ep) => (
             <option key={ep} value={ep}>{ep}</option>
           ))}
         </select>
@@ -568,8 +571,8 @@ export function DramaPanel(props: DramaPanelProps) {
                   onClick={() => { saveDrama(selected); const all = Array.from({ length: selected.episodes }, (_, i) => i + 1); setP(selected.id, { watched: all.length, watchedList: all, watchlist: false, paused: false, abandoned: false }); dramaListsDialog.current?.close(); }}>🌸 Completati</button>
                 <button type="button" className="sk-add-pill" style={{ textAlign: "left", padding: "11px 14px", borderRadius: "16px", fontSize: "1rem" }}
                   onClick={() => { if (!getP(selected.id).watchlist) toggleDramaWatchlist(selected); dramaListsDialog.current?.close(); }}>🌸 Da vedere</button>
-                <button type="button" className="sk-add-pill" style={{ textAlign: "left", padding: "11px 14px", borderRadius: "16px", fontSize: "1rem" }}
-                  onClick={() => { saveDrama(selected); setP(selected.id, { watched: Math.max(1, getP(selected.id).watched), watchedList: getP(selected.id).watchedList?.length ? getP(selected.id).watchedList : [1], watchlist: false, paused: false, abandoned: false }); dramaListsDialog.current?.close(); }}>🌸 On Air</button>
+                {!selected.movie && <button type="button" className="sk-add-pill" style={{ textAlign: "left", padding: "11px 14px", borderRadius: "16px", fontSize: "1rem" }}
+                  onClick={() => { saveDrama(selected); setP(selected.id, { watched: Math.max(1, getP(selected.id).watched), watchedList: getP(selected.id).watchedList?.length ? getP(selected.id).watchedList : [1], watchlist: false, paused: false, abandoned: false }); dramaListsDialog.current?.close(); }}>🌸 On Air</button>}
                 {folders.map((folder: any) => (
                   <button type="button" key={folder} className="sk-add-pill" style={{ textAlign: "left", padding: "11px 14px", borderRadius: "16px", fontSize: "1rem", background: "#fff", border: "1px solid #efd0dc" }}
                     onClick={() => { if (!(getP(selected.id).folders || []).includes(folder)) addDramaToFolder(selected, folder); dramaListsDialog.current?.close(); }}>🌸 {folder}</button>

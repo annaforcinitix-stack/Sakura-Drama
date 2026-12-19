@@ -200,9 +200,7 @@ export function SakuraNews({ loadNews, loadPlatforms, latest, upcoming, onOpenDr
                   </span>
                 </>;
                 return <li className="sk-news-item" key={`${drama.movie ? "film" : "serie"}:${drama.id}`}>
-                  {drama.movie ? (
-                    <a className="sk-news-card" href={`https://www.themoviedb.org/movie/${drama.id}`} target="_blank" rel="noreferrer">{description}</a>
-                  ) : <button type="button" className="sk-news-card" onClick={() => onOpenDrama(drama)}>{description}</button>}
+                  <button type="button" className="sk-news-card" onClick={() => onOpenDrama(drama)}>{description}</button>
                 </li>;
               })}
             </ul>

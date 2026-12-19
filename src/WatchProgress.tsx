@@ -15,9 +15,9 @@ export function WatchProgress({ items, onOpen, onMark }: {
       <li key={drama.id} className="sk-progress-card">
         <button type="button" className="sk-progress-open" onClick={() => onOpen(drama)}>
           {drama.image && <img src={drama.image} alt="" loading="lazy" />}
-          <span><strong>{drama.title}</strong><small>Episodio {episode}{drama.episodes ? ` di ${drama.episodes}` : ""}
+          <span><strong>{drama.title}</strong><small>{drama.movie ? "Film da vedere" : `Episodio ${episode}${drama.episodes ? ` di ${drama.episodes}` : ""}`}
             {date && <> · <time dateTime={date}>{date.split("-").reverse().join("/")}</time></>}
-          </small>{drama.episodes ? <span className="sk-progress-bar"><span style={{ width: `${Math.min(100, Math.round(((episode-1)/drama.episodes)*100))}%` }} /></span> : null}<small>{drama.episodes ? `${Math.min(100, Math.round(((episode-1)/drama.episodes)*100))}% completato` : ""}</small></span>
+          </small>{!drama.movie && drama.episodes ? <span className="sk-progress-bar"><span style={{ width: `${Math.min(100, Math.round(((episode-1)/drama.episodes)*100))}%` }} /></span> : null}<small>{!drama.movie && drama.episodes ? `${Math.min(100, Math.round(((episode-1)/drama.episodes)*100))}% completato` : ""}</small></span>
         </button>
         <button type="button" className="sk-add-pill" aria-label={`Segna visto: ${drama.title}, episodio ${episode}`}
           disabled={!!date && date > today} onClick={() => onMark(drama, episode)}>Segna visto</button>
