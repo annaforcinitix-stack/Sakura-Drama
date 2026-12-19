@@ -347,7 +347,7 @@ useEffect(() => {
       const blocked = Object.keys(ownerEntry?.blockedUsers || {});
       setBlockedUids(blocked);
       const list = Object.values(merged)
-        .filter((u: any) => u && u.uid && u.uid !== user.uid && u.isPrivate !== true && (user.nick === "Sakura86" || !blocked.includes(u.uid)))
+        .filter((u: any) => u && u.uid && typeof u.nick === "string" && u.nick.trim() && u.uid !== user.uid && u.isPrivate !== true && (user.nick === "Sakura86" || !blocked.includes(u.uid)))
         .map((u: any) => ({ ...u, isBlocked: blocked.includes(u.uid) }));
       setCommunityUsers(list);
     } catch (error) {
