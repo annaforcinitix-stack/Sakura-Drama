@@ -136,7 +136,7 @@ export function ListsPanel({
             <div className="sk-grid3">
               {folderDramas.map((d) => {
                 const p = getP(d.id);
-                const badge = p.watched === d.episodes ? "Finale" : p.watched > 0 ? `Ep. ${p.watched}` : "Nuovo";
+                const badge = d.movie ? (p.watched > 0 ? "Visto" : "Film") : p.watched === d.episodes ? "Finale" : p.watched > 0 ? `Ep. ${p.watched}` : "Nuovo";
                 return (
                   <div key={d.id} onClick={() => openDrama(d)}>
                     <div className="sk-grid-item">

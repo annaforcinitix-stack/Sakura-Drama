@@ -48,12 +48,13 @@ export function useDramaActorDetail({
     if (!selected?.id || titleLanguage !== "italian") return;
     const id = selected.id;
     const controller = new AbortController();
-    fetch(`${tmdbUrl}/tv/${id}/translations?api_key=${apiKey}`, { signal: controller.signal })
+    fetch(`${tmdbUrl}/${selected.movie ? "movie" : "tv"}/${Math.abs(id)}/translations?api_key=${apiKey}`, { signal: controller.signal })
       .then(async (response) => response.ok ? response.json() : null)
       .then((data) => {
         if (controller.signal.aborted) return;
         const italian = data?.translations?.find((item: { iso_639_1: string }) => item.iso_639_1 === "it");
-        setLocalizedTitle({ id, title: typeof italian?.data?.name === "string" ? italian.data.name.trim() : "" });
+        const localized = italian?.data?.name || italian?.data?.title;
+        setLocalizedTitle({ id, title: typeof localized === "string" ? localized.trim() : "" });
       }).catch(() => {});
     return () => controller.abort();
   }, [selected?.id, titleLanguage]);
@@ -75,35 +76,49 @@ export function useDramaActorDetail({
   };
 
   const enrichDrama = async (d: Drama): Promise<Drama> => {
+    const movie = !!d.movie || d.id < 0;
+    const mode = movie ? "movie" : "tv";
+    const tmdbId = Math.abs(d.id);
     try {
       const [detRes, provRes, vidRes, credRes, revRes, simRes] = await Promise.all([
-        fetch(tmdbUrl + "/tv/" + d.id + "?api_key=" + apiKey + "&language=it-IT&append_to_response=content_ratings,keywords"),
-        fetch(tmdbUrl + "/tv/" + d.id + "/watch/providers?api_key=" + apiKey),
-        fetch(tmdbUrl + "/tv/" + d.id + "/videos?api_key=" + apiKey),
-        fetch(tmdbUrl + "/tv/" + d.id + "/credits?api_key=" + apiKey),
-        fetch(tmdbUrl + "/tv/" + d.id + "/reviews?language=en-US&api_key=" + apiKey),
-        fetch(tmdbUrl + "/tv/" + d.id + "/recommendations?api_key=" + apiKey + "&language=en-US")
+        fetch(tmdbUrl + "/" + mode + "/" + tmdbId + "?api_key=" + apiKey + "&language=it-IT&append_to_response=" +
+          (movie ? "keywords,release_dates" : "content_ratings,keywords")),
+        fetch(tmdbUrl + "/" + mode + "/" + tmdbId + "/watch/providers?api_key=" + apiKey),
+        fetch(tmdbUrl + "/" + mode + "/" + tmdbId + "/videos?api_key=" + apiKey),
+        fetch(tmdbUrl + "/" + mode + "/" + tmdbId + "/credits?api_key=" + apiKey),
+        fetch(tmdbUrl + "/" + mode + "/" + tmdbId + "/reviews?language=en-US&api_key=" + apiKey),
+        fetch(tmdbUrl + "/" + mode + "/" + tmdbId + "/recommendations?api_key=" + apiKey + "&language=en-US")
       ]);
-      let next: any = { ...d };
+      let next: any = { ...d, movie, ...(movie ? { episodes: 1 } : {}) };
       if (detRes.ok) {
         const det = await detRes.json();
-        next.originalTitle = det.original_name || d.originalTitle;
-        next.episodes = det.number_of_episodes || d.episodes || 16;
-        next.runtime = det.episode_run_time?.find((minutes: number) => minutes > 0) || d.runtime;
-        const italyRating = det.content_ratings?.results?.find((item: { iso_3166_1: string }) => item.iso_3166_1 === "IT")?.rating;
+        next.originalTitle = det.original_name || det.original_title || d.originalTitle;
+        next.episodes = movie ? 1 : det.number_of_episodes || d.episodes || 16;
+        next.runtime = movie ? det.runtime || d.runtime
+          : det.episode_run_time?.find((minutes: number) => minutes > 0) || d.runtime;
+        const italyRating = movie
+          ? det.release_dates?.results?.find((item: { iso_3166_1: string }) => item.iso_3166_1 === "IT")
+              ?.release_dates?.find((item: { certification?: string }) => item.certification?.trim())?.certification
+          : det.content_ratings?.results?.find((item: { iso_3166_1: string }) => item.iso_3166_1 === "IT")?.rating;
         next.italyRating = typeof italyRating === "string" && italyRating.trim() ? italyRating.trim() : d.italyRating;
         next.broadcastStatus = det.status || d.broadcastStatus;
         next.nextAirDate = det.next_episode_to_air?.air_date;
         next.nextEpNum = det.next_episode_to_air?.episode_number;
+        if (movie && det.release_date) next.firstAir = det.release_date;
+        if (movie && !next.country && Array.isArray(det.production_countries)) {
+          next.country = det.production_countries.map((country: { name?: string }) => country.name).filter(Boolean).join(", ");
+        }
         if (det.overview && det.overview.trim()) {
           next.description = det.overview;
         } else if (next.description && next.description !== "Trama non disponibile.") {
           next.description = await translateToIt(next.description);
         }
         if (det.backdrop_path) next.backdrop = getImg(det.backdrop_path, "w780");
+        if (det.poster_path && !next.image) next.image = getImg(det.poster_path);
         if (Array.isArray(det.genres) && det.genres.length) next.genreIds = det.genres.map((genre: { id: number }) => genre.id);
-        if (Array.isArray(det.keywords?.results)) {
-          next.keywordNames = det.keywords.results.flatMap((keyword: { name?: unknown }) =>
+        const keywordList = det.keywords?.results || det.keywords?.keywords;
+        if (Array.isArray(keywordList)) {
+          next.keywordNames = keywordList.flatMap((keyword: { name?: unknown }) =>
             typeof keyword?.name === "string" ? [keyword.name] : []);
         }
         if (typeof det.vote_count === "number") next.voteCount = det.vote_count;
@@ -114,13 +129,13 @@ export function useDramaActorDetail({
         const it = prov.results?.IT;
         if (it) {
           const seenProviders = new Set<string>();
-          next.providers = (Object.keys(providerModes) as (keyof typeof providerModes)[]).flatMap((mode) =>
-            ((it[mode] || []) as Provider[]).flatMap((provider) => {
+          next.providers = (Object.keys(providerModes) as (keyof typeof providerModes)[]).flatMap((providerMode) =>
+            ((it[providerMode] || []) as Provider[]).flatMap((provider) => {
               const provider_name = providerDisplayName(provider.provider_name || "");
-              const key = `${provider_name}:${mode}`;
+              const key = `${provider_name}:${providerMode}`;
               if (!provider_name || seenProviders.has(key)) return [];
               seenProviders.add(key);
-              return [{ ...provider, provider_name, mode }];
+              return [{ ...provider, provider_name, mode: providerMode }];
             }));
           next.watchLink = it.link || "";
         }
@@ -140,7 +155,11 @@ export function useDramaActorDetail({
       }
       if (simRes.ok) {
         const sim = await simRes.json();
-        next.similar = mapTmdb(((sim.results || []) as TmdbTvItem[]).filter((item) => item.poster_path && isAsianDrama(item)).slice(0, 8));
+        next.similar = movie
+          ? mapTmdb(((sim.results || []) as any[]).filter((item) => item.poster_path).slice(0, 8)
+              .map((item) => ({ ...item, name: item.title, original_name: item.original_title, first_air_date: item.release_date })))
+              .map((item) => ({ ...item, movie: true, episodes: 1 }))
+          : mapTmdb(((sim.results || []) as TmdbTvItem[]).filter((item) => item.poster_path && isAsianDrama(item)).slice(0, 8));
       }
       return next;
     } catch {}
@@ -169,7 +188,11 @@ export function useDramaActorDetail({
     }
   };
 
-  const openDrama = async (d: Drama, keepActor = false) => {
+  const openDrama = async (input: Drama, keepActor = false) => {
+    // I film TMDB hanno id che possono coincidere con quelli delle serie:
+    // dentro l'app (liste, tracker, discussione) usiamo l'id negativo.
+    const isMovie = !!(input as Drama).movie || (input as { format?: string }).format === "film" || input.id < 0;
+    const d: Drama = isMovie ? { ...input, id: -Math.abs(input.id), movie: true, episodes: 1 } : input;
     if (!keepActor) setLastActor(null);
     setDetailArtwork({ id: d.id, url: d.backdrop || d.image });
     setDramaSection("panoramica");

@@ -240,9 +240,9 @@ export function CommunityPanel(props: CommunityPanelProps) {
                   )}
                   {(post.weeklyQuestion || legacy) && <small className="sf-answer">🌸 Risposta della settimana</small>}
                   {post.kind === "review" && <p className="sk-muted">Mini-recensione</p>}
-                  {typeof post.drama?.title === "string" && Number.isSafeInteger(post.drama.id) && post.drama.id > 0 &&
+                  {typeof post.drama?.title === "string" && Number.isSafeInteger(post.drama.id) && post.drama.id !== 0 && (post.drama.id < 0 ? <span className="sk-add-pill">{post.drama.title}</span> :
                     <a className="sk-add-pill sk-community-linked-title" href={`https://www.themoviedb.org/tv/${post.drama.id}`}
-                      target="_blank" rel="noreferrer">{post.drama.title}</a>}
+                      target="_blank" rel="noreferrer">{post.drama.title}</a>)}
                   {post.text && (!post.imageUrl || post.poll) && caption(answer)}
                   {post.poll && <CommunityPoll question={post.text} options={post.poll.options} votes={post.pollVotes} uid={user.uid}
                     onVote={async (option) => {

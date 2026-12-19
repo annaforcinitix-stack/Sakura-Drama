@@ -415,7 +415,8 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
       if (!matchCountry(countries)) return null;
       return { ...mapDrama({ ...item, origin_country: countries, name: item.title || item.name,
         original_name: item.original_title || item.original_name, first_air_date: item.release_date || item.first_air_date }),
-        ...(episodeCount && { episodes: episodeCount, catalogEpisodeCount: episodeCount }), runtime, movie, italianPlatformNames };
+        ...(episodeCount && { episodes: episodeCount, catalogEpisodeCount: episodeCount }),
+        ...(movie && { episodes: 1 }), runtime, movie, italianPlatformNames };
     }));
     const visibleResults = results.filter((item): item is CatalogTitle => item !== null &&
       (Boolean(query) || allowFuture || ((item.voteCount || 0) >= (featured ? 25 : 8) &&
@@ -488,7 +489,8 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
     const tvCredits = detail.tv_credits?.cast || [];
     const toWorks = (credits: Credit[], format: ActorWork["format"]): ActorWork[] =>
       [...new Map(credits.map((item) => [item.id, item])).values()]
-        .map((item) => ({ ...mapDrama(item), character: item.character, format }))
+        .map((item) => ({ ...mapDrama(item), character: item.character, format,
+          ...(format === "film" ? { movie: true, episodes: 1 } : {}) }))
         .sort((a, b) => (b.firstAir || "").localeCompare(a.firstAir || ""));
     const films = (detail.movie_credits?.cast || []).filter((item) =>
       !item.genre_ids?.some((genre) => excludedFilmGenres.includes(genre)))
@@ -607,7 +609,7 @@ export function createCatalogApi(base: string, apiKey: string, imageUrl: (path: 
         if (category === "Trailer" && !trailerKey) return null;
         const castNames = detail.credits?.cast.slice(0, 3).map(({ name }) => name);
         if (category === "Cast" && !castNames?.length) return null;
-        return { ...drama, movie: true, country: countries.map(regionName).join(", "), trailerKey, castNames };
+        return { ...drama, movie: true, episodes: 1, country: countries.map(regionName).join(", "), trailerKey, castNames };
       }
       const extra = [
         ...(category === "Trailer" ? ["videos"] : []),

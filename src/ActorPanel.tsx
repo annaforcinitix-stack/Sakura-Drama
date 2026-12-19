@@ -62,8 +62,8 @@ export function ActorPanel(props: ActorPanelProps) {
             {selectedActor.status === "ready" && !filteredActorWorks.length && <p className="sk-catalog-muted">Nessun titolo per questo filtro.</p>}
             <div className="sk-grid3">
               {filteredActorWorks.map((work: any) => {
-                const stored = work.format === "drama" ? myDramas.find(({ id }: any) => id === work.id) : undefined;
-                const watched = work.format === "film" ? Object.hasOwn(watchedFilms, work.id) : !!stored && inFolder(stored, "Completati");
+                const stored = myDramas.find(({ id }: any) => id === (work.format === "film" ? -work.id : work.id));
+                const watched = work.format === "film" ? Object.hasOwn(watchedFilms, work.id) || (!!stored && inFolder(stored, "Completati")) : !!stored && inFolder(stored, "Completati");
                 const role = actorRoleLabel(work.character);
                 const content = <>
                   <span className="sk-grid-item">{work.image ? <img src={work.image} alt="" loading="lazy" /> : <span className="sk-poster-empty">🌸<br />{work.title}</span>}</span>
@@ -73,17 +73,15 @@ export function ActorPanel(props: ActorPanelProps) {
                     role, work.character !== role ? work.character : "", work.firstAir?.slice(0, 4), watched ? "Completato" : stored ? "In raccolta" : "",
                   ].filter(Boolean).join(" · ")}</small>
                 </>;
-                if (work.format !== "drama") return <a className="sk-actor-work" key={`${work.format}:${work.id}`}
-                  href={`https://www.themoviedb.org/${work.format === "film" ? "movie" : "tv"}/${work.id}`}
-                  target="_blank" rel="noreferrer">{content}</a>;
-                return <div key={`drama:${work.id}`} className="sk-actor-work-tile">
+                if (work.format === "variety") return <div className="sk-actor-work" key={`variety:${work.id}`}>{content}</div>;
+                return <div key={`${work.format}:${work.id}`} className="sk-actor-work-tile">
                   <button type="button" className="sk-actor-work"
                     onClick={() => { setLastActor(selectedActor); setSelectedActor(null); void openDrama(work, true); }}>
                     {content}
                   </button>
                   {!stored && <button type="button" className="sk-add-pill"
                     aria-label={`Salva ${work.title} in Da iniziare`}
-                    onClick={() => { saveDrama(work); setP(work.id, { watchlist: true }); }}>Salva</button>}
+                    onClick={() => { const savedWork = work.format === "film" ? { ...work, id: -work.id, movie: true, episodes: 1 } : work; saveDrama(savedWork); setP(savedWork.id, { watchlist: true }); }}>Salva</button>}
                 </div>;
               })}
             </div>
