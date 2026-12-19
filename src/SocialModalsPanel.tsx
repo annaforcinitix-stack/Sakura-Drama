@@ -6,12 +6,19 @@ type SocialModalsPanelProps = Record<string, any>;
 export function SocialModalsPanel(props: SocialModalsPanelProps) {
   const [openFolder, setOpenFolder] = useState<string | null>(null);
   const [bigPhoto, setBigPhoto] = useState(false);
+  const asArray = (value: any) => (Array.isArray(value) ? value : value && typeof value === "object" ? Object.values(value) : []);
+  const profileName = typeof props.viewingProfile?.nick === "string" && props.viewingProfile.nick.trim() ? props.viewingProfile.nick : "Amica Sakura";
+  const profileAvatar = typeof props.viewingProfile?.avatar === "string" ? props.viewingProfile.avatar : "";
+  const profileDramas = asArray(props.viewingProfile?.myDramas).filter((d: any) => d && typeof d === "object");
+  const profileFolders = asArray(props.viewingProfile?.publicFolders)
+    .filter((f: any) => f && typeof f === "object")
+    .map((f: any) => ({ ...f, name: typeof f.name === "string" && f.name.trim() ? f.name : "Lista Sakura", dramaIds: asArray(f.dramaIds) }));
   const { activePrivateConversation, bulkText, closePrivateChat, followingUids, handleBulkImport, loading, openDrama, openPrivateChat, privateChatLoading, privateChatTarget, privateMessageText, privateMessages, removePrivateChat, sendPrivateMessage, setBulkText, setPrivateMessageText, setShowImport, setShowPrivacy, setViewingProfile, showImport, showPrivacy, toggleFollowUser, user, viewingProfile } = props;
   return (
     <>
-      {bigPhoto && viewingProfile?.avatar && (
+      {bigPhoto && profileAvatar && (
         <div className="sk-overlay" style={{ zIndex: 10040, background: "rgba(18,10,14,.94)", display: "grid", placeItems: "center" }} onClick={() => setBigPhoto(false)}>
-          <img src={viewingProfile.avatar} alt={viewingProfile.nick} style={{ width: "min(88vw, 420px)", aspectRatio: "1", objectFit: "cover", borderRadius: "50%", border: "4px solid #e63973" }} />
+          <img src={profileAvatar} alt={profileName} style={{ width: "min(88vw, 420px)", aspectRatio: "1", objectFit: "cover", borderRadius: "50%", border: "4px solid #e63973" }} />
         </div>
       )}
       {viewingProfile && (
@@ -21,15 +28,15 @@ export function SocialModalsPanel(props: SocialModalsPanelProps) {
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
             </button>
             <div style={{ paddingTop: "56px", textAlign: "center", marginBottom: "16px" }}>
-              {viewingProfile.avatar && viewingProfile.avatar.startsWith("data:") ? (
-                <img src={viewingProfile.avatar} alt={viewingProfile.nick} onClick={() => setBigPhoto(true)} style={{ width: "80px", height: "80px", borderRadius: "50%", objectFit: "cover", border: "3px solid #e63973", margin: "0 auto 8px", cursor: "pointer" }} />
+              {profileAvatar.startsWith("data:") ? (
+                <img src={profileAvatar} alt={profileName} onClick={() => setBigPhoto(true)} style={{ width: "80px", height: "80px", borderRadius: "50%", objectFit: "cover", border: "3px solid #e63973", margin: "0 auto 8px", cursor: "pointer" }} />
               ) : (
                 <div style={{ width: "80px", height: "80px", borderRadius: "50%", background: "#fce8ef", border: "3px solid #e63973", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 8px", fontSize: "1.6rem", fontWeight: 900, color: "#e63973" }}>
-                  {viewingProfile.nick.slice(0, 1).toUpperCase()}
+                  {profileName.slice(0, 1).toUpperCase()}
                 </div>
               )}
-              <h2 style={{ fontSize: "1.3rem", fontWeight: 900 }}>{viewingProfile.nick}</h2>
-              <p className="sk-muted">@{viewingProfile.nick.toLowerCase().replace(/\s+/g, "")}</p>
+              <h2 style={{ fontSize: "1.3rem", fontWeight: 900 }}>{profileName}</h2>
+              <p className="sk-muted">@{profileName.toLowerCase().replace(/\s+/g, "")}</p>
               <button
                 className={`sk-pill ${followingUids.includes(viewingProfile.uid) ? "active" : ""}`}
                 onClick={() => toggleFollowUser(viewingProfile.uid)}
@@ -54,13 +61,13 @@ export function SocialModalsPanel(props: SocialModalsPanelProps) {
             ) : (
               <>
                 <div className="sk-sec-bar">
-                  <div><h2>{openFolder ? `🌸 ${openFolder}` : `Le liste di ${viewingProfile.nick}`}</h2><p>Le cartelle segrete sono nascoste</p></div>
+                  <div><h2>{openFolder ? `🌸 ${openFolder}` : `Le liste di ${profileName}`}</h2><p>Le cartelle segrete sono nascoste</p></div>
                   {openFolder && <button type="button" className="sk-add-pill" onClick={() => setOpenFolder(null)}>← Tutte le liste</button>}
                 </div>
-                {!openFolder && (viewingProfile.publicFolders || []).length > 0 && (
+                {!openFolder && profileFolders.length > 0 && (
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "16px" }}>
-                    {(viewingProfile.publicFolders || []).map((folder: any) => {
-                      const posters = folder.dramaIds.map((id: number) => (viewingProfile.myDramas || []).find((d: Drama) => d.id === id)).filter(Boolean).slice(0, 3);
+                    {profileFolders.map((folder: any) => {
+                      const posters = folder.dramaIds.map((id: number) => profileDramas.find((d: Drama) => d.id === id)).filter(Boolean).slice(0, 3);
                       return (
                         <button key={folder.name} type="button" onClick={() => setOpenFolder(folder.name)} style={{ textAlign: "left", border: "1px solid #efd0dc", borderRadius: "18px", background: "#fdf0f4", padding: "10px", cursor: "pointer" }}>
                           <span style={{ display: "flex", gap: "4px", height: "110px" }}>
@@ -73,9 +80,9 @@ export function SocialModalsPanel(props: SocialModalsPanelProps) {
                     })}
                   </div>
                 )}
-              {(openFolder || !(viewingProfile.publicFolders || []).length) && <div className="sk-grid3">
-  {(viewingProfile.myDramas || [])
-    .filter((d: Drama) => !openFolder || (viewingProfile.publicFolders || []).find((f: any) => f.name === openFolder)?.dramaIds.includes(d.id))
+              {(openFolder || !profileFolders.length) && <div className="sk-grid3">
+  {profileDramas
+    .filter((d: Drama) => !openFolder || profileFolders.find((f: any) => f.name === openFolder)?.dramaIds.includes(d.id))
     .slice(0, 60)
     .map((d: Drama) => (
       <div

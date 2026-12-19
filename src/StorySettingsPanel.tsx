@@ -5,6 +5,8 @@ import { platforms } from "./catalogData";
 type StorySettingsPanelProps = Record<string, any>;
 
 export function StorySettingsPanel(props: StorySettingsPanelProps) {
+  const storyName = typeof props.viewingStory?.nick === "string" && props.viewingStory.nick.trim() ? props.viewingStory.nick : "Amica Sakura";
+  const storyAvatar = typeof props.viewingStory?.avatar === "string" ? props.viewingStory.avatar : "";
   const { authEmail, authMode, authMsg, authNick, authPass, automaticReviewTranslation, canInstallApp, confirmAction, deleteAccount, folders, getP, handleAuth, handleResetPassword, installApp, lastProfileSync, listStyle, logoutUser, myDramas, online, openDrama, personal, preferredPlatforms, profileReady, profileSyncState, reactToStory, reading, restoreCollection, secretFolders, setAuthEmail, setAuthMode, setAuthNick, setAuthPass, setAutomaticReviewTranslation, setMyDramas, setProfileSyncRetry, setReading, setRevealedIds, setShowImport, setShowPass, setShowPrivacy, setShowSettings, setSpoilerPreference, setTheme, setTitleLanguage, setTracker, setViewingStory, showPass, showSettings, spoilerPreferenceKey, strictSpoilers, theme, titleLanguage, toStart, togglePreferredPlatform, tracker, user, viewingStory, watchedFilms, communityUsers = [], setViewingProfile } = props;
   return (
     <>
@@ -17,15 +19,15 @@ export function StorySettingsPanel(props: StorySettingsPanelProps) {
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                  {viewingStory.avatar && viewingStory.avatar.startsWith("data:") ? (
-                    <img src={viewingStory.avatar} alt="" style={{ width: "38px", height: "38px", borderRadius: "50%", objectFit: "cover", border: "2px solid #ff6b9d" }} />
+                  {storyAvatar.startsWith("data:") ? (
+                    <img src={storyAvatar} alt="" style={{ width: "38px", height: "38px", borderRadius: "50%", objectFit: "cover", border: "2px solid #ff6b9d" }} />
                   ) : (
                     <div style={{ width: "38px", height: "38px", borderRadius: "50%", background: "#e63973", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900 }}>
-                      {viewingStory.nick.slice(0, 1).toUpperCase()}
+                      {storyName.slice(0, 1).toUpperCase()}
                     </div>
                   )}
                   <div>
-                    <strong style={{ display: "block", fontSize: "0.92rem", color: "#ffffff" }}>{viewingStory.nick}</strong>
+                    <strong style={{ display: "block", fontSize: "0.92rem", color: "#ffffff" }}>{storyName}</strong>
                     <span style={{ fontSize: "0.72rem", color: "#fbcfe8" }}>{viewingStory.story.epText}</span>
                   </div>
                 </div>

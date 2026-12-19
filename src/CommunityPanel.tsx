@@ -18,6 +18,8 @@ export function CommunityPanel(props: CommunityPanelProps) {
   const [filters, setFilters] = useState(false);
   const stories = communityUsers.filter((fan: any) => fan.uid !== user.uid && fan.myStory &&
     Date.now() - fan.myStory.createdAt < 86400000 && !preferences.hidden.includes(fan.uid));
+  const fanName = (fan: any) => (typeof fan?.nick === "string" && fan.nick.trim() ? fan.nick : "Amica Sakura");
+  const fanAvatar = (fan: any) => (typeof fan?.avatar === "string" ? fan.avatar : "");
   const posts = following ? visiblePosts.filter((post: any) => followingUids.includes(post.authorUid)) : visiblePosts;
   const unread = visibleInbox.some((item: any) => item.unreadCount > 0);
   const inFeed = communityView === "feed";
@@ -97,17 +99,17 @@ export function CommunityPanel(props: CommunityPanelProps) {
                     className="sk-community-story"
                     data-seen={preferences.seen.includes(`${fan.uid}:${fan.myStory.createdAt}`)}
                     key={fan.uid}
-                    aria-label={`Storia di ${fan.nick}`}
+                    aria-label={`Storia di ${fanName(fan)}`}
                     onClick={() => {
                       const storyKey = `${fan.uid}:${fan.myStory.createdAt}`;
                       if (!preferences.seen.includes(storyKey)) toggleCommunityPreference("seen", storyKey);
-                      setViewingStory({ uid: fan.uid, nick: fan.nick, avatar: fan.avatar, story: fan.myStory });
+                      setViewingStory({ uid: fan.uid, nick: fanName(fan), avatar: fanAvatar(fan), story: fan.myStory });
                     }}
                   >
                     <span className="sk-community-story-ring">
-                      {(fan.myStory.dramaImage || fan.avatar) ? <img src={fan.myStory.dramaImage || fan.avatar} alt="" /> : fan.nick.slice(0, 1).toUpperCase()}
+                      {(fan.myStory.dramaImage || fanAvatar(fan)) ? <img src={fan.myStory.dramaImage || fanAvatar(fan)} alt="" /> : fanName(fan).slice(0, 1).toUpperCase()}
                     </span>
-                    <span className="sk-community-story-name">{fan.nick}</span>
+                    <span className="sk-community-story-name">{fanName(fan)}</span>
                   </button>
                 ))}
               </div>}
@@ -518,15 +520,15 @@ export function CommunityPanel(props: CommunityPanelProps) {
                             style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 8px", borderRadius: "14px", background: "#fdf6f8" }}
                           >
                             <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
-                              {person.avatar && person.avatar.startsWith("data:") ? (
+                              {fanAvatar(person).startsWith("data:") ? (
                                 <img src={person.avatar} alt="" style={{ width: "32px", height: "32px", borderRadius: "50%", objectFit: "cover" }} />
                               ) : (
                                 <div style={{ width: "32px", height: "32px", borderRadius: "50%", background: "#fce8ef", color: "#e63973", fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.8rem" }}>
-                                  {(person.nick || "S").slice(0, 1).toUpperCase()}
+                                  {fanName(person).slice(0, 1).toUpperCase()}
                                 </div>
                               )}
                               <strong style={{ fontSize: "0.84rem", color: "#1f171b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                                {person.nick || "Utente Sakura"}
+                                {fanName(person)}
                               </strong>
                             </div>
                             <button
@@ -553,22 +555,25 @@ export function CommunityPanel(props: CommunityPanelProps) {
                 </div>
               ) : (
                 visibleFans.map((u: any) => {
+                  const name = fanName(u);
+                  const avatar = fanAvatar(u);
+                  const dramaCount = Array.isArray(u.myDramas) ? u.myDramas.length : (u.myDramas && typeof u.myDramas === "object" ? Object.keys(u.myDramas).length : 0);
                   const isFollowing = followingUids.includes(u.uid);
                   const hasActiveStory = u.myStory && Date.now() - u.myStory.createdAt < 86400000;
                   return (
                     <div className="sk-row sk-community-fan" key={u.uid}>
                       <div className="sk-community-fan-avatar">
-                        {u.avatar && u.avatar.startsWith("data:") ? (
-                          <img src={u.avatar} alt={u.nick} style={{ width: "44px", height: "44px", borderRadius: "50%", objectFit: "cover", border: "2px solid #ffffff", display: "block" }} />
+                        {avatar.startsWith("data:") ? (
+                          <img src={avatar} alt={name} style={{ width: "44px", height: "44px", borderRadius: "50%", objectFit: "cover", border: "2px solid #ffffff", display: "block" }} />
                         ) : (
                           <div style={{ width: "44px", height: "44px", borderRadius: "50%", background: "#fce8ef", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, color: "#e63973" }}>
-                            {u.nick.slice(0, 1).toUpperCase()}
+                            {name.slice(0, 1).toUpperCase()}
                           </div>
                         )}
                       </div>
                       <button type="button" className="sk-info sk-community-fan-profile" onClick={() => setViewingProfile(u)}>
-                        <h3>{u.nick} {u.isPrivate ? "🔒" : ""}{u.isBlocked ? " · Rimossa" : ""}</h3>
-                        <p>{hasActiveStory ? `✨ Sta guardando: ${u.myStory.dramaTitle}` : (u.isPrivate ? "Profilo privato" : `${(u.myDramas || []).length} titoli in lista`)}</p>
+                        <h3>{name} {u.isPrivate ? "🔒" : ""}{u.isBlocked ? " · Rimossa" : ""}</h3>
+                        <p>{hasActiveStory ? `✨ Sta guardando: ${u.myStory.dramaTitle}` : (u.isPrivate ? "Profilo privato" : `${dramaCount} titoli in lista`)}</p>
                       </button>
                       <button
                         className={`sk-pill ${isFollowing ? "active" : ""}`}
